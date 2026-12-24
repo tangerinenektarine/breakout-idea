@@ -1,4 +1,4 @@
-import { normalBalls } from './kinds.ts';
+import { applyMix, normalBalls } from './kinds.ts';
 import {
   BOOST_MAX_SECONDS,
   BOOST_SECONDS,
@@ -22,6 +22,7 @@ export function nextCost(state: GameState, id: UpgradeId): number {
 export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
   if (isMaxed(state, id) || !spendTokens(state, nextCost(state, id))) return false;
   state.levels[id] += 1;
+  if (id === 'balls') applyMix(state);
   return true;
 }
 

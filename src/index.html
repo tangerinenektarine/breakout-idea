@@ -32,11 +32,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #back,#new-balls{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #new-balls{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
+.tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
 .kind input{display:block;width:100%;height:44px;margin:0;accent-color:var(--can);touch-action:none}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
-#shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
+#shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+.buy{grid-column:span 5;position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
 .buy>*{position:relative}
 .buy .fill{position:absolute;inset:0;background:var(--fill);transform:scaleX(0);transform-origin:left}
 .buy b{font-size:16px;font-weight:800;white-space:nowrap}
@@ -46,7 +47,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .buy.can{background:var(--can);color:var(--can-text)}
 .buy.can .fill{display:none}
 .buy.can:active{transform:scale(.97)}
-#boost{grid-column:1/-1;min-height:52px}
+#boost{grid-column:1/-1;min-height:52px}.mixes #boost{grid-column:span 6}#mix-switch{grid-column:span 4;color:var(--text)}#mix-switch:active{transform:scale(.97)}
 #boost.can{background:var(--boost);color:var(--boost-text)}
 #boost.can:not(.on) .coin{--coin:#fff6d6}
 #boost.on{background:var(--boost-off);color:var(--text)}
@@ -63,7 +64,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 #test-room{flex:1;width:0;height:48px;border:1px solid #5b606b;border-radius:14px;background:var(--ground);color:var(--text);font:inherit;padding:0 12px}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:359px),(orientation:landscape) and (max-width:700px){
-#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
+#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -103,11 +104,12 @@ dialog button.quiet{background:none;color:#ff8a80}
 </dialog>
 <dialog id="balls" aria-labelledby="balls-title">
 <h2 id="balls-title">Your balls</h2>
+<div class="tabs"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
 <div class="kind"><b>Normal</b><b id="normal-count"></b><span>Triple speed works only on these.</span></div>
 <div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but every hit pays. Rooms take longer.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
 <table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
-<p>Change it whenever you like, for free.</p>
+<p>Both mixes are saved. Extra balls join them in the same proportions.</p>
 <button id="balls-close" type="button">Done</button>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">

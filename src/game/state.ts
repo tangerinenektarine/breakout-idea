@@ -10,6 +10,13 @@ export interface Wall {
   hp: number;
 }
 
+/** Which part of the balls is of each special kind, 0 to 1. */
+export interface Mix {
+  heavy: number;
+  collector: number;
+}
+export type MixId = 'playing' | 'away';
+
 export interface GameState {
   version: 1;
   tokens: number;
@@ -18,6 +25,9 @@ export interface GameState {
   /** How many of the balls are of each special kind; the rest are normal. */
   heavy: number;
   collector: number;
+  /** The two saved mixes. `away` is null until the player changes it: then it suggests one. */
+  mixes: { playing: Mix; away: Mix | null };
+  mix: MixId;
   /** Has the player opened the choice of balls since each kind unlocked? */
   heavySeen: boolean;
   collectorSeen: boolean;
@@ -36,6 +46,8 @@ export function newGame(now: number): GameState {
     levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
     heavy: 0,
     collector: 0,
+    mixes: { playing: { heavy: 0, collector: 0 }, away: null },
+    mix: 'playing',
     heavySeen: false,
     collectorSeen: false,
     walls: [wall(), wall(), wall(), wall()],
@@ -61,6 +73,13 @@ const num = (x: unknown, fallback: number): number =>
 const int = (x: unknown, max: number): number =>
   Math.min(max, Math.max(0, Math.floor(num(x, 0))));
 
+function mixFrom(raw: unknown): Mix | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const m = raw as Record<string, unknown>;
+  const heavy = Math.min(1, Math.max(0, num(m.heavy, 0)));
+  return { heavy, collector: Math.min(1 - heavy, Math.max(0, num(m.collector, 0))) };
+}
+
 /** Turn whatever was in storage into a valid state, or null if it is not a save. */
 export function restore(raw: unknown, now: number, boostMax: number): GameState | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -74,6 +93,12 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   // Older saves have no special kinds: all of their balls are normal.
   s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
   s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
+  // A save from before there were two mixes: its balls become the playing mix.
+  const mixes = (r.mixes ?? {}) as Record<string, unknown>;
+  const balls = ballCountAt(s.levels.balls);
+  s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls, collector: s.collector / balls };
+  s.mixes.away = mixFrom(mixes.away);
+  s.mix = r.mix === 'away' ? 'away' : 'playing';
   s.heavySeen = r.heavySeen === true;
   s.collectorSeen = r.collectorSeen === true;
   for (const side of SIDES) {

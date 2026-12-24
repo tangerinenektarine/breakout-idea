@@ -3,11 +3,11 @@ import {
 } from '../game/balance.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { giveTokens, jumpToRoom, pretendAway } from '../game/cheats.ts';
-import { isUnlocked, normalBalls, setKind, type Special } from '../game/kinds.ts';
+import { isUnlocked, normalBalls, setKind, type Special, useMix } from '../game/kinds.ts';
 import { deviceStore, GAME_KEY, load, save, TEST_KEY } from '../game/save.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, secondsPerRoom, step, syncBalls } from '../game/sim.ts';
-import { newGame, roomOf } from '../game/state.ts';
+import { type MixId, newGame, roomOf } from '../game/state.ts';
 import { watchZoom } from './gestures.ts';
 import { Renderer } from './renderer.ts';
 
@@ -89,6 +89,20 @@ function makeButton(id: string, name: string, buy: () => boolean): BuyButton {
 const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(state, u.id)) }));
 const boostButton = makeButton('boost', 'Triple speed', () => buyBoost(state));
 
+const mixButton = document.createElement('button');
+mixButton.type = 'button';
+mixButton.id = 'mix-switch';
+mixButton.className = 'buy';
+mixButton.innerHTML = '<b></b><svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13l-3-3M16 11H3l3 3"/></svg><span class="what"></span>';
+mixButton.addEventListener('click', () => chooseMix(state.mix === 'away' ? 'playing' : 'away'));
+$('shop').append(mixButton);
+
+function chooseMix(id: MixId): void {
+  useMix(state, id);
+  persist();
+  drawHud();
+}
+
 function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: number, noCost = 'Max'): void {
   const can = cost !== null && state.tokens >= cost;
   ui.root.classList.toggle('can', can);
@@ -128,6 +142,11 @@ function drawHud(): void {
   }
   const unlocked = isUnlocked(state, 'heavy');
   $('balls-open').hidden = !unlocked;
+  mixButton.hidden = !unlocked;
+  $('shop').classList.toggle('mixes', unlocked);
+  const [now, next] = state.mix === 'away' ? ['Away', 'Playing'] : ['Playing', 'Away'];
+  setText(mixButton.querySelector('b')!, `${now} mix`);
+  setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
   $('walls').hidden = unlocked; // makes room for the button; the count is also in the menu
   const news = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
     : unlocked && !state.heavySeen ? 'New: heavy balls' : '';
@@ -141,8 +160,9 @@ function drawHud(): void {
   drawButton(
     boostButton,
     boostFits(state) && canBoost ? currentBoostCost(state) : null,
-    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : !canBoost ? 'Works on normal balls only'
-      : `${state.heavy + state.collector === 0 ? 'All balls' : normal === 1 ? 'Your normal ball' : `Your ${normal} normal balls`}, for ${BOOST_SECONDS} seconds`,
+    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : !canBoost ? 'Normal balls only'
+      : !unlocked ? `All balls, for ${BOOST_SECONDS} seconds`
+      : `${normal} normal ${normal === 1 ? 'ball' : 'balls'}, ${BOOST_SECONDS} s`,
     boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,
     canBoost ? 'Max' : '–',
   );
@@ -201,6 +221,7 @@ restart.addEventListener('click', () => {
 const SPECIALS: Special[] = ['heavy', 'collector'];
 const slider = (id: Special) => $<HTMLInputElement>(id);
 const drawChoice = () => {
+  for (const id of ['playing', 'away'] as const) $(`use-${id}`).setAttribute('aria-pressed', String(state.mix === id));
   setText($('normal-count'), String(normalBalls(state)));
   for (const id of SPECIALS) {
     $(`${id}-row`).hidden = !isUnlocked(state, id);
@@ -230,6 +251,12 @@ for (const id of SPECIALS) {
     setKind(state, id, Number(slider(id).value));
     drawChoice();
     drawHud();
+  });
+}
+for (const id of ['playing', 'away'] as const) {
+  $(`use-${id}`).addEventListener('click', () => {
+    chooseMix(id);
+    drawChoice();
   });
 }
 $('balls-close').addEventListener('click', () => $<HTMLDialogElement>('balls').close());

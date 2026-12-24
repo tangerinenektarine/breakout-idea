@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
-import { isUnlocked, kindOfBall, normalBalls, setKind } from '../src/game/kinds.ts';
+import { isUnlocked, kindOfBall, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { format, MAX } from '../src/game/numbers.ts';
 import { buyBoost, buyUpgrade, currentBoostCost } from '../src/game/shop.ts';
 import { type Ball, ballSpeed, catchUp, damagedSide, fastForward, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
@@ -125,6 +125,29 @@ test('collectors unlock when room 50 is cleared and are paid for every hit', () 
   const paid = events.reduce((n, e) => n + (e.type === 'room' ? e.bonus + e.milestone : e.paid + (e.type === 'break' ? e.reward : 0)), 0);
   assert.ok(events.length > 0 && events.every((e) => e.type === 'room' || e.paid > 0));
   assert.equal(s.tokens, paid);
+});
+
+test('two mixes are kept apart and grow with the number of balls', () => {
+  const s = withLevels(60, 9, 0, 30);
+  s.tokens = 1e30;
+  useMix(s, 'away');
+  assert.deepEqual([s.heavy, s.collector], [10, 0]); // suggested, before collectors
+  useMix(s, 'playing');
+  assert.equal(normalBalls(s), 10);
+  for (const w of s.walls) w.layer = 60;
+  useMix(s, 'away');
+  assert.deepEqual([s.heavy, s.collector], [5, 5]);
+  setKind(s, 'collector', 3);
+  setKind(s, 'heavy', 7);
+  useMix(s, 'playing');
+  setKind(s, 'collector', 2);
+  for (let i = 0; i < 10; i++) assert.equal(buyUpgrade(s, 'balls'), true);
+  assert.deepEqual([s.heavy, s.collector, normalBalls(s)], [0, 4, 16]);
+  useMix(s, 'away');
+  assert.deepEqual([s.heavy, s.collector, normalBalls(s)], [14, 6, 0]);
+  const early = withLevels(0, 3, 0, 3);
+  useMix(early, 'away');
+  assert.deepEqual([early.mix, early.heavy], ['playing', 0]);
 });
 
 test('changing kinds in the middle of play keeps every ball inside the room', () => {
