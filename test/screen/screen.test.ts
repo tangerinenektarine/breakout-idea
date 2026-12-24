@@ -247,12 +247,20 @@ describe('on a phone', { concurrency: 3 }, () => {
     }));
   }
 
-  // Phones have different fonts, so every size is also tried with wider letters.
+  // Phones have different fonts. Every size is tried with the font this computer has, and with one
+  // fixed font made about 12% wider, which is wider than the usual phone fonts.
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [430, 932]] as const) for (const wide of [false, true]) {
     test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
       save: gameAt(4321, { tokens: 1.23e145 }), width, height,
     }, async ({ page, tap }) => {
-      if (wide) await page.addStyleTag({ content: '* { letter-spacing: .04em !important }' });
+      if (wide) {
+        await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });
+        assert.ok(await page.evaluate(() => {
+          const pen = document.createElement('canvas').getContext('2d')!;
+          const width = (font: string) => { pen.font = `16px ${font}`; return pen.measureText('Triple speed').width; };
+          return width('"Liberation Sans", monospace') !== width('monospace');
+        }), 'this computer needs the font Liberation Sans');
+      }
       const outside = (within: string) => page.$eval(within, (root) => {
         const bad: string[] = [];
         for (const el of root.querySelectorAll<HTMLElement>('button, input, textarea, p, h2, b, span, td, th')) {
