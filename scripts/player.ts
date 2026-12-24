@@ -1,5 +1,6 @@
 /** A simple pretend player, used by the pacing report and the tests. */
-import { damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { setKind } from '../src/game/kinds.ts';
 import { buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
@@ -20,9 +21,18 @@ export interface Options {
   /** cheapest: buys whatever it can afford first. value: saves for the best deal. */
   style: 'cheapest' | 'value';
   boosts?: boolean;
+  /** Called whenever the player is there, to choose the kinds of balls. */
+  mix?: (state: GameState) => void;
   /** Is the player there at this moment? Default: always. */
   present?: (t: number) => boolean;
 }
+
+/** Keeps these parts of the balls heavy and collectors, once unlocked. */
+export const mixOf = (heavy: number, collector: number) => (state: GameState): void => {
+  const balls = ballCountAt(state.levels.balls);
+  setKind(state, 'heavy', Math.round(balls * heavy));
+  setKind(state, 'collector', Math.min(balls - state.heavy, Math.round(balls * collector)));
+};
 
 export interface Purchase {
   t: number;
@@ -48,6 +58,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
     step(state, balls, tick);
 
     if (o.present?.(t) ?? true) {
+      o.mix?.(state);
       for (;;) {
         const open = UPGRADES.map((u) => u.id).filter((id) => !isMaxed(state, id));
         const pick = open.sort((a, b) =>

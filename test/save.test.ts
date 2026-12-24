@@ -17,10 +17,24 @@ test('a save comes back as it was', () => {
   const s = newGame(123);
   s.tokens = 3.4e180;
   s.levels.balls = 4;
+  s.heavy = 3;
+  s.heavySeen = true;
+  s.collector = 2;
+  s.collectorSeen = true;
   s.walls[2] = { layer: 7, hp: 11 };
   s.boostSeconds = 42.5;
   assert.equal(save(store, s), true);
   assert.deepEqual(load(store, 999), { state: s, isNew: false });
+});
+
+test('a save from before special balls loads with all balls normal', () => {
+  const { heavy: _h, heavySeen: _s, collector: _c, collectorSeen: _d, ...old } = newGame(5);
+  old.levels.balls = 6;
+  const { state } = load(memory(JSON.stringify(old)), 5);
+  assert.deepEqual([state.heavy, state.collector], [0, 0]);
+  assert.equal(state.levels.balls, 6);
+  const odd = load(memory(JSON.stringify({ ...old, heavy: 5, collector: 99 })), 5).state;
+  assert.deepEqual([odd.heavy, odd.collector], [5, 2]);
 });
 
 test('missing, blocked or full storage still gives a playable game', () => {

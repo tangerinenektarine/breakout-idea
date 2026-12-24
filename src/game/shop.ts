@@ -1,3 +1,4 @@
+import { boostableBalls } from './kinds.ts';
 import {
   BOOST_MAX_SECONDS,
   BOOST_SECONDS,
@@ -34,7 +35,7 @@ export function boostFits(state: GameState): boolean {
 }
 
 export function buyBoost(state: GameState): boolean {
-  if (!boostFits(state) || !spendTokens(state, currentBoostCost(state))) return false;
+  if (!boostFits(state) || boostableBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
   state.boostSeconds += BOOST_SECONDS;
   return true;
 }

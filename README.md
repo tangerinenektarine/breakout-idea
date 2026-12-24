@@ -20,6 +20,7 @@ npm run build    # writes the whole game to docs/index.html
 ```
 
 - `src/game/` holds the rules, with no drawing. All tuning numbers are in `balance.ts`; every token gained or spent goes through `tokens.ts`.
+- `src/game/kinds.ts` holds the kinds of balls.
 - `src/game/cheats.ts` holds the test mode shortcuts. Remove test mode before any app store release.
 - `src/ui/` holds the drawing, buttons and page.
 - `docs/index.html` is generated. Commit it after a build.

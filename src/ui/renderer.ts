@@ -1,7 +1,8 @@
 /** Draws the room. Reads the game state but never changes it. */
-import { BALL_R, BOOST_MULTIPLIER, ROOM_H, ROOM_W, speedAt, wallHealth } from '../game/balance.ts';
+import { COLLECTOR, HEAVY, ROOM_H, ROOM_W, wallHealth } from '../game/balance.ts';
+import { kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import { type Ball, type GameEvent, sideLength } from '../game/sim.ts';
+import { type Ball, ballSpeed, type GameEvent, sideLength } from '../game/sim.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
 import { isMilestone, milestoneRoom, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
@@ -21,6 +22,8 @@ const FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, 
 
 const SLIDE_TIME = 0.42;
 const WIPE_TIME = 0.6;
+const COIN = '#f5c542';
+const COIN_DARK = '#7a5406';
 const MAX_CHUNKS = 140;
 const MAX_POPUPS = 10;
 
@@ -41,6 +44,7 @@ export class Renderer {
   private scale = 1;
   private walls: WallView[] = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: 0 }));
   private chunks: Chunk[] = [];
+  private steel: CanvasGradient | undefined;
   private popups: Popup[] = [];
   private shake = 0;
   private topEdge: (layer: number) => number = () => 0;
@@ -101,7 +105,7 @@ export class Renderer {
         if (!calm) for (const i of drained) view.flash[i] = 1;
         if (!calm) {
           this.walls[e.bounced]!.kick = 1;
-          this.burst(e.side, e.at, 2, state.walls[e.side].layer, 4);
+          this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state.walls[e.side].layer), 4);
         }
         continue;
       }
@@ -112,7 +116,7 @@ export class Renderer {
         if (!calm) {
           view.slide = SLIDE_TIME;
           this.shake = Math.max(this.shake, 0.6);
-          this.burst(e.side, e.at, 20, e.layer, sideLength(e.side) * 0.8);
+          this.burst(e.side, e.at, 20, wallColor(e.layer), sideLength(e.side) * 0.8);
         }
         continue;
       }
@@ -131,8 +135,7 @@ export class Renderer {
     }
   }
 
-  private burst(side: Side, at: number, count: number, layer: number, spread: number): void {
-    const color = wallColor(layer);
+  private burst(side: Side, at: number, count: number, color: string, spread: number): void {
     for (let i = 0; i < count && this.chunks.length < MAX_CHUNKS; i++) {
       const big = count > 4;
       const along = Math.min(sideLength(side), Math.max(0, at + (Math.random() - 0.5) * spread));
@@ -398,17 +401,18 @@ export class Renderer {
     const { ctx } = this;
     const boosted = state.boostSeconds > 0;
     if (!this.reducedMotion) {
-      const speed = speedAt(state.levels.speed) * (boosted ? BOOST_MULTIPLIER : 1);
-      const tail = Math.min(34, speed * 0.085);
       ctx.lineCap = 'round';
-      ctx.globalAlpha = boosted ? 0.5 : 0.28;
-      for (const b of balls) {
+      for (const [i, b] of balls.entries()) {
+        const kind = kindOfBall(state, i);
+        const r = kind.radius;
+        const tail = Math.min(34, ballSpeed(state, kind, boosted) * 0.085);
+        ctx.globalAlpha = boosted && kind.boosts ? 0.5 : 0.28;
         // Only back to the last bounce, so a tail never sticks through a wall.
-        const backX = (b.dx > 0 ? b.x - BALL_R : ROOM_W - BALL_R - b.x) / Math.abs(b.dx);
-        const backY = (b.dy > 0 ? b.y - BALL_R : ROOM_H - BALL_R - b.y) / Math.abs(b.dy);
+        const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
+        const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
         const len = Math.max(0, Math.min(tail, backX, backY));
-        ctx.strokeStyle = BALL;
-        ctx.lineWidth = BALL_R * 1.5;
+        ctx.strokeStyle = kind === HEAVY ? '#9aa3b2' : kind === COLLECTOR ? COIN : BALL;
+        ctx.lineWidth = r * 1.5;
         ctx.beginPath();
         ctx.moveTo(b.x, b.y);
         ctx.lineTo(b.x - b.dx * len, b.y - b.dy * len);
@@ -416,9 +420,27 @@ export class Renderer {
       }
       ctx.globalAlpha = 1;
     }
-    for (const b of balls) {
+    for (const [i, b] of balls.entries()) {
+      const kind = kindOfBall(state, i);
       ctx.fillStyle = BALL;
-      circle(ctx, b.x, b.y, BALL_R);
+      if (kind === HEAVY) {
+        // Polished steel: light from the upper left.
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.fillStyle = this.steel ??= steel(ctx, kind.radius);
+        circle(ctx, 0, 0, kind.radius);
+        ctx.restore();
+        continue;
+      }
+      if (kind === COLLECTOR) {
+        // A coin with a slot.
+        ctx.fillStyle = COIN;
+        circle(ctx, b.x, b.y, kind.radius);
+        ctx.fillStyle = COIN_DARK;
+        ctx.fillRect(b.x - 0.55, b.y - 1.6, 1.1, 3.2);
+        continue;
+      }
+      circle(ctx, b.x, b.y, kind.radius);
     }
   }
 
@@ -442,6 +464,16 @@ export class Renderer {
     }
     this.ctx.globalAlpha = 1;
   }
+}
+
+function steel(ctx: CanvasRenderingContext2D, r: number): CanvasGradient {
+  const g = ctx.createRadialGradient(-r * 0.4, -r * 0.45, 0, 0, 0, r);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.25, '#d3d9e3');
+  g.addColorStop(0.7, '#8791a1');
+  g.addColorStop(0.9, '#59616f');
+  g.addColorStop(1, '#aeb7c5');
+  return g;
 }
 
 function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
