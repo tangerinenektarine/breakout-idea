@@ -16,15 +16,31 @@ export function deviceStore(): Store | null {
   }
 }
 
-export function load(store: Store | null, now: number, key = GAME_KEY): { state: GameState; isNew: boolean } {
+/** The last save that could be read, from before this visit. Used if the newest one is damaged. */
+const spareKey = (key: string): string => `${key}/spare`;
+
+function read(store: Store | null, key: string, now: number): { state: GameState; text: string } | null {
   try {
     const text = store?.getItem(key);
     const state = text ? restore(JSON.parse(text), now, BOOST_MAX_SECONDS) : null;
-    if (state) return { state, isNew: false };
+    return text && state ? { state, text } : null;
   } catch {
-    // Unreadable save or blocked storage: start fresh.
+    return null; // Unreadable save or blocked storage.
   }
-  return { state: newGame(now), isNew: true };
+}
+
+export function load(store: Store | null, now: number, key = GAME_KEY): { state: GameState; isNew: boolean } {
+  const newest = read(store, key, now);
+  if (newest) {
+    try {
+      store?.setItem(spareKey(key), newest.text);
+    } catch {
+      // No room for a spare. The game itself still works.
+    }
+    return { state: newest.state, isNew: false };
+  }
+  const spare = read(store, spareKey(key), now);
+  return spare ? { state: spare.state, isNew: false } : { state: newGame(now), isNew: true };
 }
 
 /** Returns false if progress could not be stored. */
@@ -35,5 +51,40 @@ export function save(store: Store | null, state: GameState, key = GAME_KEY): boo
     return true;
   } catch {
     return false;
+  }
+}
+
+// ---- Progress as text, to keep somewhere or move to another device ----
+
+const MARK = { [GAME_KEY]: 'WALL1', [TEST_KEY]: 'WALLTEST1' } as Record<string, string>;
+
+/** A short fingerprint (FNV-1a), to notice text that was cut off or changed. */
+function fingerprint(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+export function toText(state: GameState, key = GAME_KEY): string {
+  const data = btoa(JSON.stringify(state));
+  return `${MARK[key]}.${data}.${fingerprint(data)}`;
+}
+
+export type FromText = { state: GameState } | { problem: 'empty' | 'damaged' | 'other-mode' };
+
+/** Reads text made by toText(). Time since it was made does not count as time away. */
+export function fromText(text: string, now: number, key = GAME_KEY): FromText {
+  const clean = text.replace(/\s+/g, ''); // messaging apps may break long lines
+  if (clean === '') return { problem: 'empty' };
+  const [mark, data, print, ...rest] = clean.split('.');
+  if (!data || rest.length > 0 || fingerprint(data) !== print) return { problem: 'damaged' };
+  if (mark !== MARK[key]) return { problem: Object.values(MARK).includes(mark!) ? 'other-mode' : 'damaged' };
+  try {
+    const state = restore(JSON.parse(atob(data)), now, BOOST_MAX_SECONDS);
+    if (!state) return { problem: 'damaged' };
+    state.countedTo = now;
+    return { state };
+  } catch {
+    return { problem: 'damaged' };
   }
 }

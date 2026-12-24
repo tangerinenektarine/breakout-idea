@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { wallHealth } from '../src/game/balance.ts';
-import { GAME_KEY, load, save, type Store, TEST_KEY } from '../src/game/save.ts';
+import { fromText, GAME_KEY, load, save, type Store, TEST_KEY, toText } from '../src/game/save.ts';
 import { newGame } from '../src/game/state.ts';
 
 function memory(initial: string | null = null): Store & { text: string | null } {
   return {
     text: initial,
-    getItem() { return this.text; },
-    setItem(_k, v) { this.text = v; },
+    getItem(k) { return k.endsWith('/spare') ? null : this.text; },
+    setItem(k, v) { if (!k.endsWith('/spare')) this.text = v; },
   };
 }
 
@@ -82,4 +82,43 @@ test('test mode never touches the real save', () => {
   save(store, cheat, TEST_KEY);
   assert.equal(load(store, 1).state.tokens, 50);
   assert.equal(load(store, 1, TEST_KEY).state.tokens, 1e9);
+});
+
+test('a damaged save falls back to the spare from before', () => {
+  const saved = new Map<string, string>();
+  const store: Store = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => void saved.set(k, v) };
+  const s = newGame(1);
+  s.tokens = 77;
+  save(store, s);
+  assert.equal(load(store, 1).state.tokens, 77);
+  for (const broken of ['', '{"version":1,"tok', 'null']) {
+    saved.set(GAME_KEY, broken);
+    assert.equal(load(store, 1).state.tokens, 77);
+  }
+  // A broken save never replaces the spare, and test mode has its own.
+  assert.equal(load(store, 1).isNew, false);
+  assert.equal(load(store, 1, TEST_KEY).isNew, true);
+});
+
+test('progress survives being turned into text and back', () => {
+  const s = newGame(5);
+  Object.assign(s, { tokens: 3.4e145, wallsBroken: 4321, heavy: 1, collector: 1, heavySeen: true, boostSeconds: 12.5 });
+  s.levels = { power: 900, balls: 7, speed: 12, bounty: 80 };
+  s.walls[1] = { layer: 9, hp: 3 };
+  s.mixes = { playing: { heavy: 0.125, collector: 0.125 }, away: { heavy: 0.5, collector: 0.5 } };
+  const text = toText(s);
+  assert.deepEqual(fromText(text, 999), { state: { ...s, countedTo: 999 } });
+  // Line breaks and spaces from a messaging app do no harm.
+  assert.deepEqual(fromText(` ${text.replace(/(.{40})/g, '$1\n')} `, 999), fromText(text, 999));
+});
+
+test('text that is empty, damaged or from the other mode is refused', () => {
+  const text = toText(newGame(5));
+  assert.deepEqual(fromText(' \n', 1), { problem: 'empty' });
+  const changed = text.replace(/(.{60})./, (_, a) => a + (text[60] === 'A' ? 'B' : 'A'));
+  for (const bad of ['hello', text.slice(0, -1), text.slice(0, 200), text.slice(5), `${text}${text}`, changed, 'WALL1..', 'a.b.c', '{"version":1}']) {
+    assert.deepEqual(fromText(bad, 1), { problem: 'damaged' }, bad.slice(0, 20));
+  }
+  assert.deepEqual(fromText(text, 1, TEST_KEY), { problem: 'other-mode' });
+  assert.deepEqual(fromText(toText(newGame(5), TEST_KEY), 1), { problem: 'other-mode' });
 });

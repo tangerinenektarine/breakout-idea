@@ -4,10 +4,10 @@ import {
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { giveTokens, jumpToRoom, pretendAway } from '../game/cheats.ts';
 import { isUnlocked, normalBalls, setKind, type Special, useMix } from '../game/kinds.ts';
-import { deviceStore, GAME_KEY, load, save, TEST_KEY } from '../game/save.ts';
+import { deviceStore, fromText, GAME_KEY, load, save, TEST_KEY, toText } from '../game/save.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, secondsPerRoom, step, syncBalls } from '../game/sim.ts';
-import { type MixId, newGame, roomOf } from '../game/state.ts';
+import { type GameState, type MixId, newGame, roomOf } from '../game/state.ts';
 import { watchZoom } from './gestures.ts';
 import { Renderer } from './renderer.ts';
 
@@ -261,12 +261,77 @@ for (const id of ['playing', 'away'] as const) {
 $('balls-close').addEventListener('click', () => $<HTMLDialogElement>('balls').close());
 $('balls').addEventListener('close', () => persist());
 
+// ---- Progress as text ----
+
+const backup = $<HTMLDialogElement>('backup');
+const backupText = $<HTMLTextAreaElement>('backup-text');
+const say = (text: string) => setText($('backup-note'), text);
+let found: GameState | null = null; // read from the text, waiting for a second tap
+const forget = () => {
+  found = null;
+  setText($('restore'), 'Restore progress');
+};
+$('backup-open').addEventListener('click', () => {
+  menu.close();
+  backupText.value = '';
+  say('');
+  forget();
+  backup.showModal();
+});
+$('backup-close').addEventListener('click', () => backup.close());
+backupText.addEventListener('input', () => {
+  forget();
+  say('');
+});
+$('copy').addEventListener('click', async () => {
+  const text = toText(state, saveKey);
+  forget();
+  try {
+    await navigator.clipboard.writeText(text);
+    say(`Copied. The text holds room ${formatCount(roomOf(state) + 1)}.`);
+  } catch {
+    // Some browsers refuse. Then the player can copy it by hand.
+    backupText.value = text;
+    backupText.focus();
+    backupText.select();
+    say('Your browser did not allow copying. Copy the selected text above yourself.');
+  }
+});
+$('restore').addEventListener('click', () => {
+  if (found) {
+    state = found;
+    state.countedTo = Date.now();
+    balls.length = 0;
+    syncBalls(balls, state);
+    scatterBalls(balls, Math.random);
+    refresh();
+    backup.close();
+    return;
+  }
+  const result = fromText(backupText.value, Date.now(), saveKey);
+  if ('problem' in result) {
+    say({
+      empty: 'Paste your progress in the box first.',
+      damaged: 'This is not a complete progress text. Copy all of it and try again. Nothing has changed.',
+      'other-mode': testMode ? 'This is from the real game, and you are in test mode. Nothing has changed.'
+        : 'This is from test mode, not the real game. Nothing has changed.',
+    }[result.problem]);
+    return;
+  }
+  found = result.state;
+  const [then, now] = [found, state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens`);
+  say(`The text holds ${then}. It replaces what you have now: ${now}.`);
+  setText($('restore'), 'Tap again to replace');
+});
+
 // ---- Saving ----
 
 function persist(): void {
   $('warning').hidden = save(store, state, saveKey);
 }
 window.setInterval(persist, SAVE_EVERY_MS);
+// Ask the browser not to clear the progress by itself. Some show a question, so not on a first visit.
+if (state.wallsBroken > 0) navigator.storage?.persist?.().catch(() => {});
 window.addEventListener('pagehide', persist);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) persist();
