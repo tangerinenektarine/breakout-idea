@@ -4,9 +4,9 @@ import { kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { type Ball, ballSpeed, type GameEvent, sideLength } from '../game/sim.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
-import { isMilestone, milestoneRoom, zoneOf, zoneStart } from '../game/zones.ts';
+import { isMilestone, isSteel, milestoneRoom, nextSteel, STEEL_ROOMS, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
-import { BALL, FLOOR, GROUND, distantWallColor, MILESTONE, ROOM_NUMBER, TEXT, wallColor, zoneColor } from './colors.ts';
+import { BALL, FLOOR, GROUND, distantWallColor, MILESTONE, RIVET, ROOM_NUMBER, STEEL, TEXT, wallColor, zoneColor } from './colors.ts';
 
 /** Front wall, then two more layers peeking out behind it. Distances outward from the room. */
 const EDGES = [0, 7, 9.6, 11.4];
@@ -262,7 +262,21 @@ export class Renderer {
       ctx.fill();
     };
     if (side === 0) this.topEdge = edge;
-    this.drawAhead(layer, edge, slab, open, scale);
+    // A row of rivets along each edge of a steel wall, or of a whole stretch seen from far away.
+    const reach = Math.max(this.canvas.width, this.canvas.height) / 2 / scale;
+    const rivets = (a: number, b: number) => {
+      const thick = b - a;
+      const size = thick * 0.2;
+      const gap = thick * 1.7;
+      const count = Math.floor(Math.min(length / 2 + a, reach) / gap);
+      ctx.fillStyle = RIVET;
+      for (let i = -count; i <= count; i++) {
+        for (const y of [a + thick * 0.27, b - thick * 0.27]) {
+          ctx.fillRect(length / 2 + i * gap - size / 2, y - size / 2, size, size);
+        }
+      }
+    };
+    this.drawAhead(layer, edge, slab, rivets, open, scale);
     const a = edge(layer) + view.kick * 0.7;
     const b = edge(layer + 1);
     for (let i = 0; i < BRICKS; i++) {
@@ -273,6 +287,22 @@ export class Renderer {
       const lit = health > 0 ? 0.35 + 0.65 * health : 0.1;
       ctx.globalAlpha = lit + (Math.min(lit, 0.22) - lit) * view.dim;
       slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
+      if (isSteel(layer)) {
+        // A plate: a bright edge, and a rivet in every corner.
+        ctx.fillStyle = '#ffffff';
+        const plate = ctx.globalAlpha;
+        ctx.globalAlpha = plate * 0.55;
+        slab(a, a + (b - a) * 0.13, i / BRICKS, (i + 1) / BRICKS, 0.4);
+        ctx.globalAlpha = plate;
+        ctx.fillStyle = health > 0 ? RIVET : STEEL[1];
+        // The end plates are cut off at an angle, so their outer rivets move with the edge.
+        for (const y of [a + (b - a) * 0.32, b - (b - a) * 0.24]) {
+          const from = i === 0 ? -y + 2.4 : (i / BRICKS) * length + 1.9;
+          const to = i === BRICKS - 1 ? length + y - 2.4 : ((i + 1) / BRICKS) * length - 1.9;
+          circle(ctx, from, y, 0.6);
+          circle(ctx, to, y, 0.6);
+        }
+      }
       if (flash > 0) {
         ctx.fillStyle = '#ffffff';
         ctx.globalAlpha = flash * 0.35;
@@ -294,7 +324,8 @@ export class Renderer {
 
   /** The walls behind the front one: two normally, about a thousand when zoomed out. */
   private drawAhead(
-    layer: number, edge: (l: number) => number, slab: (a: number, b: number) => void, open: number, scale: number,
+    layer: number, edge: (l: number) => number, slab: (a: number, b: number) => void,
+    rivets: (a: number, b: number) => void, open: number, scale: number,
   ): void {
     const { ctx } = this;
     const reach = Math.max(this.canvas.width, this.canvas.height) / 2 / scale;
@@ -304,12 +335,26 @@ export class Renderer {
     const detail = open === 0 ? 1 : smooth((thickness - 1.5) / 4);
     const strength = 0.8 * open;
     const pixel = Math.min(window.devicePixelRatio || 1, 2) / scale;
+    // When single walls are too thin for rivets, a whole stretch of steel gets them.
+    const stretchRivets = () => {
+      ctx.globalAlpha = open;
+      for (let l = nextSteel(layer + 1); l < end; l = nextSteel(l + STEEL_ROOMS)) {
+        const outer = edge(l - (l % 10) + STEEL_ROOMS);
+        if ((outer - edge(l)) / pixel > 4) rivets(edge(l), outer);
+      }
+    };
     if (detail === 0) {
       ctx.globalAlpha = strength;
       for (let zone = zoneOf(layer + 1); zoneStart(zone) < end; zone++) {
         ctx.fillStyle = zoneColor(zone);
         slab(edge(Math.max(layer + 1, zoneStart(zone))), edge(zoneStart(zone + 1)));
       }
+      for (let l = nextSteel(layer + 1); l < end; l = nextSteel(l + STEEL_ROOMS)) {
+        const outer = edge(l - (l % 10) + STEEL_ROOMS);
+        ctx.fillStyle = STEEL[1];
+        slab(edge(l), outer);
+      }
+      stretchRivets();
       // Milestones stay visible as a thin line, however far away.
       ctx.globalAlpha = open;
       ctx.fillStyle = MILESTONE;
@@ -327,7 +372,9 @@ export class Renderer {
       ctx.globalAlpha = closed * (1 - open) + (isMilestone(l) ? open : strength);
       ctx.fillStyle = distantWallColor(l, detail);
       slab(a + 0.5 * detail, b);
+      if (isSteel(l) && (b - a) / pixel > 4) rivets(a + 0.5 * detail, b);
     }
+    if (open > 0 && RING / pixel <= 4) stretchRivets();
   }
 
   /** Room numbers on the milestone frames, where there is space for them. */

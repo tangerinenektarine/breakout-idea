@@ -5,6 +5,7 @@ import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
 import { buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
+import { isSteel } from '../src/game/zones.ts';
 
 /** Fractional income gained per token spent. */
 function value(state: GameState, id: UpgradeId): number {
@@ -41,6 +42,10 @@ export const mixOf = (heavy: number, collector: number) => (state: GameState): v
   setKind(state, 'heavy', Math.round(balls * heavy));
   setKind(state, 'collector', Math.min(balls - state.heavy, Math.round(balls * collector)));
 };
+
+/** Normal balls, but half heavy and half collectors, like the suggested away mix, in steel rooms. */
+export const switchForSteel = (state: GameState): void =>
+  (isSteel(roomOf(state)) ? mixOf(0.5, 0.5) : mixOf(0, 0))(state);
 
 export interface Purchase {
   t: number;

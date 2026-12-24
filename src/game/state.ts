@@ -31,6 +31,8 @@ export interface GameState {
   /** Has the player opened the choice of balls since each kind unlocked? */
   heavySeen: boolean;
   collectorSeen: boolean;
+  /** Has the player read about steel walls since they were announced? */
+  steelSeen: boolean;
   /** All tokens earned are multiplied by this. 1 until the first new run. */
   bonus: number;
   /** New runs so far, and the furthest room before the latest one, numbered from 0. */
@@ -59,6 +61,7 @@ export function newGame(now: number): GameState {
     mix: 'playing',
     heavySeen: false,
     collectorSeen: false,
+    steelSeen: false,
     bonus: 1,
     runs: 0,
     furthest: 0,
@@ -120,6 +123,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.mix = r.mix === 'away' ? 'away' : 'playing';
   s.heavySeen = r.heavySeen === true;
   s.collectorSeen = r.collectorSeen === true;
+  s.steelSeen = r.steelSeen === true;
   // Saves from before New run have no bonus.
   s.furthest = int(r.furthest, MAX_LAYER);
   s.runs = int(r.runs, MAX_LAYER);

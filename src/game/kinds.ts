@@ -1,5 +1,5 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
-import { BALL_R, ballCountAt, COLLECTOR, HEAVY } from './balance.ts';
+import { BALL_R, ballCountAt, COLLECTOR, HEAVY, STEEL_DAMAGE } from './balance.ts';
 import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
 export interface Kind {
@@ -10,10 +10,12 @@ export interface Kind {
   radius: number;
   /** How much every hit pays by itself. */
   pay: number;
+  /** The part of its damage it does to a steel wall. */
+  steel: number;
 }
 export type Special = 'heavy' | 'collector';
 
-export const NORMAL: Kind = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0 };
+export const NORMAL: Kind = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0, steel: STEEL_DAMAGE };
 export const SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
 export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR];
 

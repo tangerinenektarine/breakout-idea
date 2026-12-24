@@ -7,7 +7,8 @@ import { format, formatCount } from '../game/numbers.ts';
 import { canStartNewRun } from '../game/runs.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
-import { type MixId, roomOf } from '../game/state.ts';
+import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
+import { isSteel, STEEL_AFTER } from '../game/zones.ts';
 import { $, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 
@@ -103,6 +104,9 @@ function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: num
 
 // ---- Numbers around the room ----
 
+export const wallsBroken = (state: GameState): string =>
+  `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? 'wall' : 'walls'} broken`;
+
 export function drawHud(): void {
   const { state } = game;
   const tokens = format(state.tokens);
@@ -112,7 +116,6 @@ export function drawHud(): void {
   const income = incomePerSecond(state, boosting);
   setText($('rate'), `about ${income < 10 ? income.toFixed(1) : format(income)} / sec`);
   setText($('room'), `Room ${formatCount(roomOf(state) + 1)}`);
-  setText($('walls'), `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? 'wall' : 'walls'} broken`);
   $('back').hidden = !renderer.zoomedOut;
   $('hint').hidden = renderer.zoomedOut || state.runs > 0 || Object.values(state.levels).some((n) => n > 0);
 
@@ -128,12 +131,17 @@ export function drawHud(): void {
   const [now, next] = state.mix === 'away' ? ['Away', 'Playing'] : ['Playing', 'Away'];
   setText(mixButton.querySelector('b')!, `${now} mix`);
   setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
-  $('walls').hidden = unlocked; // makes room for the button; the count is also in the menu
+  const steel = isSteel(roomOf(state));
+  setText($('walls'), steel ? 'Steel walls' : wallsBroken(state));
+  $('walls').classList.toggle('steel', steel);
+  $('walls').hidden = unlocked && !steel; // makes room for the button; the count is also in the menu
   const news = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
     : unlocked && !state.heavySeen ? 'New: heavy balls' : '';
   if (news) setText($('new-balls'), news);
   $('new-balls').hidden = !news || renderer.zoomedOut;
-  $('new-run').hidden = Boolean(news) || state.newRunSeen || !canStartNewRun(state) || renderer.zoomedOut;
+  const newSteel = !news && furthestRoom(state) >= STEEL_AFTER && !state.steelSeen;
+  $('new-steel').hidden = !newSteel || renderer.zoomedOut;
+  $('new-run').hidden = Boolean(news) || newSteel || state.newRunSeen || !canStartNewRun(state) || renderer.zoomedOut;
 
   const left = Math.ceil(state.boostSeconds);
   const normal = normalBalls(state);

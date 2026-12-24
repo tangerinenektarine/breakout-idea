@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import {
   BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
-import { isUnlocked, kindOfBall, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
+import { isUnlocked, kindOfBall, NORMAL, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { format, MAX } from '../src/game/numbers.ts';
 import { buyBoost, buyUpgrade, currentBoostCost } from '../src/game/shop.ts';
-import { type Ball, ballSpeed, catchUp, damagedSide, fastForward, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
+import { type Ball, ballSpeed, catchUp, damagedSide, fastForward, hitDamage, hitPay, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
 
 function withLevels(power: number, balls: number, speed: number, layer = 0): GameState {
@@ -125,6 +125,32 @@ test('collectors unlock when room 50 is cleared and are paid for every hit', () 
   const paid = events.reduce((n, e) => n + (e.type === 'room' ? e.bonus + e.milestone : e.paid + (e.type === 'break' ? e.reward : 0)), 0);
   assert.ok(events.length > 0 && events.every((e) => e.type === 'room' || e.paid > 0));
   assert.equal(s.tokens, paid);
+});
+
+test('steel takes full damage from heavy balls, a third from others, and never nothing', () => {
+  const s = withLevels(84, 9, 14, 112);
+  const [normal, heavy, collector] = [NORMAL, HEAVY, COLLECTOR].map((kind) => hitDamage(s, kind, 112) / hitDamage(s, kind, 105));
+  assert.equal(heavy, 1);
+  assert.ok(Math.abs(normal! - 1 / 3) < 0.01 && Math.abs(collector! - 1 / 3) < 0.01);
+  assert.equal(hitPay(s, COLLECTOR, 112) > 0, true);
+  for (const kind of [NORMAL, HEAVY, COLLECTOR]) assert.ok(hitDamage(withLevels(0, 0, 0), kind, 112) >= 1);
+  // The price of a boost does not drop in steel rooms.
+  assert.ok(Math.abs(currentBoostCost(withLevels(84, 9, 14, 110)) / currentBoostCost(withLevels(84, 9, 14, 109)) - 1) < 0.15);
+});
+
+test('steel rooms earn the same away as on screen, for every mix, going in and coming out', () => {
+  for (const [heavy, collector, boost] of [[0, 0, 0], [10, 0, 0], [0, 10, 0], [5, 5, 0], [4, 3, 300]] as const) {
+    const a = withLevels(100, 9, 14, 108);
+    setKind(a, 'heavy', heavy);
+    setKind(a, 'collector', collector);
+    a.boostSeconds = boost;
+    const b = structuredClone(a);
+    run(a, 3600, 0.5, false);
+    fastForward(b, 3600);
+    assert.ok(roomOf(a) > 112, `room ${roomOf(a)}`);
+    assert.ok(Math.abs(b.wallsBroken - a.wallsBroken) <= Math.max(4, a.wallsBroken * 0.03), `${a.wallsBroken} vs ${b.wallsBroken}`);
+    assert.ok(Math.abs(b.tokens / a.tokens - 1) < 0.12, `${a.tokens} vs ${b.tokens}`);
+  }
 });
 
 test('walls and rooms pay up to 40% more while the game is open, by part of normal balls', () => {

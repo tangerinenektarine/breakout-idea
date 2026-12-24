@@ -2,7 +2,7 @@ import { NEW_RUN_ROOM } from '../game/balance.ts';
 import { formatCount } from '../game/numbers.ts';
 import { furthestRoom, newGame } from '../game/state.ts';
 import { $, setText } from './dom.ts';
-import { refresh } from './hud.ts';
+import { refresh, wallsBroken } from './hud.ts';
 import { game, replaceGame } from './session.ts';
 
 const ERASE = 'Erase all progress';
@@ -18,7 +18,7 @@ export function setUpMenu(): void {
   const restart = $('restart');
   $('menu-open').addEventListener('click', () => {
     restart.textContent = ERASE;
-    setText($('menu-walls'), $('walls').textContent! + ' so far.');
+    setText($('menu-walls'), `${wallsBroken(game.state)} so far.`);
     const { state } = game;
     $('run-open').hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
     $('menu-run').hidden = state.runs === 0;

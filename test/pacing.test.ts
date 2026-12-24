@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mixOf, play } from '../scripts/player.ts';
+import { mixOf, play, switchForSteel } from '../scripts/player.ts';
+import { jumpToRoom } from '../src/game/cheats.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
 import { roomOf } from '../src/game/state.ts';
+import { isSteel, nextSteel, STEEL_ROOMS } from '../src/game/zones.ts';
 
 const H = 3600;
 
 for (const style of ['cheapest', 'value'] as const) {
   test(`pacing over 8 hours, buying by ${style}`, () => {
-    const run = play(8 * H, [H, 4 * H, 8 * H], { style });
+    const run = play(8 * H, [H, 4 * H, 8 * H], { style, mix: switchForSteel });
     // Something is affordable within 30 seconds, whatever the player then chooses to do.
     if (style === 'cheapest') assert.ok(run.purchases[0]!.t <= 30, `first buy at ${run.purchases[0]!.t}`);
     assert.ok(run.purchases[0]!.t <= 60);
@@ -41,13 +43,44 @@ const compare = (boosts: boolean | number, open: boolean) => {
   return { rooms, best: rooms[0]!, worst: rooms.at(-1)!, normal: of('normal'), text: JSON.stringify(rooms) };
 };
 
-test('playing with normal balls is nearly as good as the best mix, and as good with two boosts per quarter', () => {
+const switching = (boosts: boolean | number) => roomOf(play(6 * H, [], { style: 'cheapest', boosts, mix: switchForSteel }).state);
+
+test('normal balls are nearly as good as the best mix if you switch for steel, and as good with two boosts per quarter', () => {
   const calm = compare(false, true);
-  assert.ok(calm.normal > calm.best.room * 0.9, calm.text);
+  // Never changing anything costs something, but no mix is hopeless.
+  assert.ok(calm.normal > calm.best.room * 0.82, calm.text);
   assert.ok(calm.worst.room > calm.best.room * 0.8, calm.text);
-  assert.ok(calm.normal < calm.best.room, calm.text);
+  const calmSwitch = switching(false);
+  assert.ok(calmSwitch > calm.best.room * 0.92 && calmSwitch > calm.normal * 1.05, `${calmSwitch} ${calm.text}`);
   const boosted = compare(900, true);
-  assert.ok(boosted.normal >= boosted.best.room * 0.98 && boosted.normal < calm.best.room * 1.15, boosted.text);
+  const boostedSwitch = switching(900);
+  assert.ok(boosted.normal > boosted.best.room * 0.88, boosted.text);
+  assert.ok(boostedSwitch >= boosted.best.room * 0.98 && boostedSwitch < calm.best.room * 1.15, `${boostedSwitch} ${boosted.text}`);
+});
+
+test('ignoring steel is slower, but never a dead stop', () => {
+  let last = 0;
+  for (const p of play(8 * H, [], { style: 'cheapest' }).purchases) {
+    assert.ok(p.t - last <= 330, `waited ${p.t - last}s for ${p.id} at ${p.t}s`);
+    last = p.t;
+  }
+});
+
+test('in steel rooms heavy balls are much faster, and collectors do not earn more than elsewhere', () => {
+  const start = play(H, [], { style: 'cheapest' }).state;
+  for (const steel of [110, 310, 910]) {
+    jumpToRoom(start, steel); // the last room before the steel
+    const at = (layer: number, heavy: number, collector: number) => {
+      const s = structuredClone(start);
+      for (const w of s.walls) w.layer = layer;
+      mixOf(heavy, collector)(s);
+      return s;
+    };
+    assert.ok(secondsPerRoom(at(steel, 0, 0)) > 2 * secondsPerRoom(at(steel, 1, 0)));
+    // Staying in a steel room to collect gains nothing.
+    const [before, inside] = [steel - 1, steel].map((l) => incomePerSecond(at(l, 0, 1), false, false));
+    assert.ok(inside! < before! * 1.03, `${inside} in steel, ${before} before it`);
+  }
 });
 
 test('while away, a mix without normal balls is best', () => {
@@ -58,6 +91,9 @@ test('while away, a mix without normal balls is best', () => {
 
 test('collectors earn more than normal balls while away, but slow the rooms down', () => {
   for (const { state } of play(8 * H, [1200, 2 * H, 8 * H], { style: 'cheapest' }).marks) {
+    // Steel rooms are a separate matter: there, measure the room just before them.
+    const layer = roomOf(state);
+    if (isSteel(layer)) for (const w of state.walls) w.layer = nextSteel(layer - STEEL_ROOMS) - 1;
     const collectors = structuredClone(state);
     mixOf(0, 1)(collectors);
     assert.ok(collectors.collector > 0);

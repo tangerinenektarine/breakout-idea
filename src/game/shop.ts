@@ -3,13 +3,15 @@ import {
   BOOST_MAX_SECONDS,
   BOOST_SECONDS,
   boostCost,
+  STEEL_DAMAGE,
   type UpgradeId,
   upgradeCost,
   upgradeDef,
 } from './balance.ts';
 import { incomePerSecond } from './sim.ts';
-import type { GameState } from './state.ts';
+import { type GameState, roomOf } from './state.ts';
 import { spendTokens } from './tokens.ts';
+import { isSteel } from './zones.ts';
 
 export function isMaxed(state: GameState, id: UpgradeId): boolean {
   return state.levels[id] >= upgradeDef(id).maxLevel;
@@ -26,9 +28,10 @@ export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
   return true;
 }
 
-/** The same for every mix, so changing the balls around a purchase gains nothing. */
+/** The same for every mix, and not cheaper in steel rooms, so buying at the right moment gains nothing. */
 export function currentBoostCost(state: GameState): number {
-  return boostCost(incomePerSecond({ ...state, heavy: 0, collector: 0 }));
+  const income = incomePerSecond({ ...state, heavy: 0, collector: 0 });
+  return boostCost(isSteel(roomOf(state)) ? income / STEEL_DAMAGE : income);
 }
 
 /** Boosts can be queued, as long as a full one still fits under the limit. */

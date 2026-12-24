@@ -8,10 +8,16 @@ export const ROOM_H = 116;
 export const BALL_R = 3;
 
 /**
+ * The part of their damage that balls other than heavy ones do to a steel wall. Changing the
+ * mix for steel should be worth a tap, but never changing it should not cost too much.
+ */
+export const STEEL_DAMAGE = 1 / 3;
+
+/**
  * Heavy balls, relative to a normal one. They do 1.3 times the damage per second,
  * but Triple speed does not work on them, so neither kind is always best.
  */
-export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0 };
+export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0, steel: 1 };
 
 /**
  * Collectors, relative to a normal ball. Every hit pays by itself, but does little
@@ -19,7 +25,7 @@ export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, r
  * part of the wall a normal hit would break. With a COLLECTOR_CURVE below 1, that is
  * worth slowly more as walls get tougher.
  */
-export const COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7 };
+export const COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7, steel: STEEL_DAMAGE };
 export const COLLECTOR_CURVE = 0.8;
 
 export const OFFLINE_CAP_SECONDS = 8 * 3600;

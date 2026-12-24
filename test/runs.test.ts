@@ -37,7 +37,7 @@ test('a new run is possible from the moment room 300 is cleared', () => {
 
 test('a new run takes tokens, upgrades and rooms, and keeps the rest', () => {
   const s = cleared(420);
-  Object.assign(s, { tokens: 1e20, boostSeconds: 60, wallsBroken: 1700, heavySeen: true, collectorSeen: true });
+  Object.assign(s, { tokens: 1e20, boostSeconds: 60, wallsBroken: 1700, heavySeen: true, collectorSeen: true, steelSeen: true });
   setKind(s, 'heavy', 6);
   setKind(s, 'collector', 3);
   useMix(s, 'away');
@@ -51,7 +51,7 @@ test('a new run takes tokens, upgrades and rooms, and keeps the rest', () => {
   assert.deepEqual([s.bonus, s.runs, s.furthest, furthestRoom(s)], [bonus, 1, 420, 420]);
   assert.deepEqual(s.mixes, mixes);
   assert.equal(s.mix, 'playing');
-  assert.ok(isUnlocked(s, 'heavy') && isUnlocked(s, 'collector') && s.heavySeen && s.collectorSeen);
+  assert.ok(isUnlocked(s, 'heavy') && isUnlocked(s, 'collector') && s.heavySeen && s.collectorSeen && s.steelSeen);
   assert.equal(s.countedTo, 5);
 });
 

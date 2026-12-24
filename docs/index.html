@@ -23,14 +23,14 @@ header{display:flex;align-items:center;gap:10px}
 #rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}
 .where{text-align:right}
 #room{font-size:18px;font-weight:800}
-#walls{color:var(--soft);font-size:14px}
+#walls{color:var(--soft);font-size:14px;white-space:nowrap}#walls.steel{color:#d3d9e3;font-weight:800}
 #menu-open,#balls-open{flex:none;padding:0;width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center}
 [hidden]{display:none!important}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
-#back,#new-balls,#new-run{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
-#new-balls,#new-run{background:var(--boost);color:var(--boost-text)}
+#back,#new-balls,#new-steel,#new-run{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#new-balls,#new-steel,#new-run{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:#25272c;color:var(--text);font-size:16px}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
-dialog p{margin:0 0 12px}#run .big{margin-bottom:10px;font-size:32px;white-space:nowrap}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:4px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--coin);border-radius:8px}
+dialog p{margin:0 0 12px}#steel svg{display:block;width:100%;margin:0 0 14px}#run .big{margin-bottom:10px;font-size:32px;white-space:nowrap}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:4px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--coin);border-radius:8px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
 dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
@@ -82,7 +82,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-run" type="button" hidden>New: start a new run</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-run" type="button" hidden>New: start a new run</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -102,6 +102,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
+<p>Steel walls come in some rooms after room 100. Heavy balls hit them best.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly.</p>
 </details>
@@ -122,6 +123,14 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="run-hint">This is only a small step up. Play further first, and a new run gives you much more.</p>
 <button id="run-start" type="button">Start a new run</button>
 <button id="run-close" type="button" class="plain">Not now</button>
+</dialog>
+<dialog id="steel" aria-labelledby="steel-title">
+<h2 id="steel-title">Steel walls</h2>
+<svg viewBox="0 0 291 74" aria-hidden="true"><rect x="2" y="2" width="55" height="26" fill="#8f99a9"/><rect x="2" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="9" cy="8" r="2.2" fill="#444c59"/><circle cx="9" cy="19" r="2.2" fill="#444c59"/><circle cx="50" cy="8" r="2.2" fill="#444c59"/><circle cx="50" cy="19" r="2.2" fill="#444c59"/><rect x="60" y="2" width="55" height="26" fill="#8f99a9"/><rect x="60" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="67" cy="8" r="2.2" fill="#444c59"/><circle cx="67" cy="19" r="2.2" fill="#444c59"/><circle cx="108" cy="8" r="2.2" fill="#444c59"/><circle cx="108" cy="19" r="2.2" fill="#444c59"/><rect x="118" y="2" width="55" height="26" fill="#8f99a9"/><rect x="118" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="125" cy="8" r="2.2" fill="#444c59"/><circle cx="125" cy="19" r="2.2" fill="#444c59"/><circle cx="166" cy="8" r="2.2" fill="#444c59"/><circle cx="166" cy="19" r="2.2" fill="#444c59"/><rect x="176" y="2" width="55" height="26" fill="#8f99a9"/><rect x="176" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="183" cy="8" r="2.2" fill="#444c59"/><circle cx="183" cy="19" r="2.2" fill="#444c59"/><circle cx="224" cy="8" r="2.2" fill="#444c59"/><circle cx="224" cy="19" r="2.2" fill="#444c59"/><rect x="234" y="2" width="55" height="26" fill="#8f99a9"/><rect x="234" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="241" cy="8" r="2.2" fill="#444c59"/><circle cx="241" cy="19" r="2.2" fill="#444c59"/><circle cx="282" cy="8" r="2.2" fill="#444c59"/><circle cx="282" cy="19" r="2.2" fill="#444c59"/><path d="M96 70 L150 46" stroke="#9aa3b2" stroke-width="14" stroke-linecap="round" opacity=".35"/><circle cx="150" cy="45" r="13" fill="#8791a1"/><circle cx="145" cy="40" r="5" fill="#fff"/></svg>
+<p><b id="steel-rooms"></b> So are 10 rooms in every 100 after that.</p>
+<p>Heavy balls hit steel as hard as any other wall. Other balls do only a third of their damage.</p>
+<p>Change your mix for those rooms, or take it slowly. Zoom out to see them coming.</p>
+<button id="steel-close" type="button">Got it</button>
 </dialog>
 <dialog id="backup" aria-labelledby="backup-title">
 <h2 id="backup-title">Your progress</h2>
@@ -206,13 +215,27 @@ dialog button.quiet{background:none;color:#ff8a80}
   function isMilestone(layer) {
     return milestoneRoom(zoneOf(layer)) === layer + 1;
   }
+  var STEEL_AFTER = 100;
+  var STEEL_EVERY = 100;
+  var STEEL_FROM = 10;
+  var STEEL_ROOMS = 10;
+  function isSteel(layer) {
+    const place2 = layer % STEEL_EVERY;
+    return layer >= STEEL_AFTER && place2 >= STEEL_FROM && place2 < STEEL_FROM + STEEL_ROOMS;
+  }
+  function nextSteel(layer) {
+    let start = Math.max(STEEL_AFTER, layer - layer % STEEL_EVERY) + STEEL_FROM;
+    if (layer >= start + STEEL_ROOMS) start += STEEL_EVERY;
+    return Math.max(layer, start);
+  }
 
   // src/game/balance.ts
   var ROOM_W = 100;
   var ROOM_H = 116;
   var BALL_R = 3;
-  var HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0 };
-  var COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7 };
+  var STEEL_DAMAGE = 1 / 3;
+  var HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0, steel: 1 };
+  var COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7, steel: STEEL_DAMAGE };
   var COLLECTOR_CURVE = 0.8;
   var OFFLINE_CAP_SECONDS = 8 * 3600;
   var OPEN_BONUS = 0.4;
@@ -307,6 +330,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       mix: "playing",
       heavySeen: false,
       collectorSeen: false,
+      steelSeen: false,
       bonus: 1,
       runs: 0,
       furthest: 0,
@@ -353,6 +377,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.mix = r.mix === "away" ? "away" : "playing";
     s.heavySeen = r.heavySeen === true;
     s.collectorSeen = r.collectorSeen === true;
+    s.steelSeen = r.steelSeen === true;
     s.furthest = int(r.furthest, MAX_LAYER);
     s.runs = int(r.runs, MAX_LAYER);
     s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
@@ -371,7 +396,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/game/kinds.ts
-  var NORMAL = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0 };
+  var NORMAL = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0, steel: STEEL_DAMAGE };
   var SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
   var KIND_LIST = [NORMAL, HEAVY, COLLECTOR];
   function isUnlocked(state, id) {
@@ -462,8 +487,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (!isWaiting(state, side)) return side;
     return SIDES.filter((s) => !isWaiting(state, s)).reduce((a, b) => state.walls[b].hp > state.walls[a].hp ? b : a);
   }
-  function hitDamage(state, kind) {
-    return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage));
+  function hitDamage(state, kind, layer) {
+    return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * (isSteel(layer) ? kind.steel : 1)));
   }
   function hitPay(state, kind, layer) {
     if (kind.pay === 0) return 0;
@@ -477,7 +502,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const side = damagedSide(state, bounced);
     const at = where / sideLength(bounced) * sideLength(side);
     const wall = state.walls[side];
-    const damage = hitDamage(state, kind);
+    const damage = hitDamage(state, kind, wall.layer);
     const paid = grantTokens(state, hitPay(state, kind, wall.layer), "hit");
     wall.hp -= damage;
     if (wall.hp > 0) {
@@ -562,8 +587,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   function secondsPerRoom(state, boosted = false) {
     const rates = hitRates(state, boosted);
     const all = sum(rates);
-    const averageDamage = sum(rates.map((rate, i) => rate * hitDamage(state, KIND_LIST[i]))) / all;
-    return 4 * Math.max(1, Math.ceil(wallHealth(roomOf(state)) / averageDamage)) / all;
+    const room = roomOf(state);
+    const averageDamage = sum(rates.map((rate, i) => rate * hitDamage(state, KIND_LIST[i], room))) / all;
+    return 4 * Math.max(1, Math.ceil(wallHealth(room) / averageDamage)) / all;
   }
   function incomePerSecond(state, boosted = false, open = true) {
     const room = roomOf(state);
@@ -580,9 +606,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     const boostRates = hitRates(state, true);
     const hits = normalRates.map((rate, i) => Math.round(rate * (seconds - boosted) + boostRates[i] * boosted));
     const total = sum(hits);
-    const damage = KIND_LIST.map((kind) => hitDamage(state, kind));
     const turn = KIND_LIST.map(() => 0);
     let room = roomBefore;
+    let damage = KIND_LIST.map((kind) => hitDamage(state, kind, room));
     let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
     let tokens = 0;
     let next = 0;
@@ -604,6 +630,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       state.wallsBroken += 1;
       if (roomOf(state) > room) {
         room = roomOf(state);
+        damage = KIND_LIST.map((kind) => hitDamage(state, kind, room));
         pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
       }
     }
@@ -752,12 +779,13 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function startNewRun(state) {
     if (!canStartNewRun(state)) return false;
-    const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, countedTo } = state;
+    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, steelSeen, countedTo } = state;
     const kept = {
-      wallsBroken,
+      wallsBroken: wallsBroken2,
       mixes,
       heavySeen,
       collectorSeen,
+      steelSeen,
       countedTo,
       bonus: nextBonus(state),
       furthest: furthestRoom(state),
@@ -784,7 +812,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     return true;
   }
   function currentBoostCost(state) {
-    return boostCost(incomePerSecond({ ...state, heavy: 0, collector: 0 }));
+    const income = incomePerSecond({ ...state, heavy: 0, collector: 0 });
+    return boostCost(isSteel(roomOf(state)) ? income / STEEL_DAMAGE : income);
   }
   function boostFits(state) {
     return state.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
@@ -834,7 +863,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     return FAMILIES[zone % FAMILIES.length][0];
   }
   var MILESTONE = "#fff6d6";
+  var STEEL = ["#8f99a9", "#bcc5d2"];
+  var RIVET = "#444c59";
   function wallColor(layer) {
+    if (isSteel(layer)) return STEEL[layer % 2];
     if (isMilestone(layer)) return MILESTONE;
     const zone = zoneOf(layer);
     const shades = FAMILIES[zone % FAMILIES.length];
@@ -842,7 +874,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   var channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   function distantWallColor(layer, detail) {
-    if (detail >= 1 || isMilestone(layer)) return wallColor(layer);
+    if (detail >= 1 || isMilestone(layer) || isSteel(layer)) return wallColor(layer);
     const own = channels(wallColor(layer));
     const zone = channels(zoneColor(zoneOf(layer)));
     return `rgb(${own.map((c, i) => Math.round(zone[i] + (c - zone[i]) * detail)).join()})`;
@@ -1068,7 +1100,20 @@ dialog button.quiet{background:none;color:#ff8a80}
         ctx.fill();
       };
       if (side === 0) this.topEdge = edge;
-      this.drawAhead(layer, edge, slab, open, scale);
+      const reach = Math.max(this.canvas.width, this.canvas.height) / 2 / scale;
+      const rivets = (a2, b2) => {
+        const thick = b2 - a2;
+        const size = thick * 0.2;
+        const gap = thick * 1.7;
+        const count = Math.floor(Math.min(length / 2 + a2, reach) / gap);
+        ctx.fillStyle = RIVET;
+        for (let i = -count; i <= count; i++) {
+          for (const y2 of [a2 + thick * 0.27, b2 - thick * 0.27]) {
+            ctx.fillRect(length / 2 + i * gap - size / 2, y2 - size / 2, size, size);
+          }
+        }
+      };
+      this.drawAhead(layer, edge, slab, rivets, open, scale);
       const a = edge(layer) + view.kick * 0.7;
       const b = edge(layer + 1);
       for (let i = 0; i < BRICKS; i++) {
@@ -1078,6 +1123,20 @@ dialog button.quiet{background:none;color:#ff8a80}
         const lit = health > 0 ? 0.35 + 0.65 * health : 0.1;
         ctx.globalAlpha = lit + (Math.min(lit, 0.22) - lit) * view.dim;
         slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
+        if (isSteel(layer)) {
+          ctx.fillStyle = "#ffffff";
+          const plate = ctx.globalAlpha;
+          ctx.globalAlpha = plate * 0.55;
+          slab(a, a + (b - a) * 0.13, i / BRICKS, (i + 1) / BRICKS, 0.4);
+          ctx.globalAlpha = plate;
+          ctx.fillStyle = health > 0 ? RIVET : STEEL[1];
+          for (const y2 of [a + (b - a) * 0.32, b - (b - a) * 0.24]) {
+            const from = i === 0 ? -y2 + 2.4 : i / BRICKS * length + 1.9;
+            const to = i === BRICKS - 1 ? length + y2 - 2.4 : (i + 1) / BRICKS * length - 1.9;
+            circle(ctx, from, y2, 0.6);
+            circle(ctx, to, y2, 0.6);
+          }
+        }
         if (flash > 0) {
           ctx.fillStyle = "#ffffff";
           ctx.globalAlpha = flash * 0.35;
@@ -1096,7 +1155,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       ctx.restore();
     }
     /** The walls behind the front one: two normally, about a thousand when zoomed out. */
-    drawAhead(layer, edge, slab, open, scale) {
+    drawAhead(layer, edge, slab, rivets, open, scale) {
       const { ctx } = this;
       const reach = Math.max(this.canvas.width, this.canvas.height) / 2 / scale;
       const end = open === 0 ? layer + 3 : layer + Math.ceil(reach / RING) + 1;
@@ -1104,12 +1163,25 @@ dialog button.quiet{background:none;color:#ff8a80}
       const detail = open === 0 ? 1 : smooth((thickness - 1.5) / 4);
       const strength = 0.8 * open;
       const pixel = Math.min(window.devicePixelRatio || 1, 2) / scale;
+      const stretchRivets = () => {
+        ctx.globalAlpha = open;
+        for (let l = nextSteel(layer + 1); l < end; l = nextSteel(l + STEEL_ROOMS)) {
+          const outer = edge(l - l % 10 + STEEL_ROOMS);
+          if ((outer - edge(l)) / pixel > 4) rivets(edge(l), outer);
+        }
+      };
       if (detail === 0) {
         ctx.globalAlpha = strength;
         for (let zone = zoneOf(layer + 1); zoneStart(zone) < end; zone++) {
           ctx.fillStyle = zoneColor(zone);
           slab(edge(Math.max(layer + 1, zoneStart(zone))), edge(zoneStart(zone + 1)));
         }
+        for (let l = nextSteel(layer + 1); l < end; l = nextSteel(l + STEEL_ROOMS)) {
+          const outer = edge(l - l % 10 + STEEL_ROOMS);
+          ctx.fillStyle = STEEL[1];
+          slab(edge(l), outer);
+        }
+        stretchRivets();
         ctx.globalAlpha = open;
         ctx.fillStyle = MILESTONE;
         for (let zone = zoneOf(layer + 1); milestoneRoom(zone) <= end; zone++) {
@@ -1126,7 +1198,9 @@ dialog button.quiet{background:none;color:#ff8a80}
         ctx.globalAlpha = closed * (1 - open) + (isMilestone(l) ? open : strength);
         ctx.fillStyle = distantWallColor(l, detail);
         slab(a + 0.5 * detail, b);
+        if (isSteel(l) && (b - a) / pixel > 4) rivets(a + 0.5 * detail, b);
       }
+      if (open > 0 && RING / pixel <= 4) stretchRivets();
     }
     /** Room numbers on the milestone frames, where there is space for them. */
     drawMilestoneNumbers(state, scale) {
@@ -1392,6 +1466,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText(ui.what, what);
     ui.fill.style.transform = `scaleX(${fill ?? (cost ? Math.min(1, game.state.tokens / cost) : 0)})`;
   }
+  var wallsBroken = (state) => `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? "wall" : "walls"} broken`;
   function drawHud() {
     const { state } = game;
     const tokens = format(state.tokens);
@@ -1401,7 +1476,6 @@ dialog button.quiet{background:none;color:#ff8a80}
     const income = incomePerSecond(state, boosting);
     setText($("rate"), `about ${income < 10 ? income.toFixed(1) : format(income)} / sec`);
     setText($("room"), `Room ${formatCount(roomOf(state) + 1)}`);
-    setText($("walls"), `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? "wall" : "walls"} broken`);
     $("back").hidden = !renderer.zoomedOut;
     $("hint").hidden = renderer.zoomedOut || state.runs > 0 || Object.values(state.levels).some((n) => n > 0);
     for (const { id, ui } of upgradeButtons) {
@@ -1416,11 +1490,16 @@ dialog button.quiet{background:none;color:#ff8a80}
     const [now, next] = state.mix === "away" ? ["Away", "Playing"] : ["Playing", "Away"];
     setText(mixButton.querySelector("b"), `${now} mix`);
     setText(mixButton.querySelector(".what"), `Tap for ${next}`);
-    $("walls").hidden = unlocked;
+    const steel2 = isSteel(roomOf(state));
+    setText($("walls"), steel2 ? "Steel walls" : wallsBroken(state));
+    $("walls").classList.toggle("steel", steel2);
+    $("walls").hidden = unlocked && !steel2;
     const news = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : "";
     if (news) setText($("new-balls"), news);
     $("new-balls").hidden = !news || renderer.zoomedOut;
-    $("new-run").hidden = Boolean(news) || state.newRunSeen || !canStartNewRun(state) || renderer.zoomedOut;
+    const newSteel = !news && furthestRoom(state) >= STEEL_AFTER && !state.steelSeen;
+    $("new-steel").hidden = !newSteel || renderer.zoomedOut;
+    $("new-run").hidden = Boolean(news) || newSteel || state.newRunSeen || !canStartNewRun(state) || renderer.zoomedOut;
     const left = Math.ceil(state.boostSeconds);
     const normal = normalBalls(state);
     const canBoost = normal > 0;
@@ -1592,7 +1671,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const restart = $("restart");
     $("menu-open").addEventListener("click", () => {
       restart.textContent = ERASE;
-      setText($("menu-walls"), $("walls").textContent + " so far.");
+      setText($("menu-walls"), `${wallsBroken(game.state)} so far.`);
       const { state } = game;
       $("run-open").hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
       $("menu-run").hidden = state.runs === 0;
@@ -1655,6 +1734,20 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
   }
 
+  // src/ui/steel-window.ts
+  function setUpSteel() {
+    const dialog = $("steel");
+    $("new-steel").addEventListener("click", () => {
+      game.state.steelSeen = true;
+      const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
+      setText($("steel-rooms"), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
+      drawHud();
+      persist();
+      dialog.showModal();
+    });
+    $("steel-close").addEventListener("click", () => dialog.close());
+  }
+
   // src/game/cheats.ts
   function jumpToRoom(state, room) {
     const layer = Math.min(MAX_LAYER, Math.max(0, Math.floor(room) - 1 || 0));
@@ -1666,6 +1759,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.mix = "playing";
     state.heavySeen = false;
     state.collectorSeen = false;
+    state.steelSeen = false;
     state.newRunSeen = false;
     state.refill = 0;
     state.wallsBroken = layer * 4;
@@ -1730,6 +1824,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   setUpBalls();
   setUpBackup();
   setUpRun();
+  setUpSteel();
   if (testMode) setUpTestMode(comeBack);
   window.addEventListener("hashchange", () => {
     if (location.hash === "#test" !== testMode) location.reload();

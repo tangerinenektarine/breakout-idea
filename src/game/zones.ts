@@ -25,3 +25,23 @@ export function zoneStart(zone: number): number {
 export function isMilestone(layer: number): boolean {
   return milestoneRoom(zoneOf(layer)) === layer + 1;
 }
+
+/** Clearing this room announces steel walls. */
+export const STEEL_AFTER = 100;
+const STEEL_EVERY = 100;
+const STEEL_FROM = 10;
+/** Steel comes in stretches, long enough to be worth changing the mix of balls for. */
+export const STEEL_ROOMS = 10;
+
+/** Is every wall of this layer steel? Rooms 111 to 120, 211 to 220, and so on: never a milestone. */
+export function isSteel(layer: number): boolean {
+  const place = layer % STEEL_EVERY;
+  return layer >= STEEL_AFTER && place >= STEEL_FROM && place < STEEL_FROM + STEEL_ROOMS;
+}
+
+/** The first steel layer from this one on. */
+export function nextSteel(layer: number): number {
+  let start = Math.max(STEEL_AFTER, layer - (layer % STEEL_EVERY)) + STEEL_FROM;
+  if (layer >= start + STEEL_ROOMS) start += STEEL_EVERY;
+  return Math.max(layer, start);
+}
