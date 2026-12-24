@@ -3,53 +3,54 @@
 <head>
 <meta charset="utf-8">
 <title>Wall after wall</title>
-<meta name="claude:search" content="An endless idle breakout game for phones. Small balls bounce around a room seen from above and break its wallpapered walls; behind each wall is a tougher one. The player spends tokens from broken walls on power, extra balls, speed, payout and a short speed boost. Progress continues while away. Also: incremental game, idle brick breaker, clicker.">
+<meta name="claude:search" content="An endless idle breakout game for phones. Small balls bounce around a room seen from above and break its walls, made of coloured bricks on a dark background; behind each wall is a tougher one. The player spends tokens from broken walls on power, extra balls, speed, payout and a short speed boost. Progress continues while away. Also: incremental game, idle brick breaker, clicker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#123b43">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e2513c'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%23ffe3d3'/%3E%3Ccircle cx='18' cy='14' r='4' fill='%232f5fd0'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#121316">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f25f5c'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%231b1c20'/%3E%3Ccircle cx='18' cy='14' r='4' fill='%23ffffff'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light;--ground:#123b43;--paper:#fffaf0;--ink:#1c1a26;--coin:#ffd34d;--soft:#a9cdd0}
+:root{color-scheme:dark;--ground:#121316;--text:#f2f3f5;--soft:#9a9ea8;--card:#212327;--card-text:#b4b8c1;--fill:#30333a;--can:#45aef0;--can-text:#0b1722;--boost:#f5c542;--boost-text:#241b02;--boost-off:#3a3320;--coin:#f5c542;--coin-edge:#c98d14}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--ground);color:var(--paper);font:500 15px/1.3 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--text);font:500 15px/1.3 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
 #app{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 header{display:flex;align-items:center;gap:10px}
 .purse{flex:1}
 #tokens{display:flex;align-items:center;gap:8px;font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
-.coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em #d98f1f}
+.coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em var(--coin-edge)}
 #rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}
 .where{text-align:right}
 #room{font-size:18px;font-weight:800}
 #walls{color:var(--soft);font-size:14px}
-#menu-open{width:44px;height:44px;border-radius:12px;background:#1d525c;display:grid;place-items:center}
+#menu-open{width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center}
 #stage{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--ink);color:var(--paper);text-align:center;pointer-events:none}
-#warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:var(--ink);font-size:14px;text-align:center}
+#hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
+#warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:#1d525c;color:#d5e8e9;text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
+.buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
 .buy>*{position:relative}
-.buy .fill{position:absolute;inset:0;background:#2a6a75;transform:scaleX(0);transform-origin:left}
+.buy .fill{position:absolute;inset:0;background:var(--fill);transform:scaleX(0);transform-origin:left}
 .buy b{font-size:16px;font-weight:800;white-space:nowrap}
 .buy .cost{display:flex;align-items:center;gap:4px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .buy .coin{width:12px;height:12px}
 .buy .what{grid-column:1/-1;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.buy.can{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 #c9bda5}
+.buy.can{background:var(--can);color:var(--can-text)}
 .buy.can .fill{display:none}
-.buy.can:active{transform:translateY(2px);box-shadow:0 1px 0 #c9bda5}
+.buy.can:active{transform:scale(.97)}
 #boost{grid-column:1/-1;min-height:52px}
-#boost.can{background:#e2513c;color:#fff;box-shadow:0 3px 0 #96301f}
-#boost.on .fill{display:block;background:#b83a28}
-#boost.on:not(.can){background:#7f2a1c;color:#fff}
-dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:var(--paper);color:var(--ink);font-size:16px}
-dialog::backdrop{background:rgba(8,30,35,.72)}
+#boost.can{background:var(--boost);color:var(--boost-text)}
+#boost.can:not(.on) .coin{--coin:#fff6d6}
+#boost.on{background:var(--boost-off);color:var(--text)}
+#boost.on .fill{display:block;background:var(--boost);opacity:.35}
+dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:#25272c;color:var(--text);font-size:16px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
 dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
 dialog p{margin:0 0 12px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
-dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--ground);color:var(--paper);font-weight:800;margin-top:8px}
-dialog button.quiet{background:none;color:#a83321}
+dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
+dialog button.quiet{background:none;color:#ff8a80}
 @media (max-width:359px),(orientation:landscape) and (max-width:700px){
 #tokens{font-size:25px}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){
@@ -78,6 +79,7 @@ dialog button.quiet{background:none;color:#a83321}
 <dialog id="menu" aria-labelledby="menu-title">
 <h2 id="menu-title">Wall after wall</h2>
 <p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
+<p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
 <p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser.</p>
 <button id="menu-close" type="button">Back to the game</button>
 <button id="restart" class="quiet" type="button">Start over</button>
@@ -281,7 +283,7 @@ dialog button.quiet{background:none;color:#a83321}
     const wall = state2.walls[side];
     wall.hp -= damageAt(state2.levels.power);
     if (wall.hp > 0) {
-      events.push({ type: "hit", side, at });
+      events.push({ type: "hit", side, at, share: damageAt(state2.levels.power) / wallHealth(wall.layer) });
       return;
     }
     const roomBefore = roomOf(state2);
@@ -426,89 +428,36 @@ dialog button.quiet{background:none;color:#a83321}
     return true;
   }
 
-  // src/ui/wallpaper.ts
-  var TILE = 6;
-  var dot = (c, x, y, r) => {
-    c.beginPath();
-    c.arc(x, y, r, 0, Math.PI * 2);
-    c.fill();
-  };
-  var poly = (c, ...p) => {
-    c.beginPath();
-    for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
-    c.closePath();
-    c.fill();
-  };
-  var PAPERS = [
-    { base: "#e2513c", ink: "#ffc9b0", draw: (c) => {
-      dot(c, 1.5, 1.5, 0.8);
-      dot(c, 4.5, 4.5, 0.8);
-    } },
-    { base: "#2f5fd0", ink: "#8fb4ff", draw: (c) => {
-      c.fillRect(0, 0, 1.6, 6);
-      c.fillRect(3, 0, 0.6, 6);
-    } },
-    { base: "#f2b632", ink: "#c4641f", draw: (c) => poly(c, 3, 0.9, 4.7, 3, 3, 5.1, 1.3, 3) },
-    { base: "#1f8a7d", ink: "#a9ecd3", draw: (c) => {
-      c.beginPath();
-      for (const [x, y] of [[3, 0], [0, 3], [6, 3]]) {
-        c.moveTo(x + 2.4, y);
-        c.arc(x, y, 2.4, 0, Math.PI);
+  // src/ui/bricks.ts
+  var BRICKS = 9;
+  var fullWall = () => Array.from({ length: BRICKS }, () => 1);
+  function drain(bricks, at, share) {
+    const drained = [];
+    const spot = at * BRICKS - 0.5;
+    let left = share * BRICKS;
+    while (left > 1e-9) {
+      let nearest = -1;
+      for (let i = 0; i < BRICKS; i++) {
+        if (bricks[i] > 0 && (nearest < 0 || Math.abs(i - spot) < Math.abs(nearest - spot))) nearest = i;
       }
-      c.stroke();
-    } },
-    { base: "#f08bb4", ink: "#a82a5e", draw: (c) => {
-      for (const y of [1.2, 4.2]) {
-        c.beginPath();
-        c.moveTo(-1, y - 1);
-        c.lineTo(0, y);
-        c.lineTo(1.5, y + 1.5);
-        c.lineTo(3, y);
-        c.lineTo(4.5, y + 1.5);
-        c.lineTo(6, y);
-        c.lineTo(7, y + 1);
-        c.stroke();
-      }
-    } },
-    { base: "#70429f", ink: "#f6c94b", draw: (c) => {
-      c.fillRect(2.6, 1.4, 0.8, 3.2);
-      c.fillRect(1.4, 2.6, 3.2, 0.8);
-    } },
-    { base: "#a8c83a", ink: "#4c7a25", draw: (c) => {
-      c.fillRect(0, 0, 6, 0.45);
-      c.fillRect(0, 3, 6, 0.45);
-      c.fillRect(1.2, 0, 0.45, 3);
-      c.fillRect(4.2, 3, 0.45, 3);
-    } },
-    { base: "#6fc5e8", ink: "#1f6a96", draw: (c) => {
-      c.fillRect(0, 0, 1.5, 1.5);
-      c.fillRect(3, 3, 1.5, 1.5);
-      c.fillRect(1.5, 1.5, 1.5, 1.5);
-      c.fillRect(4.5, 4.5, 1.5, 1.5);
-    } }
-  ];
-  function paperFor(layer) {
-    return PAPERS[layer % PAPERS.length];
+      if (nearest < 0) break;
+      const taken = Math.min(left, bricks[nearest]);
+      bricks[nearest] = bricks[nearest] - taken < 1e-9 ? 0 : bricks[nearest] - taken;
+      left -= taken;
+      drained.push(nearest);
+    }
+    return drained;
   }
-  var FLOORS = ["#ffe3d3", "#d9e9ff", "#ffefb5", "#d3f1e3", "#ffdbe8"];
-  function floorFor(room) {
-    return FLOORS[room % FLOORS.length];
-  }
-  function makePatterns(ctx, scale) {
-    const tilePx = Math.max(8, Math.round(TILE * scale));
-    const fills = PAPERS.map((p) => {
-      const tile = document.createElement("canvas");
-      tile.width = tile.height = tilePx;
-      const c = tile.getContext("2d");
-      c.scale(tilePx / TILE, tilePx / TILE);
-      c.fillStyle = p.base;
-      c.fillRect(0, 0, TILE, TILE);
-      c.fillStyle = c.strokeStyle = p.ink;
-      c.lineWidth = 0.7;
-      p.draw(c);
-      return ctx.createPattern(tile, "repeat");
-    });
-    return { fills, tilePx };
+
+  // src/ui/colors.ts
+  var GROUND = "#121316";
+  var FLOOR = "#1b1c20";
+  var BALL = "#ffffff";
+  var TEXT = "#ffffff";
+  var ROOM_NUMBER = "rgba(255,255,255,0.055)";
+  var WALLS = ["#f25f5c", "#f7934c", "#f5c542", "#4fc47f", "#45aef0", "#9b7bf5"];
+  function wallColor(layer) {
+    return WALLS[layer % WALLS.length];
   }
 
   // src/ui/renderer.ts
@@ -517,13 +466,9 @@ dialog button.quiet{background:none;color:#a83321}
   var MARGIN = 11.4;
   var VIEW_W = ROOM_W + 2 * MARGIN;
   var VIEW_H = ROOM_H + 2 * MARGIN;
-  var INK = "#1c1a26";
-  var VOID = "#0a262c";
   var FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
-  var BALLS = ["#e2513c", "#2f5fd0", "#f2b632", "#1f8a7d", "#f08bb4", "#70429f"];
   var SLIDE_TIME = 0.42;
   var WIPE_TIME = 0.6;
-  var MAX_CRACKS = 9;
   var MAX_CHUNKS = 140;
   var MAX_POPUPS = 10;
   var sideLength = (side) => side % 2 === 0 ? ROOM_W : ROOM_H;
@@ -533,14 +478,13 @@ dialog button.quiet{background:none;color:#a83321}
       this.scale = 1;
       this.originX = 0;
       this.originY = 0;
-      this.walls = SIDES.map(() => ({ slide: 0, kick: 0, cracks: [] }));
+      this.walls = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [] }));
       this.chunks = [];
       this.popups = [];
       this.shake = 0;
       this.wipe = { x: 0, y: 0, from: 0, left: 0 };
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d", { alpha: false });
-      this.patterns = makePatterns(this.ctx, 1);
     }
     resize(cssWidth, cssHeight) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -549,7 +493,6 @@ dialog button.quiet{background:none;color:#a83321}
       this.scale = Math.min(this.canvas.width / VIEW_W, this.canvas.height / VIEW_H);
       this.originX = this.canvas.width / 2 - ROOM_W / 2 * this.scale;
       this.originY = this.canvas.height / 2 - ROOM_H / 2 * this.scale;
-      this.patterns = makePatterns(this.ctx, this.scale);
     }
     /** Forget running effects and match the state, after loading or time away. */
     reset(state2) {
@@ -558,8 +501,10 @@ dialog button.quiet{background:none;color:#a83321}
       this.shake = 0;
       this.wipe.left = 0;
       for (const side of SIDES) {
-        this.walls[side] = { slide: 0, kick: 0, cracks: [] };
-        while (this.addCrack(state2, side, Math.random() * sideLength(side))) ;
+        this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [] };
+        const { layer, hp } = state2.walls[side];
+        const lost = 1 - hp / wallHealth(layer);
+        for (let i = 0; i < 20; i++) drain(this.walls[side].bricks, Math.random(), lost / 20);
       }
     }
     handle(events, state2) {
@@ -567,13 +512,15 @@ dialog button.quiet{background:none;color:#a83321}
       for (const e of events) {
         const view = this.walls[e.side];
         if (e.type === "hit") {
-          this.addCrack(state2, e.side, e.at);
+          const drained = drain(view.bricks, e.at / sideLength(e.side), e.share);
+          if (!calm) for (const i of drained) view.flash[i] = 1;
           if (!calm) {
             view.kick = 1;
             this.burst(e.side, e.at, 2, state2.walls[e.side].layer, 4);
           }
         } else if (e.type === "break") {
-          view.cracks = [];
+          view.bricks = fullWall();
+          view.flash = [];
           this.popup(e.side, e.at, `+${format(e.reward)}`);
           if (!calm) {
             view.slide = SLIDE_TIME;
@@ -588,27 +535,8 @@ dialog button.quiet{background:none;color:#a83321}
         }
       }
     }
-    addCrack(state2, side, at) {
-      const view = this.walls[side];
-      const { layer, hp } = state2.walls[side];
-      const wanted = Math.ceil((1 - hp / wallHealth(layer)) * MAX_CRACKS);
-      if (view.cracks.length >= wanted) return false;
-      const path = new Path2D();
-      const depth = EDGES[1];
-      for (const lean of [-1, 0.2, 1.1]) {
-        let x = at;
-        path.moveTo(x, 0);
-        const reach = lean === 0.2 ? 4 : 3;
-        for (let i = 1; i <= reach; i++) {
-          x += lean * 1.8 + (Math.random() - 0.5) * 2.4;
-          path.lineTo(x, i / 4 * depth);
-        }
-      }
-      view.cracks.push(path);
-      return true;
-    }
     burst(side, at, count, layer, spread) {
-      const paper = paperFor(layer);
+      const color = wallColor(layer);
       for (let i = 0; i < count && this.chunks.length < MAX_CHUNKS; i++) {
         const big = count > 4;
         const along = Math.min(sideLength(side), Math.max(0, at + (Math.random() - 0.5) * spread));
@@ -627,7 +555,7 @@ dialog button.quiet{background:none;color:#a83321}
           va: (Math.random() - 0.5) * 14,
           w: size,
           h: size * (0.5 + Math.random() * 0.5),
-          color: i % 3 === 0 ? "#fffaf0" : i % 3 === 1 ? paper.ink : paper.base,
+          color,
           life: big ? 0.6 + Math.random() * 0.4 : 0.3
         });
       }
@@ -642,14 +570,12 @@ dialog button.quiet{background:none;color:#a83321}
       const { ctx, scale } = this;
       this.advance(dt);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = "#123b43";
+      ctx.fillStyle = GROUND;
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
       const jolt = this.shake ** 2 * 1.6;
       const sx = (Math.random() - 0.5) * 2 * jolt;
       const sy = (Math.random() - 0.5) * 2 * jolt;
       ctx.setTransform(scale, 0, 0, scale, this.originX + sx * scale, this.originY + sy * scale);
-      ctx.fillStyle = VOID;
-      ctx.fillRect(-MARGIN, -MARGIN, VIEW_W, VIEW_H);
       for (const side of SIDES) this.drawWall(state2, side);
       this.drawFloor(state2);
       this.drawBalls(state2, balls2);
@@ -662,6 +588,7 @@ dialog button.quiet{background:none;color:#a83321}
       for (const w of this.walls) {
         w.slide = Math.max(0, w.slide - dt);
         w.kick = Math.max(0, w.kick - dt * 9);
+        w.flash = w.flash.map((f) => Math.max(0, f - dt * 6));
       }
       const drag = Math.exp(-3.5 * dt);
       for (const c of this.chunks) {
@@ -693,64 +620,55 @@ dialog button.quiet{background:none;color:#a83321}
       else if (side === 1) ctx.transform(0, 1, 1, 0, ROOM_W, 0);
       else if (side === 2) ctx.transform(1, 0, 0, 1, 0, ROOM_H);
       else ctx.transform(0, 1, -1, 0, 0, 0);
-      for (let i = 2; i >= 0; i--) {
-        const a = edge[i];
-        const b = edge[i + 1];
-        if (b - a < 0.05) continue;
+      const slab = (a2, b2, from = 0, to = 1, gap = 0) => {
+        const at = (f, d) => f === 0 ? -d : f === 1 ? length + d : f * length;
         ctx.beginPath();
-        ctx.moveTo(-a, a);
-        ctx.lineTo(length + a, a);
-        ctx.lineTo(length + b, b);
-        ctx.lineTo(-b, b);
+        ctx.moveTo(at(from, a2) + gap, a2);
+        ctx.lineTo(at(to, a2) - gap, a2);
+        ctx.lineTo(at(to, b2) - gap, b2);
+        ctx.lineTo(at(from, b2) + gap, b2);
         ctx.closePath();
-        ctx.save();
-        const k = TILE / this.patterns.tilePx;
-        ctx.scale(k, k);
-        ctx.fillStyle = this.patterns.fills[(layer + i) % this.patterns.fills.length];
         ctx.fill();
-        ctx.restore();
-        if (i > 0) {
-          ctx.fillStyle = `rgba(10,30,36,${i * 0.22})`;
-          ctx.fill();
+      };
+      for (let i = 2; i >= 1; i--) {
+        if (edge[i + 1] - edge[i] < 0.1) continue;
+        ctx.fillStyle = wallColor(layer + i);
+        ctx.globalAlpha = i === 1 ? 0.45 : 0.2;
+        slab(edge[i] + 0.5, edge[i + 1]);
+      }
+      const a = edge[0];
+      const b = edge[1];
+      for (let i = 0; i < BRICKS; i++) {
+        const health = view.bricks[i];
+        const flash = view.flash[i] ?? 0;
+        ctx.fillStyle = wallColor(layer);
+        ctx.globalAlpha = health > 0 ? 0.35 + 0.65 * health : 0.1;
+        slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
+        if (flash > 0) {
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = flash * 0.35;
+          slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
         }
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 0.6;
-        ctx.stroke();
       }
-      const front = edge[0];
-      ctx.translate(0, front);
-      ctx.lineJoin = "round";
-      for (const c of view.cracks) {
-        ctx.strokeStyle = "#fffaf0";
-        ctx.lineWidth = 1.5;
-        ctx.stroke(c);
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 0.7;
-        ctx.stroke(c);
-      }
-      const left = Math.max(0, hp / wallHealth(layer));
-      ctx.fillStyle = INK;
-      ctx.fillRect(0, 0, length, 1.5);
-      ctx.fillStyle = "#fffaf0";
-      ctx.fillRect(length * (1 - left) / 2, 0.35, length * left, 0.8);
+      ctx.globalAlpha = 1;
       ctx.restore();
-      const [x, y] = place(side, length / 2, front + 4.2);
+      const [x, y] = place(side, length / 2, (a + b) / 2);
       ctx.save();
       ctx.translate(x, y);
       if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
-      this.label(format(Math.ceil(hp)), 0, 0, 4.6, "#fff");
+      this.label(format(Math.ceil(hp)), 0, 0.3, 4.6);
       ctx.restore();
     }
-    label(text, x, y, size, color) {
+    label(text, x, y, size) {
       const { ctx } = this;
       ctx.font = `800 ${size}px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = size * 0.36;
+      ctx.strokeStyle = GROUND;
+      ctx.lineWidth = size * 0.4;
       ctx.strokeText(text, x, y);
-      ctx.fillStyle = color;
+      ctx.fillStyle = TEXT;
       ctx.fillText(text, x, y);
     }
     drawFloor(state2) {
@@ -764,25 +682,25 @@ dialog button.quiet{background:none;color:#a83321}
       if (wipe.left > 0) {
         const t = 1 - wipe.left / WIPE_TIME;
         pop = Math.sin(t * Math.PI) * 0.18;
-        ctx.fillStyle = floorFor(wipe.from);
+        ctx.fillStyle = FLOOR;
         ctx.fillRect(0, 0, ROOM_W, ROOM_H);
         ctx.beginPath();
         ctx.arc(wipe.x, wipe.y, 160 * t, 0, Math.PI * 2);
-        ctx.fillStyle = "#fffaf0";
+        ctx.fillStyle = wallColor(room);
         ctx.fill();
         ctx.beginPath();
         ctx.arc(wipe.x, wipe.y, Math.max(0, 160 * t - 7), 0, Math.PI * 2);
-        ctx.fillStyle = floorFor(room);
+        ctx.fillStyle = FLOOR;
         ctx.fill();
       } else {
-        ctx.fillStyle = floorFor(room);
+        ctx.fillStyle = FLOOR;
         ctx.fillRect(0, 0, ROOM_W, ROOM_H);
       }
       const text = formatCount(room + 1);
       ctx.font = `900 ${Math.min(58, 125 / text.length) * (1 + pop)}px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "rgba(28,26,38,0.1)";
+      ctx.fillStyle = ROOM_NUMBER;
       ctx.fillText(text, ROOM_W / 2, ROOM_H / 2 + 2);
       ctx.restore();
     }
@@ -794,27 +712,23 @@ dialog button.quiet{background:none;color:#a83321}
         const tail = Math.min(34, speed * 0.085);
         ctx.lineCap = "round";
         ctx.globalAlpha = boosted ? 0.5 : 0.28;
-        balls2.forEach((b, i) => {
+        for (const b of balls2) {
           const backX = (b.dx > 0 ? b.x - BALL_R : ROOM_W - BALL_R - b.x) / Math.abs(b.dx);
           const backY = (b.dy > 0 ? b.y - BALL_R : ROOM_H - BALL_R - b.y) / Math.abs(b.dy);
           const len = Math.max(0, Math.min(tail, backX, backY));
-          ctx.strokeStyle = BALLS[i % BALLS.length];
+          ctx.strokeStyle = BALL;
           ctx.lineWidth = BALL_R * 1.5;
           ctx.beginPath();
           ctx.moveTo(b.x, b.y);
           ctx.lineTo(b.x - b.dx * len, b.y - b.dy * len);
           ctx.stroke();
-        });
+        }
         ctx.globalAlpha = 1;
       }
-      balls2.forEach((b, i) => {
-        ctx.fillStyle = INK;
+      for (const b of balls2) {
+        ctx.fillStyle = BALL;
         circle(ctx, b.x, b.y, BALL_R);
-        ctx.fillStyle = BALLS[i % BALLS.length];
-        circle(ctx, b.x, b.y, BALL_R - 0.6);
-        ctx.fillStyle = "#fffaf0";
-        circle(ctx, b.x - 0.8, b.y - 0.9, 0.7);
-      });
+      }
     }
     drawChunks() {
       const { ctx } = this;
@@ -825,16 +739,13 @@ dialog button.quiet{background:none;color:#a83321}
         ctx.rotate(c.a);
         ctx.fillStyle = c.color;
         ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 0.35;
-        ctx.strokeRect(-c.w / 2, -c.h / 2, c.w, c.h);
         ctx.restore();
       }
     }
     drawPopups() {
       for (const p of this.popups) {
         this.ctx.globalAlpha = Math.min(1, p.life * 2.5);
-        this.label(p.text, p.x, p.y, 6.4, "#ffd34d");
+        this.label(p.text, p.x, p.y, 6.4);
       }
       this.ctx.globalAlpha = 1;
     }
