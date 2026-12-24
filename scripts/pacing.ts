@@ -33,14 +33,14 @@ if (only !== 'runs') {
   report('Buys the best deal, always there, with boosts', 72 * H, { style: 'value', boosts: true });
   report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', autoAway: true, present: (t) => t % (4 * H) < 300 });
 
-  const mixes: [string, (state: GameState) => void][] = [
-    ['all normal', mixOf(0, 0)], ['normal, switches for steel', switchForSteel], ['all heavy', mixOf(1, 0)], ['all collector', mixOf(0, 1)],
+  const mixes: [string, (state: GameState) => void, boolean?][] = [
+    ['all normal', mixOf(0, 0)], ['all normal, buys steel breakers', mixOf(0, 0), true], ['normal, switches for steel', switchForSteel], ['all heavy', mixOf(1, 0)], ['all collector', mixOf(0, 1)],
     ['half normal, half collector', mixOf(0, 0.5)], ['half heavy, half collector', mixOf(0.5, 0.5)], ['70% heavy, 30% collector', mixOf(0.7, 0.3)],
   ];
   console.log('\nRoom reached with each mix         2 boosts per 15 min: 1 h, 2 h, 6 h   never: 1 h, 2 h, 6 h   5 min every 4 h: 1 and 3 days');
-  for (const [name, mix] of mixes) {
+  for (const [name, mix, breaker] of mixes) {
     const rooms = (at: number[], o: Partial<Options>) =>
-      play(at.at(-1)!, at, { style: 'cheapest', mix, ...o }).marks
+      play(at.at(-1)!, at, { style: 'cheapest', mix, breaker: breaker ?? false, ...o }).marks
         .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
     console.log(`  ${name.padEnd(32)} ${rooms([H, 2 * H, 6 * H], { boosts: 900 })}                  ${rooms([H, 2 * H, 6 * H], {})}       ${
       rooms([24 * H, 72 * H], { present: (t) => t % (4 * H) < 300 })}`);

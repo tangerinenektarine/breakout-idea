@@ -173,3 +173,17 @@ export function boostCost(incomePerSecond: number): number {
   // Two significant figures, so the price does not flicker.
   return clamp(Number(raw.toPrecision(2)));
 }
+
+/**
+ * A steel breaker costs this part of what the steel rooms it covers pay. The price belongs to
+ * the rooms and not to your income, so buying it long before the steel is not cheaper.
+ */
+const BREAKER_PRICE = 0.25;
+
+/** For the steel rooms from layer `from` up to, but not including, `to`. */
+export function steelBreakerCost(from: number, to: number): number {
+  const { bounty } = expectedLevels(from);
+  let pay = 0;
+  for (let layer = from; layer < to; layer++) pay += 4 * wallReward(layer, bounty) + roomBonus(layer, bounty);
+  return clamp(Number((pay * BREAKER_PRICE).toPrecision(2)));
+}

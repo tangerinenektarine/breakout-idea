@@ -1,6 +1,7 @@
 /** Starts the game and runs it frame by frame. */
 import { catchUp, step, syncBalls } from '../game/sim.ts';
 import { setUpAway, showAway } from './away.ts';
+import { setUpBreaker } from './breaker-window.ts';
 import { setUpBackup } from './backup.ts';
 import { setUpBalls } from './balls-window.ts';
 import { $ } from './dom.ts';
@@ -22,6 +23,7 @@ setUpBalls();
 setUpBackup();
 setUpRun();
 setUpSteel();
+setUpBreaker();
 if (testMode) setUpTestMode(comeBack);
 window.addEventListener('hashchange', () => {
   if ((location.hash === '#test') !== testMode) location.reload();

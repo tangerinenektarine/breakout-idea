@@ -5,10 +5,11 @@ import {
 import { isUnlocked, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { canStartNewRun } from '../game/runs.ts';
-import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
+import { boostFits, breakerUnlocked, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
-import { isSteel, STEEL_AFTER } from '../game/zones.ts';
+import { STEEL_AFTER } from '../game/zones.ts';
+import { drawBreaker } from './breaker-window.ts';
 import { $, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 
@@ -114,7 +115,7 @@ export function drawHud(): void {
   $('tokens').classList.toggle('long', tokens.length > 6);
   const boosting = state.boostSeconds > 0;
   const income = incomePerSecond(state, boosting);
-  setText($('rate'), `about ${income < 10 ? income.toFixed(1) : format(income)} / sec`);
+  setText($('rate'), `${income < 10 ? income.toFixed(1) : format(income)} / sec`);
   setText($('room'), `Room ${formatCount(roomOf(state) + 1)}`);
   $('back').hidden = !renderer.zoomedOut;
   $('hint').hidden = renderer.zoomedOut || state.runs > 0 || Object.values(state.levels).some((n) => n > 0);
@@ -131,17 +132,16 @@ export function drawHud(): void {
   const [now, next] = state.mix === 'away' ? ['Away', 'Playing'] : ['Playing', 'Away'];
   setText(mixButton.querySelector('b')!, `${now} mix`);
   setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
-  const steel = isSteel(roomOf(state));
-  setText($('walls'), steel ? 'Steel walls' : wallsBroken(state));
-  $('walls').classList.toggle('steel', steel);
-  $('walls').hidden = unlocked && !steel; // makes room for the button; the count is also in the menu
-  const news = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
+  drawBreaker();
+  // One announcement at a time, in the order things unlock.
+  const balls = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
     : unlocked && !state.heavySeen ? 'New: heavy balls' : '';
-  if (news) setText($('new-balls'), news);
-  $('new-balls').hidden = !news || renderer.zoomedOut;
-  const newSteel = !news && furthestRoom(state) >= STEEL_AFTER && !state.steelSeen;
-  $('new-steel').hidden = !newSteel || renderer.zoomedOut;
-  $('new-run').hidden = Boolean(news) || newSteel || state.newRunSeen || !canStartNewRun(state) || renderer.zoomedOut;
+  if (balls) setText($('new-balls'), balls);
+  const news = balls ? 'new-balls'
+    : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
+    : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
+    : canStartNewRun(state) && !state.newRunSeen ? 'new-run' : '';
+  for (const id of ['new-balls', 'new-steel', 'new-breaker', 'new-run']) $(id).hidden = id !== news || renderer.zoomedOut;
 
   const left = Math.ceil(state.boostSeconds);
   const normal = normalBalls(state);

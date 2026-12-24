@@ -14,7 +14,7 @@ export function showAway(r: AwayReport): void {
   setText($('away-milestones'), passed.length > 4
     ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.`
     : `${passed.length === 1 ? 'Milestone' : 'Milestones'} cleared: ${passed.join(', ')}.`);
-  setText($('away-time'), `Counted ${formatDuration(r.seconds)}${r.awayMix ? ' with your away mix' : ''}${r.capped ? ', the most for one absence' : ''}.`);
+  setText($('away-time'), `Counted ${formatDuration(r.seconds)}${r.awayMix ? ' with your away mix' : ''}${r.capped ? ', the most for one absence' : ''}.${r.breakerUsed ? ' Your steel breaker is used up.' : ''}`);
   const dialog = $<HTMLDialogElement>('away');
   if (!dialog.open) dialog.showModal();
 }

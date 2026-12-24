@@ -81,7 +81,7 @@ export function damagedSide(state: GameState, side: Side): Side {
 }
 
 export function hitDamage(state: GameState, kind: Kind, layer: number): number {
-  return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * (isSteel(layer) ? kind.steel : 1)));
+  return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * (isSteel(layer) && layer >= state.breaker ? kind.steel : 1)));
 }
 
 /** What one hit pays by itself, on top of what breaking the wall pays. */
@@ -287,6 +287,8 @@ export interface AwayReport extends Progress {
   capped: boolean;
   /** Did the away mix take over? */
   awayMix: boolean;
+  /** Was a steel breaker used up? */
+  breakerUsed: boolean;
 }
 
 /**
@@ -298,6 +300,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
   const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
   state.countedTo = now;
   const boosted = Math.min(seconds, state.boostSeconds);
+  const hadBreaker = state.breaker > roomOf(state);
   const first = fastForward(state, boosted);
   const { mix, heavy, collector } = state;
   const awayMix = isUnlocked(state, 'heavy') && seconds > boosted;
@@ -312,5 +315,6 @@ export function catchUp(state: GameState, now: number): AwayReport {
     tokens: clamp(first.tokens + rest.tokens),
     capped: away > OFFLINE_CAP_SECONDS,
     awayMix,
+    breakerUsed: hadBreaker && state.breaker <= roomOf(state),
   };
 }
