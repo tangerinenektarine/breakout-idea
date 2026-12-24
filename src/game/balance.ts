@@ -109,7 +109,10 @@ export function wallHealth(layer: number): number {
     (speedAt(expected('speed')) / speedAt(0)) *
     payoutAt(expected('bounty'));
   const slowdown = (1 + layer / 14) ** 0.6;
-  const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown));
+  // Up to 60% extra around room 40, to pace the first hour. Gone again after a few hundred rooms.
+  const x = layer / 40;
+  const early = 1 + 0.6 * x * Math.exp(1 - x);
+  const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early));
   if (healths.size > 5000) healths.clear();
   healths.set(layer, health);
   return health;

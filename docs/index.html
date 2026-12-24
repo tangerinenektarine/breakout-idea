@@ -225,7 +225,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     const expected = (id) => Math.min(layer / roomsPerLevel[id], upgradeDef(id).maxLevel);
     const strength = ballCountAt(expected("balls")) * (speedAt(expected("speed")) / speedAt(0)) * payoutAt(expected("bounty"));
     const slowdown = (1 + layer / 14) ** 0.6;
-    const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown));
+    const x = layer / 40;
+    const early = 1 + 0.6 * x * Math.exp(1 - x);
+    const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early));
     if (healths.size > 5e3) healths.clear();
     healths.set(layer, health);
     return health;
