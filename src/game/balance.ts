@@ -199,3 +199,22 @@ export const BREAKTHROUGH = 0.1;
 export const LONG_BOOST = 2;
 /** Good company: how much faster every normal ball makes each of the others. */
 export const COMPANY_SPEED = 0.005;
+
+/** First strike: heavy balls hit this many times as hard while a wall has more than half left. */
+export const FIRST_STRIKE = 1.3;
+/** Steel drill: how many times as hard heavy balls hit steel. */
+export const STEEL_DRILL = 2;
+/** Shockwave: the part of a heavy hit that the opposite wall takes as well. */
+export const SHOCKWAVE = 0.15;
+/** Giant: one heavy ball is this big, and hits this many times as hard as the others. */
+export const GIANT_RADIUS = 8;
+export const GIANT_DAMAGE = 3;
+/** Jackpot: every so many hits of a collector, one pays this many times as much. */
+export const JACKPOT_EVERY = 50;
+export const JACKPOT = 6;
+/** Finder's fee: how many times as much a wall pays when a collector breaks it. */
+export const FINDERS_FEE = 1.5;
+/** Quick hands: how much faster collectors are. */
+export const QUICK_HANDS = 1.15;
+/** Rare find: how much more collectors pay when hardly any ball is one. Nothing more when all are. */
+export const RARE_FIND = 0.3;

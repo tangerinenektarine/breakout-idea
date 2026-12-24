@@ -49,11 +49,20 @@ if (only !== 'runs') {
 }
 
 if (only !== 'runs') {
-  console.log('\nRoom with talents, normal balls that switch for steel   2 boosts per 15 min: 2 h, 6 h   never: 2 h, 6 h');
-  for (const [name, talents] of [['none', []], ['Long boost', ['powerHit', 'breakthrough', 'longBoost']], ['Good company', ['powerHit', 'breakthrough', 'company']]] as [string, TalentId[]][]) {
-    const rooms = (o: Partial<Options>) => play(6 * H, [2 * H, 6 * H], { style: 'cheapest', mix: switchForSteel, talents, ...o }).marks
-      .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
-    console.log(`  ${name.padEnd(54)} ${rooms({ boosts: 900 })}                 ${rooms({})}`);
+  const n: TalentId[] = ['powerHit', 'breakthrough'];
+  const h: TalentId[] = ['firstStrike', 'steelDrill'];
+  const c: TalentId[] = ['jackpot', 'findersFee'];
+  const builds: [string, (state: GameState) => void, TalentId[]][] = [
+    ['Normal, no talents', switchForSteel, []],
+    ['Normal, Long boost', switchForSteel, [...n, 'longBoost', ...h]], ['Normal, Good company', switchForSteel, [...n, 'company', ...h]],
+    ['Half and half, no talents', mixOf(0.5, 0.5), []],
+    ['Half and half, Shockwave', mixOf(0.5, 0.5), [...h, 'shockwave', ...c]], ['Half and half, Giant', mixOf(0.5, 0.5), [...h, 'giant', ...c]],
+    ['Half and half, Quick hands', mixOf(0.5, 0.5), [...c, 'quickHands', ...h]], ['Half and half, Rare find', mixOf(0.5, 0.5), [...c, 'rareFind', ...h]],
+  ];
+  console.log('\nRoom after 6 h with talents   2 boosts per 15 min   never   closed all the time');
+  for (const [name, mix, talents] of builds) {
+    const room = (o: Partial<Options>) => String(roomOf(play(6 * H, [], { style: 'cheapest', mix, talents, ...o }).state) + 1);
+    console.log(`  ${name.padEnd(28)} ${room({ boosts: 900 }).padStart(18)} ${room({}).padStart(7)} ${room({ open: false }).padStart(21)}`);
   }
 }
 

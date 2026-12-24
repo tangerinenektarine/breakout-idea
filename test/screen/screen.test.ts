@@ -219,6 +219,17 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.deepEqual((await saved()).talents, ['powerHit', 'breakthrough', 'company']);
       await tap('#talent-powerHit');
       assert.equal(await text('#talent-points'), '6 points to spend');
+      await tap('#branch-heavy');
+      assert.ok(!(await page.isVisible('#talent-powerHit')));
+      for (const id of ['firstStrike', 'steelDrill', 'giant']) await tap(`#talent-${id}`);
+      await tap('#branch-collector');
+      assert.equal(await page.getAttribute('#talent-jackpot', 'aria-disabled'), 'true'); // no points left
+      assert.deepEqual((await saved()).talents, ['firstStrike', 'steelDrill', 'giant']);
+    });
+    await withPhone({ save: gameAt(30, { heavySeen: true }) }, async ({ page, tap }) => {
+      await tap('#new-talents');
+      assert.ok(await page.isVisible('#branch-heavy'));
+      assert.ok(!(await page.isVisible('#branch-collector')));
     });
   });
 
@@ -442,6 +453,9 @@ describe('on a phone', { concurrency: 3 }, () => {
           const left = Math.min(...[...where.children].filter((e) => !(e as HTMLElement).hidden).map((e) => e.getBoundingClientRect().left));
           if (Math.max(textBox(rate).right, textBox(purse).right) > left - 2) bad.push('the tokens touch the room');
         }
+        for (const tab of root.querySelectorAll('.tabs button')) {
+          if (textBox(tab).width > tab.getBoundingClientRect().width - 3) bad.push(`${tab.id} is cut off`);
+        }
         for (const button of root.querySelectorAll('.buy')) {
           const edge = button.getBoundingClientRect().right - 2;
           for (const part of button.querySelectorAll('b, .cost, .what')) {
@@ -474,7 +488,10 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#talents-open');
       assert.deepEqual(await outside('#talents'), []);
       for (const id of ['powerHit', 'breakthrough', 'longBoost']) await tap(`#talent-${id}`);
-      assert.deepEqual(await outside('#talents'), []);
+      for (const kind of ['normal', 'heavy', 'collector']) {
+        await tap(`#branch-${kind}`);
+        assert.deepEqual(await outside('#talents'), []);
+      }
       await tap('#talents-close');
       assert.deepEqual(await outside('#app'), []);
       await tap('#menu-open');

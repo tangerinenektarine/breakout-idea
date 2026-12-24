@@ -58,7 +58,7 @@ dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
 dialog p{margin:0 0 12px}#steel svg{display:block;width:100%;margin:0 0 14px}#run .big{margin-bottom:10px;font-size:32px;white-space:nowrap}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:4px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--coin);border-radius:8px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
-#breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--boost);color:var(--boost-text);font-weight:800}dialog button.outline{background:none;color:var(--text);border:2px solid var(--fill)}#talents h3{margin:0 0 8px;font-size:18px}#talent-points{font-size:18px}#talent-tree{margin-bottom:14px}dialog button.talent{position:relative;margin:0 0 16px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;font-weight:500;background:var(--ground);color:var(--card-text);border:2px solid var(--fill)}.talent b{color:var(--text)}.talent .price{font-size:14px;font-weight:800;white-space:nowrap}.talent .text{grid-column:1/-1;font-size:14px}.talent:not(:last-child)::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);width:3px;height:16px;background:var(--fill)}.talent:has(+.or)::after{display:none}.talent.open{border-color:var(--can)}.talent.open .price{color:var(--can)}.talent[aria-pressed=true]{border-color:var(--boost);background:var(--boost-off);color:var(--text)}.talent[aria-pressed=true] .price{color:var(--boost)}.talent[aria-disabled=true]{opacity:.6}.or{margin:-12px 0 4px;text-align:center;color:var(--card-text);font-size:14px}#talent-tree>:last-child{margin-bottom:0}#balls-open{position:relative}#balls-open.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:var(--boost);border:2px solid var(--ground)}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
+#breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--boost);color:var(--boost-text);font-weight:800}dialog button.outline{background:none;color:var(--text);border:2px solid var(--fill)}#talent-points{font-size:18px}.tree{margin-bottom:14px}dialog button.talent{position:relative;margin:0 0 16px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;font-weight:500;background:var(--ground);color:var(--card-text);border:2px solid var(--fill)}.talent b{color:var(--text)}.talent .price{font-size:14px;font-weight:800;white-space:nowrap}.talent .text{grid-column:1/-1;font-size:14px}.talent:not(:last-child)::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);width:3px;height:16px;background:var(--fill)}.talent:has(+.or)::after{display:none}.talent.open{border-color:var(--can)}.talent.open .price{color:var(--can)}.talent[aria-pressed=true]{border-color:var(--boost);background:var(--boost-off);color:var(--text)}.talent[aria-pressed=true] .price{color:var(--boost)}.talent[aria-disabled=true]{opacity:.6}.or{margin:-12px 0 4px;text-align:center;color:var(--card-text);font-size:14px}.tree>:last-child{margin-bottom:0}#talents .tabs button{padding:0 2px;flex:1 1 auto}#balls-open,.tabs button{position:relative}.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:var(--boost);border:2px solid var(--ground)}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
 dialog button.quiet{background:none;color:#ff8a80}
 #test-open{min-height:44px;border-radius:12px;background:#d6409f;color:#fff;font-weight:800}
 #test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
@@ -66,7 +66,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:389px){#boost b,#boost .cost,#mix-switch b{font-size:14px}#mix-switch svg{width:15px}}
 @media (max-width:374px),(orientation:landscape) and (max-width:700px){
-#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
+#talents .tabs{gap:0;padding:3px}#talents .tabs button{font-size:14px}#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -143,10 +143,11 @@ dialog button.quiet{background:none;color:#ff8a80}
 <dialog id="talents" aria-labelledby="talents-title">
 <h2 id="talents-title">Talents</h2>
 <p><b id="talent-points"></b><br><span id="talent-next"></span></p>
-<h3>Normal balls</h3>
-<div id="talent-tree"></div>
+<div class="tabs"><button id="branch-normal" type="button">Normal</button><button id="branch-heavy" type="button">Heavy</button><button id="branch-collector" type="button">Collector</button></div>
+<div id="tree-normal" class="tree"></div>
+<div id="tree-heavy" class="tree"></div>
+<div id="tree-collector" class="tree"></div>
 <p>Tap a chosen talent to take it back. Changing is always free, and a new run keeps your points and talents.</p>
-<p>Heavy balls and collectors get their own talents later.</p>
 <button id="talents-close" type="button">Done</button>
 </dialog>
 <dialog id="backup" aria-labelledby="backup-title">
@@ -348,13 +349,32 @@ dialog button.quiet{background:none;color:#ff8a80}
   var BREAKTHROUGH = 0.1;
   var LONG_BOOST = 2;
   var COMPANY_SPEED = 5e-3;
+  var FIRST_STRIKE = 1.3;
+  var STEEL_DRILL = 2;
+  var SHOCKWAVE = 0.15;
+  var GIANT_RADIUS = 8;
+  var GIANT_DAMAGE = 3;
+  var JACKPOT_EVERY = 50;
+  var JACKPOT = 6;
+  var FINDERS_FEE = 1.5;
+  var QUICK_HANDS = 1.15;
+  var RARE_FIND = 0.3;
 
   // src/game/talents.ts
+  var BRANCHES = ["normal", "heavy", "collector"];
   var TALENTS = [
-    { id: "powerHit", step: 1, name: "Power hit" },
-    { id: "breakthrough", step: 2, name: "Breakthrough" },
-    { id: "longBoost", step: 3, name: "Long boost" },
-    { id: "company", step: 3, name: "Good company" }
+    { id: "powerHit", branch: "normal", step: 1, name: "Power hit" },
+    { id: "breakthrough", branch: "normal", step: 2, name: "Breakthrough" },
+    { id: "longBoost", branch: "normal", step: 3, name: "Long boost" },
+    { id: "company", branch: "normal", step: 3, name: "Good company" },
+    { id: "firstStrike", branch: "heavy", step: 1, name: "First strike" },
+    { id: "steelDrill", branch: "heavy", step: 2, name: "Steel drill" },
+    { id: "shockwave", branch: "heavy", step: 3, name: "Shockwave" },
+    { id: "giant", branch: "heavy", step: 3, name: "Giant" },
+    { id: "jackpot", branch: "collector", step: 1, name: "Jackpot" },
+    { id: "findersFee", branch: "collector", step: 2, name: "Finder’s fee" },
+    { id: "quickHands", branch: "collector", step: 3, name: "Quick hands" },
+    { id: "rareFind", branch: "collector", step: 3, name: "Rare find" }
   ];
   var talentCost = (talent) => TALENT_COSTS[talent.step - 1];
   function hasTalent(state, id) {
@@ -366,27 +386,35 @@ dialog button.quiet{background:none;color:#ff8a80}
   function pointsLeft(state) {
     return TALENTS.reduce((left, t) => left - (hasTalent(state, t.id) ? talentCost(t) : 0), talentPoints(state));
   }
-  var chosenAt = (state, step2) => TALENTS.find((t) => t.step === step2 && hasTalent(state, t.id));
+  var chosenAt = (state, branch2, step2) => TALENTS.find((t) => t.branch === branch2 && t.step === step2 && hasTalent(state, t.id));
+  function branchOpen(state, branch2) {
+    return branch2 === "normal" || isUnlocked(state, branch2);
+  }
   function canChoose(state, talent) {
-    if (hasTalent(state, talent.id) || talent.step > 1 && !chosenAt(state, talent.step - 1)) return false;
-    const other = chosenAt(state, talent.step);
+    const { branch: branch2, step: step2 } = talent;
+    if (hasTalent(state, talent.id) || !branchOpen(state, branch2) || step2 > 1 && !chosenAt(state, branch2, step2 - 1)) return false;
+    const other = chosenAt(state, branch2, step2);
     return pointsLeft(state) + (other ? talentCost(other) : 0) >= talentCost(talent);
   }
-  function talentWaiting(state) {
-    return TALENTS.some((t) => !chosenAt(state, t.step) && canChoose(state, t));
+  function talentWaiting(state, branches = BRANCHES) {
+    return TALENTS.some((t) => branches.includes(t.branch) && !chosenAt(state, t.branch, t.step) && canChoose(state, t));
   }
   function toggleTalent(state, id) {
     const talent = TALENTS.find((t) => t.id === id);
     const chosen = hasTalent(state, id);
     if (!chosen && !canChoose(state, talent)) return false;
-    state.talents = TALENTS.filter((t) => (chosen ? t.step < talent.step : t.step !== talent.step) && hasTalent(state, t.id)).map((t) => t.id);
+    const stays = (t) => t.branch !== talent.branch || (chosen ? t.step < talent.step : t.step !== talent.step);
+    state.talents = state.talents.filter((other) => stays(TALENTS.find((t) => t.id === other)));
     if (!chosen) state.talents.push(id);
     return true;
   }
   function setTalents(state, ids) {
     state.talents = [];
     if (!Array.isArray(ids)) return;
-    for (const t of TALENTS) if (ids.includes(t.id) && !chosenAt(state, t.step)) toggleTalent(state, t.id);
+    for (const id of ids) {
+      const talent = TALENTS.find((t) => t.id === id);
+      if (talent && !chosenAt(state, talent.branch, talent.step) && canChoose(state, talent)) state.talents.push(talent.id);
+    }
   }
   function companySpeed(state) {
     return hasTalent(state, "company") ? 1 + COMPANY_SPEED * Math.max(0, normalBalls(state) - 1) : 1;
@@ -489,7 +517,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/game/kinds.ts
   var NORMAL = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0, steel: STEEL_DAMAGE };
   var SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
-  var KIND_LIST = [NORMAL, HEAVY, COLLECTOR];
+  var GIANT = { ...HEAVY, radius: GIANT_RADIUS, damage: HEAVY.damage * GIANT_DAMAGE };
+  var KIND_LIST = [NORMAL, HEAVY, COLLECTOR, GIANT];
+  var isHeavy = (kind) => kind === HEAVY || kind === GIANT;
   function isUnlocked(state, id) {
     return furthestRoom(state) >= SPECIAL[id].unlockRoom;
   }
@@ -530,7 +560,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     applyMix(state);
   }
   function kindOfBall(state, index) {
-    if (index < state.heavy) return HEAVY;
+    if (index < state.heavy) return index === 0 && state.talents.includes("giant") ? GIANT : HEAVY;
     return index >= ballCountAt(state.levels.balls) - state.collector ? COLLECTOR : NORMAL;
   }
 
@@ -560,8 +590,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       y: ROOM_H / 2,
       dx: Math.cos(a) * (quadrant === 0 || quadrant === 3 ? 1 : -1),
       dy: Math.sin(a) * (quadrant < 2 ? -1 : 1),
-      // Spread out, so that the power hits do not all come at once.
-      hits: index % POWER_HIT_EVERY
+      // Spread out, so that the special hits do not all come at once.
+      hits: index * 7 % JACKPOT_EVERY
     };
   }
   function syncBalls(balls, state) {
@@ -581,36 +611,56 @@ dialog button.quiet{background:none;color:#ff8a80}
     return SIDES.filter((s) => !isWaiting(state, s)).reduce((a, b) => state.walls[b].hp > state.walls[a].hp ? b : a);
   }
   function hitDamage(state, kind, layer) {
-    return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * (isSteel(layer) && layer >= state.breaker ? kind.steel : 1)));
+    const steel2 = !isSteel(layer) ? 1 : isHeavy(kind) && hasTalent(state, "steelDrill") ? STEEL_DRILL : layer >= state.breaker ? kind.steel : 1;
+    return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * steel2));
   }
+  var FRESH = 0.5;
+  var strikesFirst = (state, kind) => isHeavy(kind) && hasTalent(state, "firstStrike");
   var isPowerHit = (state, kind, hit) => kind === NORMAL && hit % POWER_HIT_EVERY === 0 && hasTalent(state, "powerHit");
   var headStart = (state, kind) => kind === NORMAL && hasTalent(state, "breakthrough") ? BREAKTHROUGH : 0;
+  var isJackpot = (state, kind, hit) => kind === COLLECTOR && hit % JACKPOT_EVERY === 0 && hasTalent(state, "jackpot");
+  var breakPay = (state, kind) => kind === COLLECTOR && hasTalent(state, "findersFee") ? FINDERS_FEE : 1;
   var freshWall = (layer, lost) => Math.max(1, Math.ceil(wallHealth(layer) * (1 - lost)));
   function hitPay(state, kind, layer) {
     if (kind.pay === 0) return 0;
     const part = Math.min(1, damageAt(state.levels.power) / wallHealth(layer));
-    return Math.max(1, Math.round(kind.pay * part ** COLLECTOR_CURVE * wallReward(layer, state.levels.bounty)));
+    const rare = hasTalent(state, "rareFind") ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
+    return Math.max(1, Math.round(kind.pay * rare * part ** COLLECTOR_CURVE * wallReward(layer, state.levels.bounty)));
   }
   function openPay(state, open) {
     return open ? 1 + OPEN_BONUS * normalBalls(state) / ballCountAt(state.levels.balls) : 1;
   }
   function hitWall(state, open, kind, ball, bounced, where, events) {
     const side = damagedSide(state, bounced);
-    const at = where / sideLength(bounced) * sideLength(side);
-    const wall = state.walls[side];
+    const at = where / sideLength(bounced);
+    const { layer } = state.walls[side];
     ball.hits += 1;
     const power = isPowerHit(state, kind, ball.hits);
-    const damage = hitDamage(state, kind, wall.layer) * (power ? POWER_HIT : 1);
-    const paid = grantTokens(state, hitPay(state, kind, wall.layer), "hit");
+    const jackpot = isJackpot(state, kind, ball.hits);
+    const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1), "hit");
+    const damage = hitDamage(state, kind, layer) * (power ? POWER_HIT : 1);
+    hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: power || jackpot }, events);
+    if (isHeavy(kind) && hasTalent(state, "shockwave")) {
+      const opposite = damagedSide(state, (bounced + 2) % 4);
+      const shock = Math.ceil(hitDamage(state, kind, state.walls[opposite].layer) * SHOCKWAVE);
+      hurtWall(state, open, kind, opposite, at, shock, { bounced: opposite, paid: 0, special: false }, events);
+    }
+  }
+  function hurtWall(state, open, kind, side, where, full, hit, events) {
+    const at = where * sideLength(side);
+    const wall = state.walls[side];
+    const { paid } = hit;
+    const health = wallHealth(wall.layer);
+    const damage = full * (wall.hp > health * FRESH && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
     wall.hp -= damage;
     if (wall.hp > 0) {
-      events.push({ type: "hit", side, bounced, at, share: damage / wallHealth(wall.layer), paid, power });
+      events.push({ type: "hit", side, at, share: damage / health, ...hit });
       return;
     }
     const roomBefore = roomOf(state);
     const layer = wall.layer;
     const extra = openPay(state, open);
-    const reward = grantTokens(state, Math.round(wallReward(layer, state.levels.bounty) * extra), "wall");
+    const reward = grantTokens(state, Math.round(wallReward(layer, state.levels.bounty) * extra * breakPay(state, kind)), "wall");
     wall.layer += 1;
     const start = headStart(state, kind);
     wall.hp = freshWall(wall.layer, start);
@@ -623,7 +673,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
   }
   function ballSpeed(state, kind, boosted) {
-    return speedAt(state.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1) * (kind === NORMAL ? companySpeed(state) : 1);
+    return speedAt(state.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1) * (kind === NORMAL ? companySpeed(state) : kind === COLLECTOR && hasTalent(state, "quickHands") ? QUICK_HANDS : 1);
   }
   function step(state, balls, seconds, open = true) {
     const events = [];
@@ -683,22 +733,35 @@ dialog button.quiet{background:none;color:#ff8a80}
     return rates;
   }
   var sum = (list) => list.reduce((a, b) => a + b, 0);
+  function damageRates(state, rates, fresh) {
+    const room = roomOf(state);
+    return rates.map((rate, i) => {
+      const kind = KIND_LIST[i];
+      const power = kind === NORMAL && hasTalent(state, "powerHit") ? 1 + (POWER_HIT - 1) / POWER_HIT_EVERY : 1;
+      const shock = isHeavy(kind) && hasTalent(state, "shockwave") ? 1 + SHOCKWAVE : 1;
+      return rate * hitDamage(state, kind, room) * power * shock * (fresh && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
+    });
+  }
+  function breakShares(state, rates) {
+    const damage = damageRates(state, rates, false);
+    return damage.map((d) => d / sum(damage));
+  }
   function secondsPerRoom(state, boosted = false) {
     const rates = hitRates(state, boosted);
     const all = sum(rates);
-    const room = roomOf(state);
-    const damage = rates.map((rate, i) => {
-      const power = KIND_LIST[i] === NORMAL && hasTalent(state, "powerHit") ? 1 + (POWER_HIT - 1) / POWER_HIT_EVERY : 1;
-      return rate * hitDamage(state, KIND_LIST[i], room) * power;
-    });
-    const lost = sum(damage.map((d, i) => d * headStart(state, KIND_LIST[i]))) / sum(damage);
-    return 4 * Math.max(1, Math.ceil(wallHealth(room) * (1 - lost) * all / sum(damage))) / all;
+    const health = wallHealth(roomOf(state));
+    const lost = sum(breakShares(state, rates).map((part, i) => part * headStart(state, KIND_LIST[i])));
+    const seconds = health * (1 - FRESH - lost) / sum(damageRates(state, rates, true)) + health * FRESH / sum(damageRates(state, rates, false));
+    return 4 * Math.max(1, Math.ceil(seconds * all - 1e-9)) / all;
   }
   function incomePerSecond(state, boosted = false, open = true) {
     const room = roomOf(state);
     const { bounty } = state.levels;
-    const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
-    const fromHits = sum(hitRates(state, boosted).map((rate, i) => rate * hitPay(state, KIND_LIST[i], room)));
+    const rates = hitRates(state, boosted);
+    const fee = sum(breakShares(state, rates).map((part, i) => part * breakPay(state, KIND_LIST[i])));
+    const pay = 4 * wallReward(room, bounty) * fee + roomBonus(room, bounty);
+    const jackpot = hasTalent(state, "jackpot") ? 1 + (JACKPOT - 1) / JACKPOT_EVERY : 1;
+    const fromHits = jackpot * sum(rates.map((rate, i) => rate * hitPay(state, KIND_LIST[i], room)));
     return clamp((pay * openPay(state, open) / secondsPerRoom(state, boosted) + fromHits) * state.bonus);
   }
   function fastForward(state, seconds) {
@@ -715,7 +778,23 @@ dialog button.quiet{background:none;color:#ff8a80}
     let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
     let tokens = 0;
     let next = 0;
-    let normalHits = 0;
+    const count = KIND_LIST.map(() => 0);
+    const first = KIND_LIST.map((kind) => strikesFirst(state, kind) ? FIRST_STRIKE : 1);
+    const shock = KIND_LIST.map((kind) => isHeavy(kind) && hasTalent(state, "shockwave"));
+    const hurt = (wall, k, full) => {
+      const kind = KIND_LIST[k];
+      wall.hp -= first[k] > 1 && wall.hp > wallHealth(wall.layer) * FRESH ? full * first[k] : full;
+      if (wall.hp > 0) return;
+      tokens += grantTokens(state, Math.round(wallReward(wall.layer, state.levels.bounty) * breakPay(state, kind)), "wall");
+      wall.layer += 1;
+      wall.hp = freshWall(wall.layer, headStart(state, kind));
+      state.wallsBroken += 1;
+      if (roomOf(state) > room) {
+        room = roomOf(state);
+        damage = KIND_LIST.map((each) => hitDamage(state, each, room));
+        pay = KIND_LIST.map((each) => hitPay(state, each, room));
+      }
+    };
     for (let n = 0; n < total; n++) {
       let k = 0;
       for (let i = 0; i < turn.length; i++) {
@@ -724,21 +803,12 @@ dialog button.quiet{background:none;color:#ff8a80}
       }
       turn[k] -= total;
       while (state.walls[next % 4].layer > room) next++;
-      const wall = state.walls[next++ % 4];
-      if (pay[k] > 0) tokens += grantTokens(state, pay[k], "hit");
+      const side = next++ % 4;
       const kind = KIND_LIST[k];
-      if (kind === NORMAL) normalHits++;
-      wall.hp -= damage[k] * (isPowerHit(state, kind, normalHits) ? POWER_HIT : 1);
-      if (wall.hp > 0) continue;
-      tokens += grantTokens(state, wallReward(wall.layer, state.levels.bounty), "wall");
-      wall.layer += 1;
-      wall.hp = freshWall(wall.layer, headStart(state, kind));
-      state.wallsBroken += 1;
-      if (roomOf(state) > room) {
-        room = roomOf(state);
-        damage = KIND_LIST.map((kind2) => hitDamage(state, kind2, room));
-        pay = KIND_LIST.map((kind2) => hitPay(state, kind2, room));
-      }
+      count[k]++;
+      if (pay[k] > 0) tokens += grantTokens(state, pay[k] * (isJackpot(state, kind, count[k]) ? JACKPOT : 1), "hit");
+      hurt(state.walls[side], k, damage[k] * (isPowerHit(state, kind, count[k]) ? POWER_HIT : 1));
+      if (shock[k]) hurt(state.walls[damagedSide(state, (side + 2) % 4)], k, Math.ceil(damage[k] * SHOCKWAVE));
     }
     const roomAfter = roomOf(state);
     const milestones = [];
@@ -1075,9 +1145,10 @@ dialog button.quiet{background:none;color:#ff8a80}
         if (e.type === "hit") {
           const drained = drain(view.bricks, e.at / sideLength(e.side), e.share);
           if (!calm) for (const i of drained) view.flash[i] = 1;
+          if (e.special && e.paid > 0) this.popup(e.side, e.at, `+${format(e.paid)}`);
           if (!calm) {
             this.walls[e.bounced].kick = 1;
-            if (e.power) this.burst(e.side, e.at, 4, BALL, 6);
+            if (e.special) this.burst(e.side, e.at, 4, e.paid > 0 ? COIN : BALL, 6);
             this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state.walls[e.side].layer), 4);
           }
           continue;
@@ -1406,7 +1477,7 @@ dialog button.quiet{background:none;color:#ff8a80}
           const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
           const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
           const len = Math.max(0, Math.min(tail, backX, backY));
-          ctx.strokeStyle = kind === HEAVY ? "#9aa3b2" : kind === COLLECTOR ? COIN : BALL;
+          ctx.strokeStyle = isHeavy(kind) ? "#9aa3b2" : kind === COLLECTOR ? COIN : BALL;
           ctx.lineWidth = r * 1.5;
           ctx.beginPath();
           ctx.moveTo(b.x, b.y);
@@ -1418,11 +1489,12 @@ dialog button.quiet{background:none;color:#ff8a80}
       for (const [i, b] of balls.entries()) {
         const kind = kindOfBall(state, i);
         ctx.fillStyle = BALL;
-        if (kind === HEAVY) {
+        if (isHeavy(kind)) {
           ctx.save();
           ctx.translate(b.x, b.y);
-          ctx.fillStyle = this.steel ?? (this.steel = steel(ctx, kind.radius));
-          circle(ctx, 0, 0, kind.radius);
+          ctx.scale(kind.radius, kind.radius);
+          ctx.fillStyle = this.steel ?? (this.steel = steel(ctx, 1));
+          circle(ctx, 0, 0, 1);
           ctx.restore();
           continue;
         }
@@ -1920,13 +1992,25 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/ui/talents-window.ts
   var percent = (part) => `${Number((part * 100).toFixed(1))}%`;
+  var times = (n) => n === 2 ? "twice" : `${n} times`;
   var about = {
-    powerHit: () => `Every ${POWER_HIT_EVERY}th hit is ${POWER_HIT === 2 ? "twice" : `${POWER_HIT} times`} as hard.`,
+    powerHit: () => `Every ${POWER_HIT_EVERY}th hit is ${times(POWER_HIT)} as hard.`,
     breakthrough: () => `When a normal ball breaks a wall, the next one starts with ${percent(BREAKTHROUGH)} gone.`,
     longBoost: () => `Triple speed lasts ${formatDuration(BOOST_SECONDS * LONG_BOOST)} instead of ${formatDuration(BOOST_SECONDS)}.`,
     company: (s) => {
       const others = Math.max(0, normalBalls(s) - 1);
       return `Each normal ball makes the others ${percent(COMPANY_SPEED)} faster. With your ${others + 1}: ${percent(COMPANY_SPEED * others)}.`;
+    },
+    firstStrike: () => `Heavy balls hit ${percent(FIRST_STRIKE - 1)} harder while a wall has more than half left.`,
+    steelDrill: () => `Heavy balls hit steel ${times(STEEL_DRILL)} as hard.`,
+    shockwave: () => `A heavy hit also hurts the opposite wall, with ${percent(SHOCKWAVE)} of its force. Best with many heavy balls.`,
+    giant: () => `One heavy ball gets huge and hits ${times(GIANT_DAMAGE)} as hard. Best with few heavy balls.`,
+    jackpot: () => `Every ${JACKPOT_EVERY}th hit pays ${times(JACKPOT)} as much.`,
+    findersFee: () => `A wall broken by a collector pays ${percent(FINDERS_FEE - 1)} more.`,
+    quickHands: () => `Collectors are ${percent(QUICK_HANDS - 1)} faster. Best with many collectors.`,
+    rareFind: (s) => {
+      const balls = ballCountAt(s.levels.balls);
+      return `The fewer collectors, the more their hits pay. With your ${s.collector} of ${balls} balls: ${percent(Math.round(100 * RARE_FIND * (1 - s.collector / balls)) / 100)} more.`;
     }
   };
   var pointsText = (n) => `${n} ${n === 1 ? "point" : "points"}`;
@@ -1947,11 +2031,20 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     return { talent, root, cost, text };
   });
+  var branch = "normal";
   function draw2() {
     const { state } = game;
     setText($("talent-points"), `${pointsText(pointsLeft(state))} to spend`);
     const next = milestoneRoom(zoneOf(furthestRoom(state)));
     setText($("talent-next"), `Clear room ${formatCount(next)} for the next point.`);
+    if (!branchOpen(state, branch)) branch = "normal";
+    for (const id of BRANCHES) {
+      const tab = $(`branch-${id}`);
+      tab.hidden = !branchOpen(state, id);
+      tab.setAttribute("aria-pressed", String(id === branch));
+      tab.classList.toggle("dot", talentWaiting(state, [id]));
+      $(`tree-${id}`).hidden = id !== branch;
+    }
     for (const { talent, root, cost, text } of cards) {
       const chosen = hasTalent(state, talent.id);
       const can = canChoose(state, talent);
@@ -1963,17 +2056,22 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
   }
   function buildTree() {
-    const byStep = /* @__PURE__ */ new Map();
-    for (const card of cards) byStep.set(card.talent.step, [...byStep.get(card.talent.step) ?? [], card]);
-    for (const step2 of byStep.values()) {
-      step2.forEach(({ root }, i) => {
-        if (i > 0) $("talent-tree").append(Object.assign(document.createElement("div"), { className: "or", textContent: "or" }));
-        $("talent-tree").append(root);
-      });
+    for (const { talent, root } of cards) {
+      const tree = $(`tree-${talent.branch}`);
+      if (TALENTS.find((t) => t.branch === talent.branch && t.step === talent.step) !== talent) {
+        tree.append(Object.assign(document.createElement("div"), { className: "or", textContent: "or" }));
+      }
+      tree.append(root);
     }
   }
   function setUpTalents() {
     buildTree();
+    for (const id of BRANCHES) {
+      $(`branch-${id}`).addEventListener("click", () => {
+        branch = id;
+        draw2();
+      });
+    }
     const dialog2 = $("talents");
     const open = () => {
       game.state.talentsSeen = true;

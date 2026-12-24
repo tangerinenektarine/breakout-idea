@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOOST_MAX_SECONDS, HEAVY, wallHealth } from '../src/game/balance.ts';
+import { ballCountAt, BOOST_MAX_SECONDS, COLLECTOR, HEAVY, ROOM_H, ROOM_W, wallHealth, wallReward } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
-import { KIND_LIST, NORMAL, setKind } from '../src/game/kinds.ts';
+import { GIANT, KIND_LIST, kindOfBall, NORMAL, setKind } from '../src/game/kinds.ts';
 import { buyBoost } from '../src/game/shop.ts';
-import { type Ball, ballSpeed, fastForward, type GameEvent, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
+import { type Ball, ballSpeed, fastForward, type GameEvent, hitDamage, hitPay, incomePerSecond, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
 import {
-  boostTimeLeft, pointsLeft, talentPoints, type TalentId, TALENTS, talentWaiting, toggleTalent,
+  boostTimeLeft, BRANCHES, pointsLeft, talentPoints, type TalentId, TALENTS, talentWaiting, toggleTalent,
 } from '../src/game/talents.ts';
 
 const at = (room: number, talents: TalentId[] = []): GameState => {
@@ -51,8 +51,9 @@ test('a save keeps its talents, an old save gets its points, and a broken one ca
   assert.deepEqual([load(old).talents, pointsLeft(load(old))], [[], 6]);
   const all = TALENTS.map((t) => t.id);
   assert.deepEqual(load(at(201, all)).talents, ['powerHit', 'breakthrough', 'longBoost']);
-  assert.deepEqual(load(at(30, all)).talents, ['powerHit']);
+  assert.deepEqual(load(at(30, all)).talents, ['powerHit', 'firstStrike']); // two points, one step in each branch
   assert.deepEqual(load({ ...at(201), talents: 'x' }).talents, []);
+  assert.deepEqual(load({ ...at(30), talents: ['nonsense', 7, 'jackpot', 'powerHit', 'powerHit'] }).talents, ['powerHit']);
   const back = at(201, ['powerHit', 'breakthrough', 'longBoost']);
   jumpToRoom(back, 12);
   assert.deepEqual(back.talents, ['powerHit']);
@@ -67,7 +68,7 @@ test('Power hit: every 10th hit of a normal ball is twice as hard, and no hit of
   assert.equal(roomOf(s), 299);
   assert.equal(sizes.size, 3); // normal, Power hit, heavy
   const normal = hits.filter((e) => e.share < Math.max(...hits.map((h) => h.share)) * 0.99);
-  const power = normal.filter((e) => e.power).length / normal.length;
+  const power = normal.filter((e) => e.special).length / normal.length;
   assert.ok(Math.abs(power - 0.1) < 0.02, `${power}`);
 });
 
@@ -105,6 +106,123 @@ test('Good company: only normal balls get faster, more so when there are many', 
   setKind(s, 'heavy', 29);
   assert.equal(ballSpeed(s, NORMAL, false), ballSpeed(plain, NORMAL, false));
   assert.ok(KIND_LIST.every((k) => ballSpeed({ ...s, heavy: 30 }, k, false) > 0));
+});
+
+test('each kind has its own branch, open once the kind is, and all branches share the points', () => {
+  const s = at(401);
+  assert.equal(pointsLeft(s), 8);
+  for (const id of ['firstStrike', 'steelDrill', 'giant', 'powerHit'] as const) assert.equal(toggleTalent(s, id), true);
+  assert.equal(toggleTalent(s, 'breakthrough'), false); // only one point left
+  assert.equal(toggleTalent(s, 'jackpot'), true);
+  assert.equal(talentWaiting(s), false);
+  assert.equal(toggleTalent(s, 'steelDrill'), true); // takes back Giant too, but nothing in other branches
+  assert.deepEqual(s.talents, ['firstStrike', 'powerHit', 'jackpot']);
+  const early = at(12);
+  assert.equal(toggleTalent(early, 'firstStrike'), false);
+  assert.equal(toggleTalent(at(30), 'jackpot'), false);
+  for (const branch of BRANCHES) {
+    const steps = TALENTS.filter((t) => t.branch === branch).map((t) => t.step);
+    assert.deepEqual(steps, [1, 2, 3, 3]);
+  }
+});
+
+const HEAVY_TALENTS: TalentId[] = ['firstStrike', 'steelDrill'];
+const COLLECTOR_TALENTS: TalentId[] = ['jackpot', 'findersFee'];
+
+test('First strike and Steel drill: heavy balls hit harder on fresh walls and on steel, others do not', () => {
+  const s = at(130, ['firstStrike']);
+  s.levels.power -= 10;
+  setKind(s, 'heavy', 99);
+  const full = hitDamage(s, HEAVY, 129) / wallHealth(129);
+  let left = 1;
+  for (const e of run(s, 300)) {
+    if (e.type === 'break') break;
+    if (e.type !== 'hit' || e.side !== 0) continue;
+    assert.ok(Math.abs(e.share / full - (left > 0.5 ? 1.3 : 1)) < 1e-6);
+    left -= e.share;
+  }
+  assert.ok(left < 0.5);
+  const drill = at(213, HEAVY_TALENTS);
+  for (const kind of [HEAVY, GIANT]) {
+    assert.ok(Math.abs(hitDamage(drill, kind, 212) / hitDamage(drill, kind, 205) - 2) < 1e-6);
+  }
+  assert.ok(hitDamage(drill, NORMAL, 212) < hitDamage(drill, NORMAL, 205));
+});
+
+test('Shockwave also hurts the opposite wall, and no wall gets more than one room ahead', () => {
+  const s = at(130, [...HEAVY_TALENTS, 'shockwave']);
+  setKind(s, 'heavy', 99);
+  const balls: Ball[] = [];
+  syncBalls(balls, s);
+  balls.length = 1;
+  const [first, second] = step(s, balls, 5, false);
+  assert.ok(first?.type === 'hit' && second?.type === 'hit');
+  assert.equal(Math.abs(first.side - second.side), 2);
+  assert.ok(Math.abs(second.share / first.share - 0.15) < 1e-6);
+  s.levels.power += 20;
+  const away = structuredClone(s);
+  for (let i = 0; i < 600; i++) {
+    step(s, balls, 0.5, false);
+    assert.ok(Math.max(...s.walls.map((w) => w.layer)) - roomOf(s) <= 1);
+  }
+  fastForward(away, 5000);
+  assert.ok(Math.max(...away.walls.map((w) => w.layer)) - roomOf(away) <= 1);
+});
+
+test('Giant: one heavy ball, and only one, is huge', () => {
+  const s = at(201, [...HEAVY_TALENTS, 'giant']);
+  assert.ok(Array.from({ length: 10 }, (_, i) => kindOfBall(s, i)).every((k) => k === NORMAL));
+  setKind(s, 'heavy', 3);
+  assert.deepEqual([0, 1, 2, 3].map((i) => kindOfBall(s, i)), [GIANT, HEAVY, HEAVY, NORMAL]);
+  const balls: Ball[] = [];
+  syncBalls(balls, s);
+  for (let i = 0; i < 2000; i++) {
+    setKind(s, 'heavy', i % 3);
+    step(s, balls, 1 / 60);
+    balls.forEach((b, n) => {
+      const { radius } = kindOfBall(s, n);
+      assert.ok(b.x >= radius && b.x <= ROOM_W - radius && b.y >= radius && b.y <= ROOM_H - radius);
+    });
+  }
+});
+
+test('Jackpot, Finder’s fee, Quick hands and Rare find pay what they say', () => {
+  const s = at(401, COLLECTOR_TALENTS);
+  setKind(s, 'collector', 99);
+  s.levels.power += 15;
+  const plain = hitPay(s, COLLECTOR, 0);
+  assert.ok(plain > 0);
+  const events = run(s, 200);
+  const jackpots = events.filter((e) => e.type === 'hit' && e.special).length / events.filter((e) => e.type !== 'room').length;
+  assert.ok(Math.abs(jackpots - 0.02) < 0.006, `${jackpots}`);
+  for (const e of events) if (e.type === 'break') assert.ok(Math.abs(e.reward / wallReward(e.layer, s.levels.bounty) - 1.5) < 1e-6);
+  const quick = { ...s, talents: [...COLLECTOR_TALENTS, 'quickHands' as const] };
+  assert.ok(Math.abs(ballSpeed(quick, COLLECTOR, false) / ballSpeed(s, COLLECTOR, false) - 1.15) < 1e-9);
+  const rare = (n: number) => { const r = { ...s, talents: [...COLLECTOR_TALENTS, 'rareFind' as const] }; r.collector = n; return hitPay(r, COLLECTOR, 400) / hitPay(s, COLLECTOR, 400); };
+  const balls = ballCountAt(s.levels.balls);
+  assert.ok(Math.abs(rare(balls) - 1) < 1e-6 && rare(1) > 1.25 && rare(1) < 1.3);
+});
+
+test('all branches earn the same away as on screen, and the numbers shown agree', () => {
+  for (const last of [['shockwave', 'rareFind'], ['giant', 'quickHands']] as TalentId[][]) {
+    for (const [heavy, collector, room] of [[99, 0, 230], [0, 99, 230], [9, 9, 230], [2, 2, 230], [9, 9, 208]] as const) {
+      const a = at(room);
+      a.talents = [...HEAVY_TALENTS, last[0]!, ...COLLECTOR_TALENTS, last[1]!, 'powerHit', 'breakthrough', 'company'];
+      setKind(a, 'heavy', heavy);
+      setKind(a, 'collector', collector);
+      const b = structuredClone(a);
+      const [shownIncome, shownTime] = [incomePerSecond(a, false, false), secondsPerRoom(a)];
+      // One whole room, started as after a wall broken by a normal ball, and just past its last hit.
+      const c = structuredClone(a);
+      for (const w of c.walls) w.hp *= 0.9;
+      const first = fastForward(c, shownTime * 1.1);
+      if (room === 230) assert.ok(Math.abs(first.tokens / shownTime / shownIncome - 1) < 0.13, `${first.tokens / shownTime} vs shown ${shownIncome}`);
+      run(a, 3600);
+      fastForward(b, 3600);
+      assert.ok(Math.abs(b.wallsBroken - a.wallsBroken) <= Math.max(4, a.wallsBroken * 0.03), `${a.wallsBroken} vs ${b.wallsBroken}`);
+      assert.ok(Math.abs(b.tokens / a.tokens - 1) < 0.12, `${a.tokens} vs ${b.tokens}`);
+    }
+  }
 });
 
 test('talents earn the same away as on screen, and the numbers shown agree', () => {

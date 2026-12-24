@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mixOf, play, switchForSteel } from '../scripts/player.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
-import { roomOf } from '../src/game/state.ts';
+import { type GameState, roomOf } from '../src/game/state.ts';
 import type { TalentId } from '../src/game/talents.ts';
 import { isSteel, nextSteel, STEEL_ROOMS } from '../src/game/zones.ts';
 
@@ -112,19 +112,40 @@ test('collectors earn more than normal balls while away, but slow the rooms down
   }
 });
 
-test('both last talents have their use, and normal balls with all talents do not beat the away mix while away', () => {
-  const far = (last: TalentId | null, o: object) => roomOf(play(6 * H, [], {
-    style: 'cheapest', mix: switchForSteel, talents: last ? ['powerHit', 'breakthrough', last] : [], ...o,
-  }).state);
-  const rooms = {
-    none: far(null, {}), long: far('longBoost', {}), company: far('company', {}),
-    boostedLong: far('longBoost', { boosts: 900 }), boostedCompany: far('company', { boosts: 900 }),
-    away: far('company', { open: false }), awayMix: far(null, { open: false, mix: mixOf(0.5, 0.5) }),
+const N: TalentId[] = ['powerHit', 'breakthrough'];
+const HV: TalentId[] = ['firstStrike', 'steelDrill'];
+const C: TalentId[] = ['jackpot', 'findersFee'];
+/** The room after 6 hours with these talents, chosen in this order as the points come in. */
+const build = (mix: (s: GameState) => void, talents: TalentId[], o: object = {}) =>
+  roomOf(play(6 * H, [], { style: 'cheapest', mix, talents, ...o }).state);
+
+test('every last talent is the better one in its own situation', () => {
+  const pairs = {
+    company: [build(switchForSteel, [...N, 'company', ...HV]), build(switchForSteel, [...N, 'longBoost', ...HV])],
+    longBoost: [build(switchForSteel, [...N, 'longBoost', ...HV], { boosts: 900 }), build(switchForSteel, [...N, 'company', ...HV], { boosts: 900 })],
+    shockwave: [build(mixOf(1, 0), [...HV, 'shockwave', ...N]), build(mixOf(1, 0), [...HV, 'giant', ...N])],
+    giant: [build(mixOf(0.1, 0), [...HV, 'giant', ...N]), build(mixOf(0.1, 0), [...HV, 'shockwave', ...N])],
+    quickHands: [build(mixOf(0, 1), [...C, 'quickHands', ...N]), build(mixOf(0, 1), [...C, 'rareFind', ...N])],
+    rareFind: [build(mixOf(0.8, 0.2), [...C, 'rareFind', ...HV]), build(mixOf(0.8, 0.2), [...C, 'quickHands', ...HV])],
   };
-  const text = JSON.stringify(rooms);
-  assert.ok(rooms.company > rooms.long && rooms.boostedLong > rooms.boostedCompany, text);
-  assert.ok(rooms.long > rooms.none * 1.05 && rooms.company < rooms.none * 1.25, text);
-  assert.ok(rooms.away < rooms.awayMix, text);
+  for (const [name, [own, other]] of Object.entries(pairs)) assert.ok(own! > other!, `${name} ${JSON.stringify(pairs)}`);
+});
+
+test('no branch is always best: normal balls lead a little while playing, mixes lead while away', () => {
+  const builds = (o: object) => ({
+    normal: build(switchForSteel, [...N, 'company', ...HV], o),
+    heavy: build(mixOf(0.5, 0.5), [...HV, 'shockwave', ...C], o),
+    collector: build(mixOf(0.5, 0.5), [...C, 'quickHands', ...HV], o),
+    untalented: build(mixOf(0.5, 0.5), [], o),
+  });
+  const [open, away] = [builds({}), builds({ open: false })];
+  const text = JSON.stringify([open, away]);
+  assert.ok(open.normal > open.heavy && open.normal > open.collector, text);
+  assert.ok(Math.min(open.heavy, open.collector) > open.normal * 0.94, text);
+  assert.ok(away.heavy > away.normal * 1.1 && away.collector > away.normal * 1.1, text);
+  assert.ok(Math.abs(away.heavy / away.collector - 1) < 0.05, text);
+  // Every branch is worth having, and none makes the game run away.
+  assert.ok(away.heavy > away.untalented * 1.05 && open.normal < open.untalented * 1.25, text);
 });
 
 test('with talents, the pace still slows down instead of running away', () => {
