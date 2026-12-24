@@ -15,6 +15,7 @@ Needs Node 22.18 or newer.
 ```
 npm install
 npm test         # rules, saving, time away, pacing
+npm run test:screen  # plays the built game in a phone-sized browser; run the build first
 npm run pacing   # table of how fast a simple player progresses over a week
 npm run build    # writes the whole game to docs/index.html
 ```
@@ -22,5 +23,6 @@ npm run build    # writes the whole game to docs/index.html
 - `src/game/` holds the rules, with no drawing. All tuning numbers are in `balance.ts`; every token gained or spent goes through `tokens.ts`.
 - `src/game/kinds.ts` holds the kinds of balls.
 - `src/game/cheats.ts` holds the test mode shortcuts. Remove test mode before any app store release.
-- `src/ui/` holds the drawing, buttons and page.
+- `src/ui/` holds the drawing, buttons and page. `main.ts` starts and runs the game, `session.ts` holds the game being played, `hud.ts` draws the numbers and shop, and each window has its own file.
+- GitHub runs all tests on every pull request, and checks that `docs/index.html` matches the code. The screen tests need a browser: `npx playwright install chromium`.
 - `docs/index.html` is generated. Commit it after a build.

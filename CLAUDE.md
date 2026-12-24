@@ -14,7 +14,9 @@ core over more features.
 - Players have saved progress. Keep old saves loading when the saved data changes.
 - GitHub Pages serves `docs/index.html` from `main`. Never edit it by hand: run `npm run build`
   and commit it with the change.
-- Before proposing a change, run `npm test` and `npm run build`, and play it in a phone-sized browser.
+- Before proposing a change, run `npm test`, `npm run build` and then
+  `npm run test:screen`, and play it in a phone-sized browser. GitHub runs the same tests on every
+  pull request. Add a screen test when a window or button changes.
 - The owner may not be a programmer: explain things in plain language.
 
 ## Working rules

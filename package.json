@@ -6,6 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
+    "test:screen": "node --test test/screen/*.test.ts",
     "pacing": "node scripts/pacing.ts",
     "build": "npm run typecheck && node scripts/build.mjs"
   },
@@ -15,6 +16,7 @@
   "devDependencies": {
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
+    "playwright": "1.63.0",
     "typescript": "^5.9.3"
   }
 }

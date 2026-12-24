@@ -18,7 +18,7 @@ button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
 header{display:flex;align-items:center;gap:10px}
 .purse{flex:1}
 #tokens{display:flex;align-items:center;gap:8px;font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
-#tokens.long{font-size:23px;height:32px}
+#tokens.long{font-size:min(23px,5.2vw);height:32px}
 .coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em var(--coin-edge)}
 #rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}
 .where{text-align:right}
@@ -64,8 +64,9 @@ dialog button.quiet{background:none;color:#ff8a80}
 #test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
 #test-room{flex:1;width:0;height:48px;border:1px solid #5b606b;border-radius:14px;background:var(--ground);color:var(--text);font:inherit;padding:0 12px}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
-@media (max-width:359px),(orientation:landscape) and (max-width:700px){
-#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
+@media (max-width:389px){#boost b,#boost .cost,#mix-switch b{font-size:14px}#mix-switch svg{width:15px}}
+@media (max-width:374px),(orientation:landscape) and (max-width:700px){
+#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}

@@ -18,7 +18,7 @@ button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
 header{display:flex;align-items:center;gap:10px}
 .purse{flex:1}
 #tokens{display:flex;align-items:center;gap:8px;font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
-#tokens.long{font-size:23px;height:32px}
+#tokens.long{font-size:min(23px,5.2vw);height:32px}
 .coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em var(--coin-edge)}
 #rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}
 .where{text-align:right}
@@ -64,8 +64,9 @@ dialog button.quiet{background:none;color:#ff8a80}
 #test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
 #test-room{flex:1;width:0;height:48px;border:1px solid #5b606b;border-radius:14px;background:var(--ground);color:var(--text);font:inherit;padding:0 12px}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
-@media (max-width:359px),(orientation:landscape) and (max-width:700px){
-#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
+@media (max-width:389px){#boost b,#boost .cost,#mix-switch b{font-size:14px}#mix-switch svg{width:15px}}
+@media (max-width:374px),(orientation:landscape) and (max-width:700px){
+#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -287,11 +288,11 @@ dialog button.quiet{background:none;color:#ff8a80}
       countedTo: now
     };
   }
-  function roomOf(state2) {
-    return Math.min(...state2.walls.map((w) => w.layer));
+  function roomOf(state) {
+    return Math.min(...state.walls.map((w) => w.layer));
   }
-  function isWaiting(state2, side) {
-    return state2.walls[side].layer > roomOf(state2);
+  function isWaiting(state, side) {
+    return state.walls[side].layer > roomOf(state);
   }
   var MAX_LAYER = 1e6;
   var num = (x, fallback) => typeof x === "number" && Number.isFinite(x) ? x : fallback;
@@ -314,8 +315,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
     s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
     const mixes = r.mixes ?? {};
-    const balls2 = ballCountAt(s.levels.balls);
-    s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls2, collector: s.collector / balls2 };
+    const balls = ballCountAt(s.levels.balls);
+    s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls, collector: s.collector / balls };
     s.mixes.away = mixFrom(mixes.away);
     s.mix = r.mix === "away" ? "away" : "playing";
     s.heavySeen = r.heavySeen === true;
@@ -336,54 +337,54 @@ dialog button.quiet{background:none;color:#ff8a80}
   var NORMAL = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0 };
   var SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
   var KIND_LIST = [NORMAL, HEAVY, COLLECTOR];
-  function isUnlocked(state2, id) {
-    return roomOf(state2) >= SPECIAL[id].unlockRoom;
+  function isUnlocked(state, id) {
+    return roomOf(state) >= SPECIAL[id].unlockRoom;
   }
-  function normalBalls(state2) {
-    return ballCountAt(state2.levels.balls) - state2.heavy - state2.collector;
+  function normalBalls(state) {
+    return ballCountAt(state.levels.balls) - state.heavy - state.collector;
   }
-  function setKind(state2, id, count) {
-    if (!isUnlocked(state2, id)) return;
-    const balls2 = ballCountAt(state2.levels.balls);
+  function setKind(state, id, count) {
+    if (!isUnlocked(state, id)) return;
+    const balls = ballCountAt(state.levels.balls);
     const other = id === "heavy" ? "collector" : "heavy";
-    state2[id] = Math.min(balls2, Math.max(0, Math.floor(count) || 0));
-    state2[other] = Math.min(state2[other], balls2 - state2[id]);
-    state2.mixes[state2.mix] = { heavy: state2.heavy / balls2, collector: state2.collector / balls2 };
+    state[id] = Math.min(balls, Math.max(0, Math.floor(count) || 0));
+    state[other] = Math.min(state[other], balls - state[id]);
+    state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls };
   }
-  function suggestedAway(state2) {
-    return isUnlocked(state2, "collector") ? { heavy: 0.5, collector: 0.5 } : { heavy: 1, collector: 0 };
+  function suggestedAway(state) {
+    return isUnlocked(state, "collector") ? { heavy: 0.5, collector: 0.5 } : { heavy: 1, collector: 0 };
   }
-  function applyMix(state2) {
-    const mix = state2.mixes[state2.mix] ?? suggestedAway(state2);
-    const balls2 = ballCountAt(state2.levels.balls);
-    state2.heavy = isUnlocked(state2, "heavy") ? Math.min(balls2, Math.round(mix.heavy * balls2)) : 0;
-    state2.collector = isUnlocked(state2, "collector") ? Math.min(balls2 - state2.heavy, Math.round(mix.collector * balls2)) : 0;
+  function applyMix(state) {
+    const mix = state.mixes[state.mix] ?? suggestedAway(state);
+    const balls = ballCountAt(state.levels.balls);
+    state.heavy = isUnlocked(state, "heavy") ? Math.min(balls, Math.round(mix.heavy * balls)) : 0;
+    state.collector = isUnlocked(state, "collector") ? Math.min(balls - state.heavy, Math.round(mix.collector * balls)) : 0;
   }
-  function addNormalBall(state2) {
-    const balls2 = ballCountAt(state2.levels.balls);
-    const { playing } = state2.mixes;
-    playing.heavy *= (balls2 - 1) / balls2;
-    playing.collector *= (balls2 - 1) / balls2;
+  function addNormalBall(state) {
+    const balls = ballCountAt(state.levels.balls);
+    const { playing } = state.mixes;
+    playing.heavy *= (balls - 1) / balls;
+    playing.collector *= (balls - 1) / balls;
   }
-  function useMix(state2, id) {
-    if (!isUnlocked(state2, "heavy")) return;
-    state2.mix = id;
-    applyMix(state2);
+  function useMix(state, id) {
+    if (!isUnlocked(state, "heavy")) return;
+    state.mix = id;
+    applyMix(state);
   }
-  function kindOfBall(state2, index) {
-    if (index < state2.heavy) return HEAVY;
-    return index >= ballCountAt(state2.levels.balls) - state2.collector ? COLLECTOR : NORMAL;
+  function kindOfBall(state, index) {
+    if (index < state.heavy) return HEAVY;
+    return index >= ballCountAt(state.levels.balls) - state.collector ? COLLECTOR : NORMAL;
   }
 
   // src/game/tokens.ts
-  function grantTokens(state2, amount, _source) {
+  function grantTokens(state, amount, _source) {
     const granted = clamp(amount);
-    state2.tokens = clamp(state2.tokens + granted);
+    state.tokens = clamp(state.tokens + granted);
     return granted;
   }
-  function spendTokens(state2, amount) {
-    if (!(amount >= 0) || state2.tokens < amount) return false;
-    state2.tokens = clamp(state2.tokens - amount);
+  function spendTokens(state, amount) {
+    if (!(amount >= 0) || state.tokens < amount) return false;
+    state.tokens = clamp(state.tokens - amount);
     return true;
   }
 
@@ -402,77 +403,77 @@ dialog button.quiet{background:none;color:#ff8a80}
       dy: Math.sin(a) * (quadrant < 2 ? -1 : 1)
     };
   }
-  function syncBalls(balls2, state2) {
-    const want = ballCountAt(state2.levels.balls);
-    while (balls2.length < want) balls2.push(makeBall(balls2.length));
-    balls2.length = want;
+  function syncBalls(balls, state) {
+    const want = ballCountAt(state.levels.balls);
+    while (balls.length < want) balls.push(makeBall(balls.length));
+    balls.length = want;
   }
-  function scatterBalls(balls2, random) {
-    for (const ball of balls2) {
+  function scatterBalls(balls, random) {
+    for (const ball of balls) {
       ball.x = random() * ROOM_W;
       ball.y = random() * ROOM_H;
     }
   }
   var sideLength = (side) => side % 2 === 0 ? ROOM_W : ROOM_H;
-  function damagedSide(state2, side) {
-    if (!isWaiting(state2, side)) return side;
-    return SIDES.filter((s) => !isWaiting(state2, s)).reduce((a, b) => state2.walls[b].hp > state2.walls[a].hp ? b : a);
+  function damagedSide(state, side) {
+    if (!isWaiting(state, side)) return side;
+    return SIDES.filter((s) => !isWaiting(state, s)).reduce((a, b) => state.walls[b].hp > state.walls[a].hp ? b : a);
   }
-  function hitDamage(state2, kind) {
-    return Math.max(1, Math.round(damageAt(state2.levels.power) * kind.damage));
+  function hitDamage(state, kind) {
+    return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage));
   }
-  function hitPay(state2, kind, layer) {
+  function hitPay(state, kind, layer) {
     if (kind.pay === 0) return 0;
-    const part = Math.min(1, damageAt(state2.levels.power) / wallHealth(layer));
-    return Math.max(1, Math.round(kind.pay * part ** COLLECTOR_CURVE * wallReward(layer, state2.levels.bounty)));
+    const part = Math.min(1, damageAt(state.levels.power) / wallHealth(layer));
+    return Math.max(1, Math.round(kind.pay * part ** COLLECTOR_CURVE * wallReward(layer, state.levels.bounty)));
   }
-  function openPay(state2, open) {
-    return open ? 1 + OPEN_BONUS * normalBalls(state2) / ballCountAt(state2.levels.balls) : 1;
+  function openPay(state, open) {
+    return open ? 1 + OPEN_BONUS * normalBalls(state) / ballCountAt(state.levels.balls) : 1;
   }
-  function hitWall(state2, open, kind, bounced, where, events) {
-    const side = damagedSide(state2, bounced);
+  function hitWall(state, open, kind, bounced, where, events) {
+    const side = damagedSide(state, bounced);
     const at = where / sideLength(bounced) * sideLength(side);
-    const wall = state2.walls[side];
-    const damage = hitDamage(state2, kind);
-    const paid = grantTokens(state2, hitPay(state2, kind, wall.layer), "hit");
+    const wall = state.walls[side];
+    const damage = hitDamage(state, kind);
+    const paid = grantTokens(state, hitPay(state, kind, wall.layer), "hit");
     wall.hp -= damage;
     if (wall.hp > 0) {
       events.push({ type: "hit", side, bounced, at, share: damage / wallHealth(wall.layer), paid });
       return;
     }
-    const roomBefore = roomOf(state2);
+    const roomBefore = roomOf(state);
     const layer = wall.layer;
-    const extra = openPay(state2, open);
-    const reward = grantTokens(state2, Math.round(wallReward(layer, state2.levels.bounty) * extra), "wall");
+    const extra = openPay(state, open);
+    const reward = grantTokens(state, Math.round(wallReward(layer, state.levels.bounty) * extra), "wall");
     wall.layer += 1;
     wall.hp = wallHealth(wall.layer);
-    state2.wallsBroken += 1;
+    state.wallsBroken += 1;
     events.push({ type: "break", side, at, layer, reward, paid });
-    if (roomOf(state2) > roomBefore) {
-      const bonus = grantTokens(state2, Math.round(roomBonus(roomBefore, state2.levels.bounty) * extra), "room");
-      const milestone = grantTokens(state2, milestoneBonus(roomBefore, state2.levels.bounty), "milestone");
+    if (roomOf(state) > roomBefore) {
+      const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), "room");
+      const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), "milestone");
       events.push({ type: "room", side, at, room: roomBefore + 1, bonus, milestone });
     }
   }
-  function ballSpeed(state2, kind, boosted) {
-    return speedAt(state2.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1);
+  function ballSpeed(state, kind, boosted) {
+    return speedAt(state.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1);
   }
-  function step(state2, balls2, seconds, open = true) {
+  function step(state, balls, seconds, open = true) {
     const events = [];
     let left = seconds;
     while (left > 0) {
-      const boosted = state2.boostSeconds > 0;
-      const dt = boosted ? Math.min(left, state2.boostSeconds) : left;
-      balls2.forEach((ball, i) => {
-        const kind = kindOfBall(state2, i);
-        moveBall(state2, open, kind, ball, ballSpeed(state2, kind, boosted) * dt, events);
+      const boosted = state.boostSeconds > 0;
+      const dt = boosted ? Math.min(left, state.boostSeconds) : left;
+      balls.forEach((ball, i) => {
+        const kind = kindOfBall(state, i);
+        moveBall(state, open, kind, ball, ballSpeed(state, kind, boosted) * dt, events);
       });
-      if (boosted) state2.boostSeconds = Math.max(0, state2.boostSeconds - dt);
+      if (boosted) state.boostSeconds = Math.max(0, state.boostSeconds - dt);
       left -= dt;
     }
     return events;
   }
-  function moveBall(state2, open, kind, ball, distance, events) {
+  function moveBall(state, open, kind, ball, distance, events) {
     const MIN = kind.radius;
     const MAX_X = ROOM_W - MIN;
     const MAX_Y = ROOM_H - MIN;
@@ -495,51 +496,51 @@ dialog button.quiet{background:none;color:#ff8a80}
         ball.x = ball.dx > 0 ? MAX_X : MIN;
         const side = ball.dx > 0 ? 1 : 3;
         ball.dx = -ball.dx;
-        hitWall(state2, open, kind, side, ball.y, events);
+        hitWall(state, open, kind, side, ball.y, events);
       } else {
         ball.y = ball.dy > 0 ? MAX_Y : MIN;
         const side = ball.dy > 0 ? 2 : 0;
         ball.dy = -ball.dy;
-        hitWall(state2, open, kind, side, ball.x, events);
+        hitWall(state, open, kind, side, ball.x, events);
       }
     }
   }
-  function hitRates(state2, boosted) {
+  function hitRates(state, boosted) {
     const rates = KIND_LIST.map(() => 0);
-    for (let i = 0; i < ballCountAt(state2.levels.balls); i++) {
-      const kind = kindOfBall(state2, i);
+    for (let i = 0; i < ballCountAt(state.levels.balls); i++) {
+      const kind = kindOfBall(state, i);
       const a = ballAngle(i);
       const perUnit = Math.cos(a) / (ROOM_W - 2 * kind.radius) + Math.sin(a) / (ROOM_H - 2 * kind.radius);
-      rates[KIND_LIST.indexOf(kind)] += perUnit * ballSpeed(state2, kind, boosted);
+      rates[KIND_LIST.indexOf(kind)] += perUnit * ballSpeed(state, kind, boosted);
     }
     return rates;
   }
   var sum = (list) => list.reduce((a, b) => a + b, 0);
-  function secondsPerRoom(state2, boosted = false) {
-    const rates = hitRates(state2, boosted);
+  function secondsPerRoom(state, boosted = false) {
+    const rates = hitRates(state, boosted);
     const all = sum(rates);
-    const averageDamage = sum(rates.map((rate, i) => rate * hitDamage(state2, KIND_LIST[i]))) / all;
-    return 4 * Math.max(1, Math.ceil(wallHealth(roomOf(state2)) / averageDamage)) / all;
+    const averageDamage = sum(rates.map((rate, i) => rate * hitDamage(state, KIND_LIST[i]))) / all;
+    return 4 * Math.max(1, Math.ceil(wallHealth(roomOf(state)) / averageDamage)) / all;
   }
-  function incomePerSecond(state2, boosted = false, open = true) {
-    const room = roomOf(state2);
-    const { bounty } = state2.levels;
+  function incomePerSecond(state, boosted = false, open = true) {
+    const room = roomOf(state);
+    const { bounty } = state.levels;
     const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
-    const fromHits = sum(hitRates(state2, boosted).map((rate, i) => rate * hitPay(state2, KIND_LIST[i], room)));
-    return clamp(pay * openPay(state2, open) / secondsPerRoom(state2, boosted) + fromHits);
+    const fromHits = sum(hitRates(state, boosted).map((rate, i) => rate * hitPay(state, KIND_LIST[i], room)));
+    return clamp(pay * openPay(state, open) / secondsPerRoom(state, boosted) + fromHits);
   }
-  function fastForward(state2, seconds) {
-    const wallsBefore = state2.wallsBroken;
-    const roomBefore = roomOf(state2);
-    const boosted = Math.min(seconds, state2.boostSeconds);
-    const normalRates = hitRates(state2, false);
-    const boostRates = hitRates(state2, true);
+  function fastForward(state, seconds) {
+    const wallsBefore = state.wallsBroken;
+    const roomBefore = roomOf(state);
+    const boosted = Math.min(seconds, state.boostSeconds);
+    const normalRates = hitRates(state, false);
+    const boostRates = hitRates(state, true);
     const hits = normalRates.map((rate, i) => Math.round(rate * (seconds - boosted) + boostRates[i] * boosted));
     const total = sum(hits);
-    const damage = KIND_LIST.map((kind) => hitDamage(state2, kind));
+    const damage = KIND_LIST.map((kind) => hitDamage(state, kind));
     const turn = KIND_LIST.map(() => 0);
     let room = roomBefore;
-    let pay = KIND_LIST.map((kind) => hitPay(state2, kind, room));
+    let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
     let tokens = 0;
     let next = 0;
     for (let n = 0; n < total; n++) {
@@ -549,49 +550,49 @@ dialog button.quiet{background:none;color:#ff8a80}
         if (turn[i] > turn[k]) k = i;
       }
       turn[k] -= total;
-      while (state2.walls[next % 4].layer > room) next++;
-      const wall = state2.walls[next++ % 4];
-      if (pay[k] > 0) tokens += grantTokens(state2, pay[k], "hit");
+      while (state.walls[next % 4].layer > room) next++;
+      const wall = state.walls[next++ % 4];
+      if (pay[k] > 0) tokens += grantTokens(state, pay[k], "hit");
       wall.hp -= damage[k];
       if (wall.hp > 0) continue;
-      tokens += grantTokens(state2, wallReward(wall.layer, state2.levels.bounty), "wall");
+      tokens += grantTokens(state, wallReward(wall.layer, state.levels.bounty), "wall");
       wall.layer += 1;
       wall.hp = wallHealth(wall.layer);
-      state2.wallsBroken += 1;
-      if (roomOf(state2) > room) {
-        room = roomOf(state2);
-        pay = KIND_LIST.map((kind) => hitPay(state2, kind, room));
+      state.wallsBroken += 1;
+      if (roomOf(state) > room) {
+        room = roomOf(state);
+        pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
       }
     }
-    const roomAfter = roomOf(state2);
+    const roomAfter = roomOf(state);
     const milestones = [];
     for (let r = roomBefore; r < roomAfter; r++) {
-      tokens += grantTokens(state2, roomBonus(r, state2.levels.bounty), "room");
+      tokens += grantTokens(state, roomBonus(r, state.levels.bounty), "room");
       if (isMilestone(r)) {
-        tokens += grantTokens(state2, milestoneBonus(r, state2.levels.bounty), "milestone");
+        tokens += grantTokens(state, milestoneBonus(r, state.levels.bounty), "milestone");
         milestones.push(r + 1);
       }
     }
-    state2.boostSeconds -= boosted;
+    state.boostSeconds -= boosted;
     return {
       seconds,
-      walls: state2.wallsBroken - wallsBefore,
+      walls: state.wallsBroken - wallsBefore,
       rooms: roomAfter - roomBefore,
       milestones,
       tokens: clamp(tokens)
     };
   }
-  function catchUp(state2, now) {
-    const away = Math.max(0, (now - state2.countedTo) / 1e3);
+  function catchUp(state, now) {
+    const away = Math.max(0, (now - state.countedTo) / 1e3);
     const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
-    state2.countedTo = now;
-    const boosted = Math.min(seconds, state2.boostSeconds);
-    const first = fastForward(state2, boosted);
-    const { mix, heavy, collector } = state2;
-    const awayMix = isUnlocked(state2, "heavy") && seconds > boosted;
-    if (awayMix) useMix(state2, "away");
-    const rest = fastForward(state2, seconds - boosted);
-    Object.assign(state2, { mix, heavy, collector });
+    state.countedTo = now;
+    const boosted = Math.min(seconds, state.boostSeconds);
+    const first = fastForward(state, boosted);
+    const { mix, heavy, collector } = state;
+    const awayMix = isUnlocked(state, "heavy") && seconds > boosted;
+    if (awayMix) useMix(state, "away");
+    const rest = fastForward(state, seconds - boosted);
+    Object.assign(state, { mix, heavy, collector });
     return {
       seconds,
       walls: first.walls + rest.walls,
@@ -603,26 +604,28 @@ dialog button.quiet{background:none;color:#ff8a80}
     };
   }
 
-  // src/game/cheats.ts
-  function jumpToRoom(state2, room) {
-    const layer = Math.min(MAX_LAYER, Math.max(0, Math.floor(room) - 1 || 0));
-    for (const side of SIDES) state2.walls[side] = { layer, hp: wallHealth(layer) };
-    state2.levels = expectedLevels(layer);
-    state2.heavy = 0;
-    state2.collector = 0;
-    state2.mixes = { playing: { heavy: 0, collector: 0 }, away: null };
-    state2.mix = "playing";
-    state2.heavySeen = false;
-    state2.collectorSeen = false;
-    state2.wallsBroken = layer * 4;
-    state2.tokens = 0;
-    state2.boostSeconds = 0;
+  // src/ui/dom.ts
+  var $ = (id) => document.getElementById(id);
+  var setText = (el, text) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+
+  // src/ui/away.ts
+  var AWAY_REPORT_SECONDS = 60;
+  function showAway(r) {
+    if (r.seconds < AWAY_REPORT_SECONDS || r.walls === 0) return;
+    setText($("away-tokens"), `+${format(r.tokens)}`);
+    const walls = `${formatCount(r.walls)} ${r.walls === 1 ? "wall" : "walls"} broken`;
+    setText($("away-walls"), r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? "room" : "rooms"} further in.` : `${walls}.`);
+    const passed = r.milestones.map(formatCount);
+    $("away-milestones").hidden = passed.length === 0;
+    setText($("away-milestones"), passed.length > 4 ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.` : `${passed.length === 1 ? "Milestone" : "Milestones"} cleared: ${passed.join(", ")}.`);
+    setText($("away-time"), `Counted ${formatDuration(r.seconds)}${r.awayMix ? " with your away mix" : ""}${r.capped ? ", the most for one absence" : ""}.`);
+    const dialog = $("away");
+    if (!dialog.open) dialog.showModal();
   }
-  function giveTokens(state2) {
-    grantTokens(state2, Math.max(1e3, incomePerSecond(state2) * 3600), "test");
-  }
-  function pretendAway(state2, hours) {
-    state2.countedTo -= hours * 36e5;
+  function setUpAway() {
+    $("away-close").addEventListener("click", () => $("away").close());
   }
 
   // src/game/save.ts
@@ -639,8 +642,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   function read(store2, key, now) {
     try {
       const text = store2?.getItem(key);
-      const state2 = text ? restore(JSON.parse(text), now, BOOST_MAX_SECONDS) : null;
-      return text && state2 ? { state: state2, text } : null;
+      const state = text ? restore(JSON.parse(text), now, BOOST_MAX_SECONDS) : null;
+      return text && state ? { state, text } : null;
     } catch {
       return null;
     }
@@ -657,10 +660,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     const spare = read(store2, spareKey(key), now);
     return spare ? { state: spare.state, isNew: false } : { state: newGame(now), isNew: true };
   }
-  function save(store2, state2, key = GAME_KEY) {
+  function save(store2, state, key = GAME_KEY) {
     if (!store2) return false;
     try {
-      store2.setItem(key, JSON.stringify(state2));
+      store2.setItem(key, JSON.stringify(state));
       return true;
     } catch {
       return false;
@@ -672,8 +675,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
     return (h >>> 0).toString(36);
   }
-  function toText(state2, key = GAME_KEY) {
-    const data = btoa(JSON.stringify(state2));
+  function toText(state, key = GAME_KEY) {
+    const data = btoa(JSON.stringify(state));
     return `${MARK[key]}.${data}.${fingerprint(data)}`;
   }
   function fromText(text, now, key = GAME_KEY) {
@@ -683,72 +686,38 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (!data || rest.length > 0 || fingerprint(data) !== print) return { problem: "damaged" };
     if (mark !== MARK[key]) return { problem: Object.values(MARK).includes(mark) ? "other-mode" : "damaged" };
     try {
-      const state2 = restore(JSON.parse(atob(data)), now, BOOST_MAX_SECONDS);
-      if (!state2) return { problem: "damaged" };
-      state2.countedTo = now;
-      return { state: state2 };
+      const state = restore(JSON.parse(atob(data)), now, BOOST_MAX_SECONDS);
+      if (!state) return { problem: "damaged" };
+      state.countedTo = now;
+      return { state };
     } catch {
       return { problem: "damaged" };
     }
   }
 
   // src/game/shop.ts
-  function isMaxed(state2, id) {
-    return state2.levels[id] >= upgradeDef(id).maxLevel;
+  function isMaxed(state, id) {
+    return state.levels[id] >= upgradeDef(id).maxLevel;
   }
-  function nextCost(state2, id) {
-    return upgradeCost(id, state2.levels[id]);
+  function nextCost(state, id) {
+    return upgradeCost(id, state.levels[id]);
   }
-  function buyUpgrade(state2, id) {
-    if (isMaxed(state2, id) || !spendTokens(state2, nextCost(state2, id))) return false;
-    state2.levels[id] += 1;
-    if (id === "balls") addNormalBall(state2);
+  function buyUpgrade(state, id) {
+    if (isMaxed(state, id) || !spendTokens(state, nextCost(state, id))) return false;
+    state.levels[id] += 1;
+    if (id === "balls") addNormalBall(state);
     return true;
   }
-  function currentBoostCost(state2) {
-    return boostCost(incomePerSecond({ ...state2, heavy: 0, collector: 0 }));
+  function currentBoostCost(state) {
+    return boostCost(incomePerSecond({ ...state, heavy: 0, collector: 0 }));
   }
-  function boostFits(state2) {
-    return state2.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
+  function boostFits(state) {
+    return state.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
   }
-  function buyBoost(state2) {
-    if (!boostFits(state2) || normalBalls(state2) < 1 || !spendTokens(state2, currentBoostCost(state2))) return false;
-    state2.boostSeconds += BOOST_SECONDS;
+  function buyBoost(state) {
+    if (!boostFits(state) || normalBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
+    state.boostSeconds += BOOST_SECONDS;
     return true;
-  }
-
-  // src/ui/gestures.ts
-  function watchZoom(area, zoomBy) {
-    const fingers = /* @__PURE__ */ new Map();
-    const spread = () => {
-      const [a, b] = [...fingers.values()];
-      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-    };
-    area.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse" || fingers.size >= 2) return;
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    });
-    window.addEventListener("pointermove", (e) => {
-      if (!fingers.has(e.pointerId)) return;
-      const before = spread();
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const after = spread();
-      if (before > 10 && after > 10) zoomBy((after / before) ** 2);
-    });
-    for (const type of ["pointerup", "pointercancel"]) {
-      window.addEventListener(type, (e) => fingers.delete(e.pointerId));
-    }
-    area.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      const pixels = e.deltaMode === 0 ? e.deltaY : e.deltaY * 30;
-      zoomBy(Math.exp(-Math.max(-150, Math.min(150, pixels)) * 3e-3));
-    }, { passive: false });
-    window.addEventListener("keydown", (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "-") zoomBy(1 / 1.5);
-      if (e.key === "+" || e.key === "=") zoomBy(1.5);
-    });
-    document.addEventListener("gesturestart", (e) => e.preventDefault());
   }
 
   // src/ui/bricks.ts
@@ -854,20 +823,20 @@ dialog button.quiet{background:none;color:#ff8a80}
       return this.zoomTarget < 0.97;
     }
     /** Forget running effects and match the state, after loading or time away. */
-    reset(state2) {
+    reset(state) {
       this.chunks = [];
       this.popups = [];
       this.shake = 0;
       this.wipe.left = 0;
       this.roomSlide = 0;
       for (const side of SIDES) {
-        this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: isWaiting(state2, side) ? 1 : 0 };
-        const { layer, hp } = state2.walls[side];
+        this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: isWaiting(state, side) ? 1 : 0 };
+        const { layer, hp } = state.walls[side];
         const lost = 1 - hp / wallHealth(layer);
         for (let i = 0; i < 20; i++) drain(this.walls[side].bricks, Math.random(), lost / 20);
       }
     }
-    handle(events, state2) {
+    handle(events, state) {
       const calm = this.reducedMotion;
       for (const e of events) {
         const view = this.walls[e.side];
@@ -876,7 +845,7 @@ dialog button.quiet{background:none;color:#ff8a80}
           if (!calm) for (const i of drained) view.flash[i] = 1;
           if (!calm) {
             this.walls[e.bounced].kick = 1;
-            this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state2.walls[e.side].layer), 4);
+            this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state.walls[e.side].layer), 4);
           }
           continue;
         }
@@ -934,12 +903,12 @@ dialog button.quiet{background:none;color:#ff8a80}
       const [x, y] = place(side, Math.min(length - 14, Math.max(14, at)), -9);
       this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text, life: 1, size: 6.4 });
     }
-    draw(state2, balls2, dt) {
+    draw(state, balls, dt) {
       const { ctx } = this;
       this.advance(dt);
       for (const side of SIDES) {
         const view = this.walls[side];
-        const goal = isWaiting(state2, side) ? 1 : 0;
+        const goal = isWaiting(state, side) ? 1 : 0;
         view.dim += (goal - view.dim) * (this.reducedMotion ? 1 : 1 - Math.exp(-10 * dt));
       }
       const scale = this.scale * this.zoom;
@@ -957,10 +926,10 @@ dialog button.quiet{background:none;color:#ff8a80}
         this.canvas.width / 2 + (sx - ROOM_W / 2) * scale,
         this.canvas.height / 2 + (sy - ROOM_H / 2) * scale
       );
-      for (const side of SIDES) this.drawWall(state2, side, scale);
-      this.drawMilestoneNumbers(state2, scale);
-      this.drawFloor(state2);
-      this.drawBalls(state2, balls2);
+      for (const side of SIDES) this.drawWall(state, side, scale);
+      this.drawMilestoneNumbers(state, scale);
+      this.drawFloor(state);
+      this.drawBalls(state, balls);
       this.drawChunks();
       this.drawPopups();
     }
@@ -991,13 +960,13 @@ dialog button.quiet{background:none;color:#ff8a80}
       }
       this.popups = this.popups.filter((p) => p.life > 0);
     }
-    drawWall(state2, side, scale) {
+    drawWall(state, side, scale) {
       const { ctx } = this;
       const view = this.walls[side];
-      const { layer, hp } = state2.walls[side];
+      const { layer, hp } = state.walls[side];
       const length = sideLength(side);
       const front = layer - 1 + settle(view.slide);
-      const room = roomOf(state2) - 1 + settle(this.roomSlide);
+      const room = roomOf(state) - 1 + settle(this.roomSlide);
       const lead = Math.max(0, front - room);
       const open = smooth((1 - this.zoom) / 0.25);
       const edge = (l) => {
@@ -1085,12 +1054,12 @@ dialog button.quiet{background:none;color:#ff8a80}
       }
     }
     /** Room numbers on the milestone frames, where there is space for them. */
-    drawMilestoneNumbers(state2, scale) {
+    drawMilestoneNumbers(state, scale) {
       if (this.zoom > 0.75) return;
       const { ctx, topEdge } = this;
       const size = 13 * Math.min(window.devicePixelRatio || 1, 2) / scale;
       const top = this.canvas.height / 2 / scale - ROOM_H / 2;
-      const { layer } = state2.walls[0];
+      const { layer } = state.walls[0];
       let last = topEdge(layer + 1);
       ctx.globalAlpha = Math.min(1, (0.75 - this.zoom) / 0.15);
       for (let zone = zoneOf(layer + 1); ; zone++) {
@@ -1115,9 +1084,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       ctx.fillStyle = TEXT;
       ctx.fillText(text, x, y);
     }
-    drawFloor(state2) {
+    drawFloor(state) {
       const { ctx, wipe } = this;
-      const room = roomOf(state2);
+      const room = roomOf(state);
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, ROOM_W, ROOM_H);
@@ -1148,15 +1117,15 @@ dialog button.quiet{background:none;color:#ff8a80}
       ctx.fillText(text, ROOM_W / 2, ROOM_H / 2 + 2);
       ctx.restore();
     }
-    drawBalls(state2, balls2) {
+    drawBalls(state, balls) {
       const { ctx } = this;
-      const boosted = state2.boostSeconds > 0;
+      const boosted = state.boostSeconds > 0;
       if (!this.reducedMotion) {
         ctx.lineCap = "round";
-        for (const [i, b] of balls2.entries()) {
-          const kind = kindOfBall(state2, i);
+        for (const [i, b] of balls.entries()) {
+          const kind = kindOfBall(state, i);
           const r = kind.radius;
-          const tail = Math.min(34, ballSpeed(state2, kind, boosted) * 0.085);
+          const tail = Math.min(34, ballSpeed(state, kind, boosted) * 0.085);
           ctx.globalAlpha = boosted && kind.boosts ? 0.5 : 0.28;
           const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
           const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
@@ -1170,8 +1139,8 @@ dialog button.quiet{background:none;color:#ff8a80}
         }
         ctx.globalAlpha = 1;
       }
-      for (const [i, b] of balls2.entries()) {
-        const kind = kindOfBall(state2, i);
+      for (const [i, b] of balls.entries()) {
+        const kind = kindOfBall(state, i);
         ctx.fillStyle = BALL;
         if (kind === HEAVY) {
           ctx.save();
@@ -1245,22 +1214,31 @@ dialog button.quiet{background:none;color:#ff8a80}
     return from + ((EDGES[i + 1] ?? from) - from) * (steps - i);
   }
 
-  // src/ui/main.ts
-  var AWAY_GAP_SECONDS = 2;
-  var AWAY_REPORT_SECONDS = 60;
-  var SAVE_EVERY_MS = 5e3;
-  var HUD_EVERY_MS = 100;
-  var $ = (id) => document.getElementById(id);
-  var setText = (el, text) => {
-    if (el.textContent !== text) el.textContent = text;
-  };
+  // src/ui/session.ts
   var testMode = location.hash === "#test";
   var saveKey = testMode ? TEST_KEY : GAME_KEY;
-  var gameSpeed = 1;
   var store = deviceStore();
-  var { state } = load(store, Date.now(), saveKey);
-  var balls = [];
+  var game = {
+    state: load(store, Date.now(), saveKey).state,
+    balls: [],
+    speed: 1
+    // only test mode changes this
+  };
   var renderer = new Renderer($("view"));
+  function persist() {
+    $("warning").hidden = save(store, game.state, saveKey);
+  }
+  function placeBalls() {
+    syncBalls(game.balls, game.state);
+    if (game.state.wallsBroken > 0) scatterBalls(game.balls, Math.random);
+  }
+  function replaceGame(state) {
+    game.state = state;
+    game.balls.length = 0;
+    placeBalls();
+  }
+
+  // src/ui/hud.ts
   var effect = {
     power: (n) => format(damageAt(n)),
     balls: (n) => String(ballCountAt(n)),
@@ -1308,22 +1286,22 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("shop").append(root);
     return b;
   }
-  var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(state, u.id)) }));
-  var boostButton = makeButton("boost", "Triple speed", () => buyBoost(state));
+  var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(game.state, u.id)) }));
+  var boostButton = makeButton("boost", "Triple speed", () => buyBoost(game.state));
   var mixButton = document.createElement("button");
   mixButton.type = "button";
   mixButton.id = "mix-switch";
   mixButton.className = "buy";
   mixButton.innerHTML = '<b></b><svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13l-3-3M16 11H3l3 3"/></svg><span class="what"></span>';
-  mixButton.addEventListener("click", () => chooseMix(state.mix === "away" ? "playing" : "away"));
+  mixButton.addEventListener("click", () => chooseMix(game.state.mix === "away" ? "playing" : "away"));
   $("shop").append(mixButton);
   function chooseMix(id) {
-    useMix(state, id);
+    useMix(game.state, id);
     persist();
     drawHud();
   }
   function drawButton(ui, cost, what, fill, noCost = "Max") {
-    const can = cost !== null && state.tokens >= cost;
+    const can = cost !== null && game.state.tokens >= cost;
     ui.root.classList.toggle("can", can);
     ui.root.setAttribute("aria-disabled", String(!can));
     const text = cost === null ? noCost : format(cost);
@@ -1337,9 +1315,10 @@ dialog button.quiet{background:none;color:#ff8a80}
       }
     }
     setText(ui.what, what);
-    ui.fill.style.transform = `scaleX(${fill ?? (cost ? Math.min(1, state.tokens / cost) : 0)})`;
+    ui.fill.style.transform = `scaleX(${fill ?? (cost ? Math.min(1, game.state.tokens / cost) : 0)})`;
   }
   function drawHud() {
+    const { state } = game;
     const tokens = format(state.tokens);
     setText($("token-count"), tokens);
     $("tokens").classList.toggle("long", tokens.length > 6);
@@ -1378,48 +1357,76 @@ dialog button.quiet{background:none;color:#ff8a80}
       canBoost ? "Max" : "–"
     );
   }
-  function showAway(r) {
-    if (r.seconds < AWAY_REPORT_SECONDS || r.walls === 0) return;
-    setText($("away-tokens"), `+${format(r.tokens)}`);
-    const walls = `${formatCount(r.walls)} ${r.walls === 1 ? "wall" : "walls"} broken`;
-    setText($("away-walls"), r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? "room" : "rooms"} further in.` : `${walls}.`);
-    const passed = r.milestones.map(formatCount);
-    $("away-milestones").hidden = passed.length === 0;
-    setText($("away-milestones"), passed.length > 4 ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.` : `${passed.length === 1 ? "Milestone" : "Milestones"} cleared: ${passed.join(", ")}.`);
-    setText($("away-time"), `Counted ${formatDuration(r.seconds)}${r.awayMix ? " with your away mix" : ""}${r.capped ? ", the most for one absence" : ""}.`);
-    const dialog = $("away");
-    if (!dialog.open) dialog.showModal();
-  }
-  function startOver() {
-    state = newGame(Date.now());
-    balls.length = 0;
-    refresh();
-  }
   function refresh() {
-    renderer.reset(state);
+    renderer.reset(game.state);
     persist();
     drawHud();
   }
-  $("away-close").addEventListener("click", () => $("away").close());
-  var menu = $("menu");
-  var restart = $("restart");
-  $("menu-open").addEventListener("click", () => {
-    restart.textContent = "Start over";
-    setText($("menu-walls"), $("walls").textContent + " so far.");
-    menu.showModal();
-  });
-  $("menu-close").addEventListener("click", () => menu.close());
-  restart.addEventListener("click", () => {
-    if (restart.textContent === "Start over") {
-      restart.textContent = "Tap again to erase all progress";
-      return;
-    }
-    startOver();
-    menu.close();
-  });
+
+  // src/ui/backup.ts
+  var backup = $("backup");
+  var backupText = $("backup-text");
+  var say = (text) => setText($("backup-note"), text);
+  var found = null;
+  var forget = () => {
+    found = null;
+    setText($("restore"), "Restore progress");
+  };
+  function setUpBackup() {
+    $("backup-open").addEventListener("click", () => {
+      $("menu").close();
+      backupText.value = "";
+      say("");
+      forget();
+      backup.showModal();
+    });
+    $("backup-close").addEventListener("click", () => backup.close());
+    backupText.addEventListener("input", () => {
+      forget();
+      say("");
+    });
+    $("copy").addEventListener("click", async () => {
+      const text = toText(game.state, saveKey);
+      forget();
+      try {
+        await navigator.clipboard.writeText(text);
+        say(`Copied. The text holds room ${formatCount(roomOf(game.state) + 1)}.`);
+      } catch {
+        backupText.value = text;
+        backupText.focus();
+        backupText.select();
+        say("Your browser did not allow copying. Copy the selected text above yourself.");
+      }
+    });
+    $("restore").addEventListener("click", () => {
+      if (found) {
+        found.countedTo = Date.now();
+        replaceGame(found);
+        refresh();
+        backup.close();
+        return;
+      }
+      const result = fromText(backupText.value, Date.now(), saveKey);
+      if ("problem" in result) {
+        say({
+          empty: "Paste your progress in the box first.",
+          damaged: "This is not a complete progress text. Copy all of it and try again. Nothing has changed.",
+          "other-mode": testMode ? "This is from the real game, and you are in test mode. Nothing has changed." : "This is from test mode, not the real game. Nothing has changed."
+        }[result.problem]);
+        return;
+      }
+      found = result.state;
+      const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens`);
+      say(`The text holds ${then}. It replaces what you have now: ${now}.`);
+      setText($("restore"), "Tap again to replace");
+    });
+  }
+
+  // src/ui/balls-window.ts
   var SPECIALS = ["heavy", "collector"];
   var slider = (id) => $(id);
   var drawChoice = () => {
+    const { state } = game;
     for (const id of ["playing", "away"]) $(`use-${id}`).setAttribute("aria-pressed", String(state.mix === id));
     setText($("normal-count"), String(normalBalls(state)));
     for (const id of SPECIALS) {
@@ -1437,92 +1444,169 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
   };
   var openBalls = () => {
+    const { state } = game;
     if (isUnlocked(state, "heavy")) state.heavySeen = true;
     if (isUnlocked(state, "collector")) state.collectorSeen = true;
     drawChoice();
     drawHud();
     $("balls").showModal();
   };
-  $("balls-open").addEventListener("click", openBalls);
-  $("new-balls").addEventListener("click", openBalls);
-  for (const id of SPECIALS) {
-    slider(id).addEventListener("input", () => {
-      setKind(state, id, Number(slider(id).value));
-      drawChoice();
-      drawHud();
-    });
-  }
-  for (const id of ["playing", "away"]) {
-    $(`use-${id}`).addEventListener("click", () => {
-      chooseMix(id);
-      drawChoice();
-    });
-  }
-  $("balls-close").addEventListener("click", () => $("balls").close());
-  $("balls").addEventListener("close", () => persist());
-  var backup = $("backup");
-  var backupText = $("backup-text");
-  var say = (text) => setText($("backup-note"), text);
-  var found = null;
-  var forget = () => {
-    found = null;
-    setText($("restore"), "Restore progress");
-  };
-  $("backup-open").addEventListener("click", () => {
-    menu.close();
-    backupText.value = "";
-    say("");
-    forget();
-    backup.showModal();
-  });
-  $("backup-close").addEventListener("click", () => backup.close());
-  backupText.addEventListener("input", () => {
-    forget();
-    say("");
-  });
-  $("copy").addEventListener("click", async () => {
-    const text = toText(state, saveKey);
-    forget();
-    try {
-      await navigator.clipboard.writeText(text);
-      say(`Copied. The text holds room ${formatCount(roomOf(state) + 1)}.`);
-    } catch {
-      backupText.value = text;
-      backupText.focus();
-      backupText.select();
-      say("Your browser did not allow copying. Copy the selected text above yourself.");
+  function setUpBalls() {
+    $("balls-open").addEventListener("click", openBalls);
+    $("new-balls").addEventListener("click", openBalls);
+    for (const id of SPECIALS) {
+      slider(id).addEventListener("input", () => {
+        setKind(game.state, id, Number(slider(id).value));
+        drawChoice();
+        drawHud();
+      });
     }
-  });
-  $("restore").addEventListener("click", () => {
-    if (found) {
-      state = found;
-      state.countedTo = Date.now();
-      balls.length = 0;
-      syncBalls(balls, state);
-      scatterBalls(balls, Math.random);
+    for (const id of ["playing", "away"]) {
+      $(`use-${id}`).addEventListener("click", () => {
+        chooseMix(id);
+        drawChoice();
+      });
+    }
+    $("balls-close").addEventListener("click", () => $("balls").close());
+    $("balls").addEventListener("close", () => persist());
+  }
+
+  // src/ui/gestures.ts
+  function watchZoom(area, zoomBy) {
+    const fingers = /* @__PURE__ */ new Map();
+    const spread = () => {
+      const [a, b] = [...fingers.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    area.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || fingers.size >= 2) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!fingers.has(e.pointerId)) return;
+      const before = spread();
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const after = spread();
+      if (before > 10 && after > 10) zoomBy((after / before) ** 2);
+    });
+    for (const type of ["pointerup", "pointercancel"]) {
+      window.addEventListener(type, (e) => fingers.delete(e.pointerId));
+    }
+    area.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const pixels = e.deltaMode === 0 ? e.deltaY : e.deltaY * 30;
+      zoomBy(Math.exp(-Math.max(-150, Math.min(150, pixels)) * 3e-3));
+    }, { passive: false });
+    window.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "-") zoomBy(1 / 1.5);
+      if (e.key === "+" || e.key === "=") zoomBy(1.5);
+    });
+    document.addEventListener("gesturestart", (e) => e.preventDefault());
+  }
+
+  // src/ui/menu.ts
+  function startOver() {
+    replaceGame(newGame(Date.now()));
+    refresh();
+  }
+  function setUpMenu() {
+    const menu = $("menu");
+    const restart = $("restart");
+    $("menu-open").addEventListener("click", () => {
+      restart.textContent = "Start over";
+      setText($("menu-walls"), $("walls").textContent + " so far.");
+      menu.showModal();
+    });
+    $("menu-close").addEventListener("click", () => menu.close());
+    restart.addEventListener("click", () => {
+      if (restart.textContent === "Start over") {
+        restart.textContent = "Tap again to erase all progress";
+        return;
+      }
+      startOver();
+      menu.close();
+    });
+  }
+
+  // src/game/cheats.ts
+  function jumpToRoom(state, room) {
+    const layer = Math.min(MAX_LAYER, Math.max(0, Math.floor(room) - 1 || 0));
+    for (const side of SIDES) state.walls[side] = { layer, hp: wallHealth(layer) };
+    state.levels = expectedLevels(layer);
+    state.heavy = 0;
+    state.collector = 0;
+    state.mixes = { playing: { heavy: 0, collector: 0 }, away: null };
+    state.mix = "playing";
+    state.heavySeen = false;
+    state.collectorSeen = false;
+    state.wallsBroken = layer * 4;
+    state.tokens = 0;
+    state.boostSeconds = 0;
+  }
+  function giveTokens(state) {
+    grantTokens(state, Math.max(1e3, incomePerSecond(state) * 3600), "test");
+  }
+  function pretendAway(state, hours) {
+    state.countedTo -= hours * 36e5;
+  }
+
+  // src/ui/test-mode.ts
+  function setUpTestMode(comeBack2) {
+    const dialog = $("test");
+    const room = $("test-room");
+    const speed = $("test-speed");
+    const tool = (id, use) => $(id).addEventListener("click", () => {
+      dialog.close();
+      use();
+    });
+    $("test-open").hidden = false;
+    $("test-open").addEventListener("click", () => dialog.showModal());
+    tool("test-close", () => {
+    });
+    tool("test-tokens", () => {
+      giveTokens(game.state);
       refresh();
-      backup.close();
-      return;
-    }
-    const result = fromText(backupText.value, Date.now(), saveKey);
-    if ("problem" in result) {
-      say({
-        empty: "Paste your progress in the box first.",
-        damaged: "This is not a complete progress text. Copy all of it and try again. Nothing has changed.",
-        "other-mode": testMode ? "This is from the real game, and you are in test mode. Nothing has changed." : "This is from test mode, not the real game. Nothing has changed."
-      }[result.problem]);
-      return;
-    }
-    found = result.state;
-    const [then, now] = [found, state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens`);
-    say(`The text holds ${then}. It replaces what you have now: ${now}.`);
-    setText($("restore"), "Tap again to replace");
-  });
-  function persist() {
-    $("warning").hidden = save(store, state, saveKey);
+    });
+    tool("test-away-1", () => {
+      pretendAway(game.state, 1);
+      comeBack2();
+    });
+    tool("test-away-8", () => {
+      pretendAway(game.state, 8);
+      comeBack2();
+    });
+    tool("test-restart", startOver);
+    tool("test-leave", () => {
+      location.hash = "";
+    });
+    tool("test-speed", () => {
+      game.speed = game.speed === 1 ? 10 : 1;
+      speed.textContent = game.speed === 1 ? "Run 10 times faster" : "Back to normal speed";
+      $("test-open").textContent = game.speed === 1 ? "Test mode" : "Test mode, 10 times faster";
+    });
+    $("test-jump").addEventListener("submit", (e) => {
+      e.preventDefault();
+      dialog.close();
+      jumpToRoom(game.state, Number(room.value));
+      refresh();
+    });
   }
+
+  // src/ui/main.ts
+  var AWAY_GAP_SECONDS = 2;
+  var SAVE_EVERY_MS = 5e3;
+  var HUD_EVERY_MS = 100;
+  setUpAway();
+  setUpMenu();
+  setUpBalls();
+  setUpBackup();
+  if (testMode) setUpTestMode(comeBack);
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#test" !== testMode) location.reload();
+  });
   window.setInterval(persist, SAVE_EVERY_MS);
-  if (state.wallsBroken > 0) navigator.storage?.persist?.().catch(() => {
+  if (game.state.wallsBroken > 0) navigator.storage?.persist?.().catch(() => {
   });
   window.addEventListener("pagehide", persist);
   document.addEventListener("visibilitychange", () => {
@@ -1540,7 +1624,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   };
   new ResizeObserver(() => {
     fit();
-    renderer.draw(state, balls, 0);
+    renderer.draw(game.state, game.balls, 0);
   }).observe($("stage"));
   watchZoom($("stage"), (factor) => {
     if (!document.querySelector("dialog[open]")) renderer.zoomBy(factor);
@@ -1549,10 +1633,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   var lastFrame = 0;
   var lastHud = 0;
   function comeBack() {
-    const report = catchUp(state, Date.now());
-    syncBalls(balls, state);
-    if (state.wallsBroken > 0) scatterBalls(balls, Math.random);
-    renderer.reset(state);
+    const report = catchUp(game.state, Date.now());
+    placeBalls();
+    renderer.reset(game.state);
     persist();
     drawHud();
     showAway(report);
@@ -1562,62 +1645,19 @@ dialog button.quiet{background:none;color:#ff8a80}
     const dt = Math.min(AWAY_GAP_SECONDS, Math.max(0, (time - lastFrame) / 1e3));
     lastFrame = time;
     const now = Date.now();
-    syncBalls(balls, state);
-    if ((now - state.countedTo) / 1e3 > AWAY_GAP_SECONDS) {
+    syncBalls(game.balls, game.state);
+    if ((now - game.state.countedTo) / 1e3 > AWAY_GAP_SECONDS) {
       comeBack();
     } else {
-      state.countedTo = now;
-      renderer.handle(step(state, balls, dt * gameSpeed), state);
+      game.state.countedTo = now;
+      renderer.handle(step(game.state, game.balls, dt * game.speed), game.state);
     }
-    renderer.draw(state, balls, dt);
+    renderer.draw(game.state, game.balls, dt);
     if (time - lastHud >= HUD_EVERY_MS) {
       lastHud = time;
       drawHud();
     }
   }
-  if (testMode) {
-    const dialog = $("test");
-    const room = $("test-room");
-    const speed = $("test-speed");
-    const tool = (id, use) => $(id).addEventListener("click", () => {
-      dialog.close();
-      use();
-    });
-    $("test-open").hidden = false;
-    $("test-open").addEventListener("click", () => dialog.showModal());
-    tool("test-close", () => {
-    });
-    tool("test-tokens", () => {
-      giveTokens(state);
-      refresh();
-    });
-    tool("test-away-1", () => {
-      pretendAway(state, 1);
-      comeBack();
-    });
-    tool("test-away-8", () => {
-      pretendAway(state, 8);
-      comeBack();
-    });
-    tool("test-restart", startOver);
-    tool("test-leave", () => {
-      location.hash = "";
-    });
-    tool("test-speed", () => {
-      gameSpeed = gameSpeed === 1 ? 10 : 1;
-      speed.textContent = gameSpeed === 1 ? "Run 10 times faster" : "Back to normal speed";
-      $("test-open").textContent = gameSpeed === 1 ? "Test mode" : "Test mode, 10 times faster";
-    });
-    $("test-jump").addEventListener("submit", (e) => {
-      e.preventDefault();
-      dialog.close();
-      jumpToRoom(state, Number(room.value));
-      refresh();
-    });
-  }
-  window.addEventListener("hashchange", () => {
-    if (location.hash === "#test" !== testMode) location.reload();
-  });
   fit();
   comeBack();
   requestAnimationFrame((time) => {
