@@ -15,6 +15,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.mix = 'playing';
   state.heavySeen = false;
   state.collectorSeen = false;
+  state.newRunSeen = false;
+  state.refill = 0;
   state.wallsBroken = layer * 4;
   state.tokens = 0;
   state.boostSeconds = 0;

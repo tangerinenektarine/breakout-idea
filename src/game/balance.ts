@@ -147,6 +147,21 @@ export function milestoneBonus(room: number, payoutLevel: number): number {
   return clamp(MILESTONE_ROOMS * (4 * wallReward(room, payoutLevel) + roomBonus(room, payoutLevel)));
 }
 
+/** Clearing this room unlocks New run. */
+export const NEW_RUN_ROOM = 300;
+/**
+ * What all tokens earned are multiplied by after a new run, by the number of rooms cleared:
+ * 3 at room 300, 4.2 at 600, 5.6 at 1,000. Large enough to be worth it for someone who only
+ * looks in every few hours, and flattening out so that a constant player does not run away.
+ */
+const RUN_BONUS_START = 2;
+const RUN_BONUS_CURVE = 0.7;
+
+export function runBonus(rooms: number): number {
+  // In steps of 0.1, so it is exactly the number the player sees.
+  return Math.floor(10 * (1 + RUN_BONUS_START * (rooms / NEW_RUN_ROOM) ** RUN_BONUS_CURVE) + 1e-9) / 10;
+}
+
 export function boostCost(incomePerSecond: number): number {
   const raw = Math.max(10, incomePerSecond * BOOST_PRICE_SECONDS);
   // Two significant figures, so the price does not flicker.

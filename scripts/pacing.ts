@@ -1,7 +1,11 @@
-/** Prints how fast a simple player progresses. Run with: npm run pacing */
+/**
+ * Prints how fast a simple player progresses. Run with: npm run pacing
+ * For one half only: npm run pacing -- first, or npm run pacing -- runs
+ */
 import { format, formatDuration } from '../src/game/numbers.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
-import { roomOf } from '../src/game/state.ts';
+import { nextBonus } from '../src/game/runs.ts';
+import { furthestRoom, type GameState, roomOf } from '../src/game/state.ts';
 import { describe, mixOf, type Options, play } from './player.ts';
 
 const H = 3600;
@@ -22,19 +26,40 @@ function report(title: string, seconds: number, o: Options): void {
   }
 }
 
-report('Buys the cheapest, always there', 24 * H, { style: 'cheapest' });
-report('Buys the best deal, always there, with boosts', 72 * H, { style: 'value', boosts: true });
-report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', autoAway: true, present: (t) => t % (4 * H) < 300 });
+const only = process.argv[2];
 
-const mixes: [string, number, number][] = [
-  ['all normal', 0, 0], ['all heavy', 1, 0], ['all collector', 0, 1],
-  ['half normal, half collector', 0, 0.5], ['half heavy, half collector', 0.5, 0.5], ['70% heavy, 30% collector', 0.7, 0.3],
-];
-console.log('\nRoom reached with each mix         2 boosts per 15 min: 1 h, 2 h, 6 h   never: 1 h, 2 h, 6 h   5 min every 4 h: 1 and 3 days');
-for (const [name, heavy, collector] of mixes) {
-  const rooms = (at: number[], o: Partial<Options>) =>
-    play(at.at(-1)!, at, { style: 'cheapest', mix: mixOf(heavy, collector), ...o }).marks
-      .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
-  console.log(`  ${name.padEnd(32)} ${rooms([H, 2 * H, 6 * H], { boosts: 900 })}                  ${rooms([H, 2 * H, 6 * H], {})}       ${
-    rooms([24 * H, 72 * H], { present: (t) => t % (4 * H) < 300 })}`);
+if (only !== 'runs') {
+  report('Buys the cheapest, always there', 24 * H, { style: 'cheapest' });
+  report('Buys the best deal, always there, with boosts', 72 * H, { style: 'value', boosts: true });
+  report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', autoAway: true, present: (t) => t % (4 * H) < 300 });
+
+  const mixes: [string, number, number][] = [
+    ['all normal', 0, 0], ['all heavy', 1, 0], ['all collector', 0, 1],
+    ['half normal, half collector', 0, 0.5], ['half heavy, half collector', 0.5, 0.5], ['70% heavy, 30% collector', 0.7, 0.3],
+  ];
+  console.log('\nRoom reached with each mix         2 boosts per 15 min: 1 h, 2 h, 6 h   never: 1 h, 2 h, 6 h   5 min every 4 h: 1 and 3 days');
+  for (const [name, heavy, collector] of mixes) {
+    const rooms = (at: number[], o: Partial<Options>) =>
+      play(at.at(-1)!, at, { style: 'cheapest', mix: mixOf(heavy, collector), ...o }).marks
+        .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
+    console.log(`  ${name.padEnd(32)} ${rooms([H, 2 * H, 6 * H], { boosts: 900 })}                  ${rooms([H, 2 * H, 6 * H], {})}       ${
+      rooms([24 * H, 72 * H], { present: (t) => t % (4 * H) < 300 })}`);
+  }
+}
+
+if (only !== 'first') {
+  // Each line: a new run whenever the bonus would be this many times the one you have.
+  console.log('\nFurthest room with new runs            always there: 6 h, 12 h, 24 h   (runs)   5 min every 4 h: 1, 3, 7 days   (runs)');
+  const plans: [string, (state: GameState) => boolean][] = [
+    ['never', () => false], ['once, at room 300', (s) => s.runs === 0], ['at every chance', () => true],
+    ['when the bonus is 1.5 times', (s) => nextBonus(s) >= 1.5 * s.bonus], ['when the bonus is 2 times', (s) => nextBonus(s) >= 2 * s.bonus],
+  ];
+  for (const [name, newRun] of plans) {
+    const far = (at: number[], o: Partial<Options>) => {
+      const run = play(at.at(-1)!, at, { style: 'cheapest', newRun, ...o });
+      return `${run.marks.map((m) => String(furthestRoom(m.state) + 1).padStart(6)).join('')} ${`(${run.newRuns.length})`.padStart(6)}`;
+    };
+    console.log(`  ${name.padEnd(34)} ${far([6 * H, 12 * H, 24 * H], {})}         ${
+      far([24 * H, 72 * H, 168 * H], { autoAway: true, present: (t) => t % (4 * H) < 300 })}`);
+  }
 }

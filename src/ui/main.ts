@@ -7,6 +7,7 @@ import { $ } from './dom.ts';
 import { watchZoom } from './gestures.ts';
 import { drawHud } from './hud.ts';
 import { setUpMenu } from './menu.ts';
+import { setUpRun } from './run-window.ts';
 import { game, persist, placeBalls, renderer, testMode } from './session.ts';
 import { setUpTestMode } from './test-mode.ts';
 
@@ -18,6 +19,7 @@ setUpAway();
 setUpMenu();
 setUpBalls();
 setUpBackup();
+setUpRun();
 if (testMode) setUpTestMode(comeBack);
 window.addEventListener('hashchange', () => {
   if ((location.hash === '#test') !== testMode) location.reload();

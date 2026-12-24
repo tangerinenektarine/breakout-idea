@@ -207,7 +207,7 @@ export function incomePerSecond(state: GameState, boosted = false, open = true):
   const { bounty } = state.levels;
   const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
   const fromHits = sum(hitRates(state, boosted).map((rate, i) => rate * hitPay(state, KIND_LIST[i]!, room)));
-  return clamp((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits);
+  return clamp(((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits) * state.bonus);
 }
 
 export interface Progress {
