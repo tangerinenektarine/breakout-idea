@@ -3,7 +3,7 @@
  * milestone rooms cleared for the first time ever, so they are counted from the furthest room and
  * never stored. The tuning is in balance.ts.
  */
-import { isUnlocked, normalBalls, type Special } from './kinds.ts';
+import { isUnlocked, normalBalls } from './kinds.ts';
 import { COMPANY_SPEED, LONG_BOOST, TALENT_COSTS } from './balance.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { zoneOf } from './zones.ts';
@@ -11,8 +11,8 @@ import { zoneOf } from './zones.ts';
 export type TalentId = 'powerHit' | 'breakthrough' | 'longBoost' | 'company'
   | 'firstStrike' | 'steelDrill' | 'shockwave' | 'giant'
   | 'jackpot' | 'findersFee' | 'quickHands' | 'rareFind';
-/** One branch for each kind of ball. */
-export type Branch = 'normal' | Special;
+/** One branch for each kind of ball, except splitters. */
+export type Branch = 'normal' | 'heavy' | 'collector';
 export const BRANCHES: readonly Branch[] = ['normal', 'heavy', 'collector'];
 
 export interface Talent {

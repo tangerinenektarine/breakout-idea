@@ -1,4 +1,4 @@
-import { ballCountAt, runBonus, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, runBonus, SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { clamp } from './numbers.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
 import { setTalents, type TalentId } from './talents.ts';
@@ -17,6 +17,7 @@ export interface Wall {
 export interface Mix {
   heavy: number;
   collector: number;
+  splitter: number;
 }
 export type MixId = 'playing' | 'away';
 
@@ -28,12 +29,16 @@ export interface GameState {
   /** How many of the balls are of each special kind; the rest are normal. */
   heavy: number;
   collector: number;
+  splitter: number;
+  /** Seconds that the splitters stay split. */
+  split: number;
   /** The two saved mixes. `away` is null until the player changes it: then it suggests one. */
   mixes: { playing: Mix; away: Mix | null };
   mix: MixId;
   /** Has the player opened the choice of balls since each kind unlocked? */
   heavySeen: boolean;
   collectorSeen: boolean;
+  splitterSeen: boolean;
   /** Has the player read about steel walls since they were announced? */
   steelSeen: boolean;
   /**
@@ -79,10 +84,13 @@ export function newGame(now: number): GameState {
     levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
     heavy: 0,
     collector: 0,
-    mixes: { playing: { heavy: 0, collector: 0 }, away: null },
+    splitter: 0,
+    split: 0,
+    mixes: { playing: { heavy: 0, collector: 0, splitter: 0 }, away: null },
     mix: 'playing',
     heavySeen: false,
     collectorSeen: false,
+    splitterSeen: false,
     steelSeen: false,
     breaker: 0,
     breakerSeen: false,
@@ -130,7 +138,8 @@ function mixFrom(raw: unknown): Mix | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const m = raw as Record<string, unknown>;
   const heavy = Math.min(1, Math.max(0, num(m.heavy, 0)));
-  return { heavy, collector: Math.min(1 - heavy, Math.max(0, num(m.collector, 0))) };
+  const collector = Math.min(1 - heavy, Math.max(0, num(m.collector, 0)));
+  return { heavy, collector, splitter: Math.min(1 - heavy - collector, Math.max(0, num(m.splitter, 0))) };
 }
 
 /** Turn whatever was in storage into a valid state, or null if it is not a save. */
@@ -146,14 +155,17 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   // Older saves have no special kinds: all of their balls are normal.
   s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
   s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
+  s.splitter = int(r.splitter, ballCountAt(s.levels.balls) - s.heavy - s.collector);
+  s.split = Math.min(SPLIT_SECONDS, Math.max(0, num(r.split, 0)));
   // A save from before there were two mixes: its balls become the playing mix.
   const mixes = (r.mixes ?? {}) as Record<string, unknown>;
   const balls = ballCountAt(s.levels.balls);
-  s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls, collector: s.collector / balls };
+  s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls, collector: s.collector / balls, splitter: s.splitter / balls };
   s.mixes.away = mixFrom(mixes.away);
   s.mix = r.mix === 'away' ? 'away' : 'playing';
   s.heavySeen = r.heavySeen === true;
   s.collectorSeen = r.collectorSeen === true;
+  s.splitterSeen = r.splitterSeen === true;
   s.steelSeen = r.steelSeen === true;
   s.breakerSeen = r.breakerSeen === true;
   // Saves from before New run have no bonus.

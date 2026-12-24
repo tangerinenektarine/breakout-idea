@@ -1,5 +1,5 @@
 /** Draws the room. Reads the game state but never changes it. */
-import { COLLECTOR, ROOM_H, ROOM_W, wallHealth } from '../game/balance.ts';
+import { ballCountAt, COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth } from '../game/balance.ts';
 import { isHeavy, kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { type Ball, ballSpeed, type GameEvent, sideLength } from '../game/sim.ts';
@@ -24,6 +24,7 @@ const SLIDE_TIME = 0.42;
 const WIPE_TIME = 0.6;
 const COIN = '#f5c542';
 const COIN_DARK = '#7a5406';
+const SPLIT = '#6fe3b0';
 const MAX_CHUNKS = 140;
 const MAX_POPUPS = 10;
 
@@ -468,7 +469,7 @@ export class Renderer {
         const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
         const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
         const len = Math.max(0, Math.min(tail, backX, backY));
-        ctx.strokeStyle = isHeavy(kind) ? '#9aa3b2' : kind === COLLECTOR ? COIN : BALL;
+        ctx.strokeStyle = isHeavy(kind) ? '#9aa3b2' : kind === COLLECTOR ? COIN : kind === SPLITTER ? SPLIT : BALL;
         ctx.lineWidth = r * 1.5;
         ctx.beginPath();
         ctx.moveTo(b.x, b.y);
@@ -496,6 +497,19 @@ export class Renderer {
         circle(ctx, b.x, b.y, kind.radius);
         ctx.fillStyle = COIN_DARK;
         ctx.fillRect(b.x - 0.55, b.y - 1.6, 1.1, 3.2);
+        continue;
+      }
+      if (kind === SPLITTER) {
+        // Two halves with a gap. Once split, each ball shows only its own half, a little larger.
+        const extra = i >= ballCountAt(state.levels.balls);
+        const split = balls.length > ballCountAt(state.levels.balls);
+        ctx.fillStyle = SPLIT;
+        for (const half of split ? [extra ? 1 : -1] : [-1, 1]) {
+          const r = kind.radius;
+          ctx.beginPath();
+          ctx.arc(b.x + half * (split ? -r * 0.4 : 0.6), b.y, split ? r : r - 0.6, half * -Math.PI / 2, half * Math.PI / 2);
+          ctx.fill();
+        }
         continue;
       }
       circle(ctx, b.x, b.y, kind.radius);

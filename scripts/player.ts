@@ -47,11 +47,12 @@ export interface Options {
   present?: (t: number) => boolean;
 }
 
-/** Keeps these parts of the balls heavy and collectors, once unlocked. */
-export const mixOf = (heavy: number, collector: number) => (state: GameState): void => {
+/** Keeps these parts of the balls heavy, collectors and splitters, once unlocked. */
+export const mixOf = (heavy: number, collector: number, splitter = 0) => (state: GameState): void => {
   const balls = ballCountAt(state.levels.balls);
   setKind(state, 'heavy', Math.round(balls * heavy));
   setKind(state, 'collector', Math.min(balls - state.heavy, Math.round(balls * collector)));
+  setKind(state, 'splitter', Math.min(balls - state.heavy - state.collector, Math.round(balls * splitter)));
 };
 
 /** Normal balls, but half heavy and half collectors, like the suggested away mix, in steel rooms. */

@@ -28,6 +28,14 @@ export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, r
 export const COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7, steel: STEEL_DAMAGE };
 export const COLLECTOR_CURVE = 0.8;
 
+/**
+ * Splitters, relative to a normal ball. When any wall breaks, each becomes two for SPLIT_SECONDS.
+ * One is weaker than a normal ball, two are stronger than a heavy ball: best when walls break fast.
+ * Rooms often take 20 to 40 seconds, so with only 5 seconds they would hardly ever be split.
+ */
+export const SPLITTER = { unlockRoom: 150, speed: 1, damage: 0.9, boosts: false, radius: 4, pay: 0, steel: STEEL_DAMAGE };
+export const SPLIT_SECONDS = 10;
+
 export const OFFLINE_CAP_SECONDS = 8 * 3600;
 
 /**

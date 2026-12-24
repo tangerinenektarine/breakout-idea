@@ -26,13 +26,14 @@ import {
   ROOM_W,
   roomBonus,
   SHOCKWAVE,
+  SPLIT_SECONDS,
   speedAt,
   STEEL_DRILL,
   wallHealth,
   wallReward,
   paidByWear,
 } from './balance.ts';
-import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, useMix } from './kinds.ts';
+import { extraBalls, isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, SPLIT_KIND, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
 import { boostDrain, boostTimeLeft, companySpeed, hasTalent } from './talents.ts';
@@ -77,7 +78,13 @@ export function makeBall(index: number): Ball {
 export function syncBalls(balls: Ball[], state: GameState): void {
   const want = ballCountAt(state.levels.balls);
   while (balls.length < want) balls.push(makeBall(balls.length));
-  balls.length = want;
+  const extra = extraBalls(state);
+  while (balls.length < want + extra) {
+    // The other half leaves in another direction.
+    const half = balls[state.heavy + balls.length - want]!;
+    balls.push({ ...half, dy: -half.dy });
+  }
+  balls.length = want + extra;
 }
 
 /** Spread the balls out, for picking up a game that was already running. */
@@ -196,6 +203,7 @@ function hurtWall(
   wall.hp = freshWall(wall.layer, start);
   worn += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, extra), 'wall');
   state.wallsBroken += 1;
+  if (state.splitter > 0) state.split = SPLIT_SECONDS;
   events.push({ type: 'break', side, at, layer, reward, paid, worn, start });
   if (roomOf(state) > roomBefore) {
     const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
@@ -216,12 +224,15 @@ export function step(state: GameState, balls: Ball[], seconds: number, open = tr
   let left = seconds;
   while (left > 0) {
     const boosted = state.boostSeconds > 0;
-    const dt = boosted ? Math.min(left, boostTimeLeft(state)) : left;
+    if (state.splitter > 0 || balls.length > ballCountAt(state.levels.balls)) syncBalls(balls, state);
+    const { split, wallsBroken } = state;
+    const dt = Math.min(left, boosted ? boostTimeLeft(state) : left, split > 0 ? split : left);
     balls.forEach((ball, i) => {
       const kind = kindOfBall(state, i);
       moveBall(state, open, kind, ball, ballSpeed(state, kind, boosted) * dt, events);
     });
     if (boosted) state.boostSeconds = Math.max(0, state.boostSeconds - dt * boostDrain(state));
+    if (state.wallsBroken === wallsBroken) state.split = Math.max(0, split - dt);
     left -= dt;
   }
   return events;
@@ -261,7 +272,7 @@ function moveBall(state: GameState, open: boolean, kind: Kind, ball: Ball, dista
   }
 }
 
-/** Average hits per second on all walls together, for each kind of ball in KIND_LIST. */
+/** Average hits per second on all walls together, for each kind of ball in KIND_LIST, without the extra halves of splitters. */
 function hitRates(state: GameState, boosted: boolean): number[] {
   const rates = KIND_LIST.map(() => 0);
   for (let i = 0; i < ballCountAt(state.levels.balls); i++) {
@@ -272,6 +283,19 @@ function hitRates(state: GameState, boosted: boolean): number[] {
     rates[KIND_LIST.indexOf(kind)]! += perUnit * ballSpeed(state, kind, boosted);
   }
   return rates;
+}
+
+/** Which part of all hits is on the left and right walls. */
+function sidewaysShare(state: GameState): number {
+  let [across, all] = [0, 0];
+  for (let i = 0; i < ballCountAt(state.levels.balls); i++) {
+    const kind = kindOfBall(state, i);
+    const speed = ballSpeed(state, kind, false);
+    const x = (Math.cos(ballAngle(i)) / (ROOM_W - 2 * kind.radius)) * speed;
+    across += x;
+    all += x + (Math.sin(ballAngle(i)) / (ROOM_H - 2 * kind.radius)) * speed;
+  }
+  return across / all;
 }
 
 const sum = (list: number[]): number => list.reduce((a, b) => a + b, 0);
@@ -293,9 +317,22 @@ function breakShares(state: GameState, rates: number[]): number[] {
   return damage.map((d) => d / sum(damage));
 }
 
+/** The same with the extra halves, for as much of the room as they are there. */
+function splitRates(state: GameState, boosted: boolean): number[] {
+  const rates = hitRates(state, boosted);
+  if (state.splitter === 0) return rates;
+  const all = rates.map((rate, i) => (i === SPLIT_KIND ? 2 * rate : rate));
+  const [alone, split] = [roomTime(state, rates), roomTime(state, all)];
+  const time = Math.max(split, alone - SPLIT_SECONDS * (alone / split - 1));
+  return rates.map((rate, i) => (i === SPLIT_KIND ? rate * (1 + Math.min(1, SPLIT_SECONDS / time)) : rate));
+}
+
 /** Estimated seconds for the current room, starting from full walls. */
 export function secondsPerRoom(state: GameState, boosted = false): number {
-  const rates = hitRates(state, boosted);
+  return roomTime(state, splitRates(state, boosted));
+}
+
+function roomTime(state: GameState, rates: number[]): number {
   const all = sum(rates);
   const health = wallHealth(roomOf(state));
   const lost = sum(breakShares(state, rates).map((part, i) => part * headStart(state, KIND_LIST[i]!)));
@@ -308,7 +345,7 @@ export function secondsPerRoom(state: GameState, boosted = false): number {
 export function incomePerSecond(state: GameState, boosted = false, open = true): number {
   const room = roomOf(state);
   const { bounty } = state.levels;
-  const rates = hitRates(state, boosted);
+  const rates = splitRates(state, boosted);
   const fee = sum(breakShares(state, rates).map((part, i) => part * breakPay(state, KIND_LIST[i]!)));
   const pay = 4 * wallReward(room, bounty) * fee + roomBonus(room, bounty);
   const jackpot = hasTalent(state, 'jackpot') ? 1 + (JACKPOT - 1) / JACKPOT_EVERY : 1;
@@ -342,7 +379,9 @@ export function fastForward(state: GameState, seconds: number): Progress {
   let damage = KIND_LIST.map((kind) => hitDamage(state, kind, room));
   let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
   let tokens = 0;
-  let next = 0;
+  const next = [0, 0];
+  const toSides = sidewaysShare(state);
+  let sideways = 0;
   const count = KIND_LIST.map(() => 0);
   const first = KIND_LIST.map((kind) => (strikesFirst(state, kind) ? FIRST_STRIKE : 1));
   const shock = KIND_LIST.map((kind) => isHeavy(kind) && hasTalent(state, 'shockwave'));
@@ -358,6 +397,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
     wall.hp = freshWall(wall.layer, headStart(state, kind));
     tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, 1), 'wall');
     state.wallsBroken += 1;
+    if (state.splitter > 0) state.split = SPLIT_SECONDS;
     if (roomOf(state) > room) {
       room = roomOf(state);
       damage = KIND_LIST.map((each) => hitDamage(state, each, room));
@@ -365,6 +405,24 @@ export function fastForward(state: GameState, seconds: number): Progress {
     }
   };
 
+  const hit = (k: number): void => {
+    // The left and right walls are hit more often, as on screen, so the walls do not break all at once.
+    // Those that are done for this room pass their hits on.
+    sideways += toSides;
+    const leftRight = sideways >= 1;
+    if (leftRight) sideways -= 1;
+    const turnOf = leftRight ? 1 : 0;
+    const side = damagedSide(state, (turnOf + (next[turnOf]! ^= 2)) as Side);
+    const kind = KIND_LIST[k]!;
+    count[k]!++;
+    if (pay[k]! > 0) tokens += grantTokens(state, pay[k]! * (isJackpot(state, kind, count[k]!) ? JACKPOT : 1), 'hit');
+    hurt(state.walls[side], k, damage[k]! * (isPowerHit(state, kind, count[k]!) ? POWER_HIT : 1));
+    if (shock[k]) hurt(state.walls[damagedSide(state, ((side + 2) % 4) as Side)], k, Math.ceil(damage[k]! * SHOCKWAVE));
+  };
+
+  // While the splitters are split, their other halves hit as well.
+  const perHit = seconds / total;
+  let halves = 0;
   for (let n = 0; n < total; n++) {
     let k = 0;
     for (let i = 0; i < turn.length; i++) {
@@ -373,14 +431,11 @@ export function fastForward(state: GameState, seconds: number): Progress {
     }
     turn[k]! -= total;
 
-    // The walls take turns; those that are done for this room pass theirs on.
-    while (state.walls[next % 4]!.layer > room) next++;
-    const side = (next++ % 4) as Side;
-    const kind = KIND_LIST[k]!;
-    count[k]!++;
-    if (pay[k]! > 0) tokens += grantTokens(state, pay[k]! * (isJackpot(state, kind, count[k]!) ? JACKPOT : 1), 'hit');
-    hurt(state.walls[side], k, damage[k]! * (isPowerHit(state, kind, count[k]!) ? POWER_HIT : 1));
-    if (shock[k]) hurt(state.walls[damagedSide(state, ((side + 2) % 4) as Side)], k, Math.ceil(damage[k]! * SHOCKWAVE));
+    hit(k);
+    if (state.split <= 0) continue;
+    halves += normalRates[SPLIT_KIND]! * Math.min(perHit, state.split);
+    state.split = Math.max(0, state.split - perHit);
+    for (; halves >= 1; halves--) hit(SPLIT_KIND);
   }
   const roomAfter = roomOf(state);
   const milestones: number[] = [];
@@ -423,11 +478,11 @@ export function catchUp(state: GameState, now: number): AwayReport {
   const starsBefore = steelCleared(furthestRoom(state));
   const hadBreaker = state.breaker > roomOf(state);
   const first = fastForward(state, boosted);
-  const { mix, heavy, collector } = state;
+  const { mix, heavy, collector, splitter } = state;
   const awayMix = isUnlocked(state, 'heavy') && seconds > boosted;
   if (awayMix) useMix(state, 'away');
   const rest = fastForward(state, seconds - boosted);
-  Object.assign(state, { mix, heavy, collector });
+  Object.assign(state, { mix, heavy, collector, splitter });
   return {
     seconds,
     walls: first.walls + rest.walls,

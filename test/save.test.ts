@@ -22,7 +22,7 @@ test('a save comes back as it was', () => {
   s.collector = 2;
   s.collectorSeen = true;
   s.mix = 'away';
-  s.mixes = { playing: { heavy: 0, collector: 0.2 }, away: { heavy: 0.6, collector: 0.4 } };
+  s.mixes = { playing: { heavy: 0, collector: 0.2, splitter: 0 }, away: { heavy: 0.5, collector: 0.25, splitter: 0.25 } };
   s.walls[2] = { layer: 7, hp: 11 };
   s.boostSeconds = 42.5;
   assert.equal(save(store, s), true);
@@ -39,10 +39,10 @@ test('a save from before special balls loads with all balls normal', () => {
   assert.deepEqual([odd.heavy, odd.collector], [5, 2]);
   // Balls chosen before there were two mixes become the playing mix.
   assert.equal(odd.mix, 'playing');
-  assert.deepEqual(odd.mixes, { playing: { heavy: 5 / 7, collector: 2 / 7 }, away: null });
+  assert.deepEqual(odd.mixes, { playing: { heavy: 5 / 7, collector: 2 / 7, splitter: 0 }, away: null });
   const bad = load(memory(JSON.stringify({ ...old, mix: 3, mixes: { playing: 'x', away: { heavy: 9, collector: null } } })), 5).state;
   assert.equal(bad.mix, 'playing');
-  assert.deepEqual(bad.mixes, { playing: { heavy: 0, collector: 0 }, away: { heavy: 1, collector: 0 } });
+  assert.deepEqual(bad.mixes, { playing: { heavy: 0, collector: 0, splitter: 0 }, away: { heavy: 1, collector: 0, splitter: 0 } });
 });
 
 test('missing, blocked or full storage still gives a playable game', () => {
@@ -105,7 +105,7 @@ test('progress survives being turned into text and back', () => {
   Object.assign(s, { tokens: 3.4e145, wallsBroken: 4321, heavy: 1, collector: 1, heavySeen: true, boostSeconds: 12.5 });
   s.levels = { power: 900, balls: 7, speed: 12, bounty: 80 };
   s.walls[1] = { layer: 9, hp: 3 };
-  s.mixes = { playing: { heavy: 0.125, collector: 0.125 }, away: { heavy: 0.5, collector: 0.5 } };
+  s.mixes = { playing: { heavy: 0.125, collector: 0.125, splitter: 0.25 }, away: { heavy: 0.5, collector: 0.5, splitter: 0 } };
   const text = toText(s);
   assert.deepEqual(fromText(text, 999), { state: { ...s, countedTo: 999 } });
   // Line breaks and spaces from a messaging app do no harm.

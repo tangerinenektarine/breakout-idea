@@ -58,6 +58,7 @@ if (part('mixes')) {
   const mixes: [string, (state: GameState) => void, boolean?][] = [
     ['all normal', mixOf(0, 0)], ['all normal, buys steel breakers', mixOf(0, 0), true], ['normal, switches for steel', switchForSteel], ['all heavy', mixOf(1, 0)], ['all collector', mixOf(0, 1)],
     ['half normal, half collector', mixOf(0, 0.5)], ['half heavy, half collector', mixOf(0.5, 0.5)], ['70% heavy, 30% collector', mixOf(0.7, 0.3)],
+    ['all splitter', mixOf(0, 0, 1)], ['half splitter, half collector', mixOf(0, 0.5, 0.5)], ['a third of each special ball', mixOf(0.34, 0.33, 0.33)],
   ];
   console.log('\nRoom reached with each mix         2 boosts per 15 min: 1 h, 2 h, 6 h   never: 1 h, 2 h, 6 h   5 min every 4 h: 1 and 3 days');
   for (const [name, mix, breaker] of mixes) {

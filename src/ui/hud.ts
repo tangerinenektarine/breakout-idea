@@ -146,7 +146,8 @@ export function drawHud(): void {
   drawSurprise();
   // One announcement at a time, in the order things unlock.
   const balls = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
-    : unlocked && !state.heavySeen ? 'New: heavy balls' : '';
+    : unlocked && !state.heavySeen ? 'New: heavy balls'
+    : isUnlocked(state, 'splitter') && !state.splitterSeen ? 'New: splitters' : '';
   if (balls) setText($('new-balls'), balls);
   const news = balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
