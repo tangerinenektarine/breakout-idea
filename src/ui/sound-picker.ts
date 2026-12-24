@@ -40,7 +40,7 @@ export class SoundPicker {
     }
     // Only the biggest of what happens at the same moment.
     const rooms = events.filter((e) => e.type === 'room');
-    if (rooms.some((e) => e.milestone)) add('milestone');
+    if (rooms.some((e) => e.milestone || e.stars)) add('milestone');
     else if (rooms.length > 0) add('room');
     else if (events.some((e) => e.type === 'break')) add('break', 0.9);
     return heard;

@@ -28,10 +28,11 @@ header{display:flex;align-items:center;gap:10px}
 [hidden]{display:none!important}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stars-open{position:absolute;right:0;bottom:0;min-width:44px;height:44px;padding:0 4px;display:grid;place-content:center;justify-items:center;border-radius:12px;background:rgba(18,19,22,.72);line-height:1;font-size:13px}.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.big .star{width:32px;height:32px}#stars .talent:not(:last-child)::after{display:none}#stars .talent{margin-bottom:10px}#stars .sure{border-color:var(--boost);background:var(--boost-off);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
 #sound{position:absolute;left:0;bottom:0;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=false]{color:var(--soft)}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
-#back,#new-balls,#new-steel,#new-breaker,#new-run,#new-talents{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
-#new-balls,#new-steel,#new-breaker,#new-run,#new-talents{background:var(--boost);color:var(--boost-text)}
+#back,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
@@ -83,7 +84,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="sound" type="button" aria-label="Sound"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg></button><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="sound" type="button" aria-label="Sound"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg></button><button id="stars-open" type="button" hidden><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><b id="stars-count"></b></button><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-stars" type="button" hidden>New: stars</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -91,6 +92,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <div class="big"><span class="coin"></span><span id="away-tokens"></span></div>
 <p id="away-walls"></p>
 <p id="away-milestones"></p>
+<p id="away-stars" hidden></p>
 <p id="away-time"></p>
 <button id="away-close" type="button">Keep going</button>
 </dialog>
@@ -104,6 +106,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best. After the first ones, tap the label under the room number to buy a steel breaker.</p>
+<p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly.</p>
 </details>
@@ -119,7 +122,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="run-what"></p>
 <div id="run-terms">
 <p><b>You lose</b> your tokens, your upgrades and the rooms you cleared.</p>
-<p><b>You keep</b> the bonus, your furthest room (<span id="run-furthest"></span>), both mixes and the balls you unlocked.</p>
+<p><b>You keep</b> the bonus, your furthest room (<span id="run-furthest"></span>), your stars, talents, both mixes and the balls you unlocked.</p>
 </div>
 <p id="run-hint">This is only a small step up. Play further first, and a new run gives you much more.</p>
 <button id="run-start" type="button">Start a new run</button>
@@ -140,6 +143,16 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="breaker-status" role="status" hidden></p>
 <button id="breaker-buy" type="button">Buy for <span class="coin"></span> <span id="breaker-cost"></span></button>
 <button id="breaker-close" type="button" class="plain">Close</button>
+</dialog>
+<dialog id="stars" aria-labelledby="stars-title">
+<h2 id="stars-title">Stars</h2>
+<div class="big"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><span id="stars-left"></span></div>
+<p>You get one the first time you ever clear a stretch of steel. The next one is in room <b id="stars-next"></b>.</p>
+<button id="treat-breaker" type="button" class="talent"><b>Steel breaker</b><span class="price"></span><span class="text"></span></button>
+<button id="treat-income" type="button" class="talent"><b></b><span class="price"></span><span class="text"></span></button>
+<p id="stars-note" role="status"></p>
+<p>You keep unused stars, also in a new run.</p>
+<button id="stars-close" type="button">Close</button>
 </dialog>
 <dialog id="talents" aria-labelledby="talents-title">
 <h2 id="talents-title">Talents</h2>

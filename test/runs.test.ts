@@ -9,6 +9,7 @@ import { fromText, load, type Store, toText } from '../src/game/save.ts';
 import { buyUpgrade } from '../src/game/shop.ts';
 import { type Ball, catchUp, fastForward, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
 import { furthestRoom, type GameState, MAX_LAYER, newGame, roomOf } from '../src/game/state.ts';
+import { starsEarned, starsLeft } from '../src/game/stars.ts';
 import { talentPoints } from '../src/game/talents.ts';
 import { grantTokens } from '../src/game/tokens.ts';
 
@@ -38,7 +39,7 @@ test('a new run is possible from the moment room 300 is cleared', () => {
 
 test('a new run takes tokens, upgrades and rooms, and keeps the rest', () => {
   const s = cleared(420);
-  Object.assign(s, { tokens: 1e20, boostSeconds: 60, wallsBroken: 1700, heavySeen: true, collectorSeen: true, steelSeen: true, breaker: 1020, breakerSeen: true, talents: ['powerHit', 'breakthrough', 'company'], talentsSeen: true });
+  Object.assign(s, { tokens: 1e20, boostSeconds: 60, wallsBroken: 1700, heavySeen: true, collectorSeen: true, steelSeen: true, breaker: 1020, breakerSeen: true, starsSpent: 1, starsSeen: true, talents: ['powerHit', 'breakthrough', 'company'], talentsSeen: true });
   setKind(s, 'heavy', 6);
   setKind(s, 'collector', 3);
   useMix(s, 'away');
@@ -55,6 +56,7 @@ test('a new run takes tokens, upgrades and rooms, and keeps the rest', () => {
   assert.ok(isUnlocked(s, 'heavy') && isUnlocked(s, 'collector') && s.heavySeen && s.collectorSeen && s.steelSeen && s.breakerSeen && s.talentsSeen);
   assert.deepEqual(s.talents, ['powerHit', 'breakthrough', 'company']);
   assert.equal(talentPoints(s), 8); // the same milestones do not count again
+  assert.deepEqual([starsEarned(s), starsLeft(s), s.starsSeen], [4, 3, true]);
   assert.equal(s.countedTo, 5);
 });
 

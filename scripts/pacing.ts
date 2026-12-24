@@ -2,6 +2,7 @@
  * Prints how fast a simple player progresses. Run with: npm run pacing
  * For one half only: npm run pacing -- first, or npm run pacing -- runs
  */
+import type { TreatId } from '../src/game/stars.ts';
 import { format, formatDuration } from '../src/game/numbers.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
 import { nextBonus } from '../src/game/runs.ts';
@@ -63,6 +64,11 @@ if (only !== 'runs') {
   for (const [name, mix, talents] of builds) {
     const room = (o: Partial<Options>) => String(roomOf(play(6 * H, [], { style: 'cheapest', mix, talents, ...o }).state) + 1);
     console.log(`  ${name.padEnd(28)} ${room({ boosts: 900 }).padStart(18)} ${room({}).padStart(7)} ${room({ open: false }).padStart(21)}`);
+  }
+  console.log('\nRoom after 6 h with stars     no stars   for breakers   for hours of tokens');
+  for (const [name, mix] of [['all normal', mixOf(0, 0)], ['normal, switches for steel', switchForSteel]] as const) {
+    const room = (stars?: TreatId) => String(roomOf(play(6 * H, [], { style: 'cheapest', mix, ...(stars && { stars }) }).state) + 1);
+    console.log(`  ${name.padEnd(28)} ${room().padStart(6)} ${room('breaker').padStart(14)} ${room('income').padStart(21)}`);
   }
 }
 

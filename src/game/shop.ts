@@ -28,9 +28,13 @@ export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
   return true;
 }
 
-/** The same for every mix, and not cheaper in steel rooms, so buying at the right moment gains nothing. */
+/** Tokens per second with normal balls and without steel: changing balls or waiting for a moment changes nothing. */
+export function plainIncome(state: GameState): number {
+  return incomePerSecond({ ...state, heavy: 0, collector: 0, breaker: Infinity });
+}
+
 export function currentBoostCost(state: GameState): number {
-  return boostCost(incomePerSecond({ ...state, heavy: 0, collector: 0, breaker: Infinity }));
+  return boostCost(plainIncome(state));
 }
 
 /** Boosts can be queued, as long as a full one still fits under the limit. */
@@ -61,6 +65,10 @@ export function currentBreakerCost(state: GameState): number {
 
 export function buyBreaker(state: GameState): boolean {
   if (!breakerUnlocked(state) || hasBreaker(state) || !spendTokens(state, currentBreakerCost(state))) return false;
-  state.breaker = steelEnd(roomOf(state));
+  giveBreaker(state);
   return true;
+}
+
+export function giveBreaker(state: GameState): void {
+  state.breaker = steelEnd(roomOf(state));
 }

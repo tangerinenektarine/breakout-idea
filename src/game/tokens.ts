@@ -6,7 +6,7 @@
 import { clamp } from './numbers.ts';
 import type { GameState } from './state.ts';
 
-export type TokenSource = 'wall' | 'room' | 'milestone' | 'hit' | 'test';
+export type TokenSource = 'wall' | 'room' | 'milestone' | 'hit' | 'star' | 'test';
 
 const EARNED: ReadonlySet<TokenSource> = new Set(['wall', 'room', 'milestone', 'hit']);
 

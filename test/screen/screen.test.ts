@@ -195,7 +195,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(!(await page.isVisible('#new-talents')));
       assert.ok(!(await page.isVisible('#balls-open')));
     });
-    await withPhone({ save: gameAt(201, { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true }) }, async ({ page, text, tap, saved }) => {
+    await withPhone({ save: gameAt(201, { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true }) }, async ({ page, text, tap, saved }) => {
       const chosen = (id: string) => page.getAttribute(`#talent-${id}`, 'aria-pressed');
       const dot = () => page.$eval('#balls-open', (e) => e.classList.contains('dot'));
       assert.equal(await dot(), true);
@@ -233,6 +233,50 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
+  test('a star is shown once it is earned, explained once, and used with two taps', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true, talentsSeen: true };
+    await withPhone({ save: gameAt(119, seen) }, async ({ page }) => {
+      assert.ok(!(await page.isVisible('#stars-open')) && !(await page.isVisible('#new-stars')));
+    });
+    const last = gameAt(120, seen);
+    for (const wall of last.walls) wall.hp = 1;
+    await withPhone({ save: last }, async ({ page, until }) => {
+      await until('a star', () => page.isVisible('#new-stars'));
+      assert.equal(await page.getAttribute('#stars-open', 'aria-label'), 'You have 1 star');
+    });
+    await withPhone({ save: gameAt(330, { ...seen, newRunSeen: true }) }, async ({ page, text, tap, saved }) => {
+      await tap('#new-stars');
+      assert.equal(await text('#stars-left'), '3 stars');
+      assert.equal(await text('#stars-next'), '420');
+      await tap('#treat-income');
+      assert.equal((await saved()).starsSpent, 0);
+      assert.equal(await text('#treat-income .text'), 'Tap again to use 2 stars.');
+      await tap('#treat-breaker'); // another one: that one has to be tapped twice too
+      assert.match(await text('#treat-income .text'), /tokens at once/);
+      const before = (await saved()).tokens;
+      await tap('#treat-income');
+      await tap('#treat-income');
+      const after = await saved();
+      assert.equal(after.starsSpent, 2);
+      assert.ok(after.tokens > before * 100);
+      assert.match(await text('#stars-note'), /^You got .* tokens\.$/);
+      assert.equal(await page.getAttribute('#treat-income', 'aria-disabled'), 'true');
+      await tap('#treat-breaker');
+      await tap('#treat-breaker');
+      assert.equal((await saved()).breaker, 420);
+      assert.equal(await text('#stars-left'), '0 stars');
+      await tap('#stars-close');
+      assert.equal(await text('#walls'), 'Breaker set');
+      await page.reload();
+      assert.equal(await text('#stars-count'), '0');
+      assert.ok(!(await page.isVisible('#new-stars')));
+    });
+    await withPhone({ save: gameAt(119, { ...seen, countedTo: Date.now() - 3600_000 }) }, async ({ page, text }) => {
+      assert.equal(await page.isVisible('#away-stars'), true);
+      assert.equal(await text('#away-stars'), '★ You got 1 star for clearing steel.');
+    });
+  });
+
   test('steel is drawn differently from bricks, near and far', async () => {
     const dark = (room: number, keys: number) => {
       let count = 0;
@@ -262,7 +306,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('a new run is announced, explained and takes two taps', () => withPhone({
-    save: gameAt(312, { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true, tokens: 1e15 }),
+    save: gameAt(312, { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, tokens: 1e15 }),
   }, async ({ page, text, tap, saved }) => {
     assert.equal(await text('#new-run'), 'New: start a new run');
     await tap('#new-run');
@@ -546,6 +590,12 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#breaker-buy');
       assert.deepEqual(await outside('#breaker'), []);
       await tap('#breaker-close');
+      await tap('#new-stars');
+      assert.deepEqual(await outside('#stars'), []);
+      await tap('#treat-income');
+      await tap('#treat-income');
+      assert.deepEqual(await outside('#stars'), []);
+      await tap('#stars-close');
       assert.deepEqual(await outside('#app'), []);
       await tap('#balls-open');
       await tap('#talents-open');

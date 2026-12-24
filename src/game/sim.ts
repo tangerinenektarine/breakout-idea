@@ -33,10 +33,10 @@ import {
 } from './balance.ts';
 import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
-import { type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
+import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
 import { boostDrain, boostTimeLeft, companySpeed, hasTalent } from './talents.ts';
 import { grantTokens } from './tokens.ts';
-import { isMilestone, isSteel } from './zones.ts';
+import { isMilestone, isSteel, steelCleared } from './zones.ts';
 
 export interface Ball {
   x: number;
@@ -52,7 +52,7 @@ export type GameEvent =
   /** `side` is the wall that took the damage, `bounced` the wall the ball touched. */
   | { type: 'hit'; side: Side; bounced: Side; at: number; /** Part of the wall's full health lost. */ share: number; /** Tokens a collector got for the hit, else 0. */ paid: number; /** The kind of ball. */ kind: Kind; /** Was it a Power hit or a Jackpot? */ special: boolean }
   | { type: 'break'; side: Side; at: number; layer: number; reward: number; paid: number; /** Part of the next wall that is already gone. */ start: number }
-  | { type: 'room'; side: Side; at: number; room: number; bonus: number; /** Extra pay if the cleared room was a milestone, else 0. */ milestone: number };
+  | { type: 'room'; side: Side; at: number; room: number; bonus: number; /** Extra pay if the cleared room was a milestone, else 0. */ milestone: number; /** Stars for clearing steel for the first time. */ stars: number };
 
 /** Diagonal, with a small fixed tilt per ball so they do not share one track. */
 export function ballAngle(index: number): number {
@@ -171,6 +171,7 @@ function hurtWall(
     return;
   }
   const roomBefore = roomOf(state);
+  const starsBefore = steelCleared(furthestRoom(state));
   const layer = wall.layer;
   const extra = openPay(state, open);
   const reward = grantTokens(state, Math.round(wallReward(layer, state.levels.bounty) * extra * breakPay(state, kind)), 'wall');
@@ -182,7 +183,7 @@ function hurtWall(
   if (roomOf(state) > roomBefore) {
     const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
     const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), 'milestone');
-    events.push({ type: 'room', side, at, room: roomBefore + 1, bonus, milestone });
+    events.push({ type: 'room', side, at, room: roomBefore + 1, bonus, milestone, stars: steelCleared(furthestRoom(state)) - starsBefore });
   }
 }
 
@@ -386,6 +387,8 @@ export interface AwayReport extends Progress {
   awayMix: boolean;
   /** Was a steel breaker used up? */
   breakerUsed: boolean;
+  /** Stars earned. */
+  stars: number;
 }
 
 /**
@@ -397,6 +400,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
   const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
   state.countedTo = now;
   const boosted = Math.min(seconds, boostTimeLeft(state));
+  const starsBefore = steelCleared(furthestRoom(state));
   const hadBreaker = state.breaker > roomOf(state);
   const first = fastForward(state, boosted);
   const { mix, heavy, collector } = state;
@@ -413,5 +417,6 @@ export function catchUp(state: GameState, now: number): AwayReport {
     capped: away > OFFLINE_CAP_SECONDS,
     awayMix,
     breakerUsed: hadBreaker && state.breaker <= roomOf(state),
+    stars: steelCleared(furthestRoom(state)) - starsBefore,
   };
 }
