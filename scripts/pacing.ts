@@ -4,7 +4,7 @@
  */
 import type { TreatId } from '../src/game/stars.ts';
 import { format, formatDuration } from '../src/game/numbers.ts';
-import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
+import { type Ball, incomePerSecond, scatterBalls, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
 import { nextBonus } from '../src/game/runs.ts';
 import { furthestRoom, type GameState, roomOf } from '../src/game/state.ts';
 import type { TalentId } from '../src/game/talents.ts';
@@ -26,6 +26,23 @@ function report(title: string, seconds: number, o: Options): void {
     const secs = secondsPerRoom(state);
     console.log(`  ${formatDuration(t).padStart(6)}  ${describe(state)}  ${secs.toFixed(0).padStart(4)} s/room  ${format(incomePerSecond(state)).padStart(8)} tokens/s`);
   }
+}
+
+/** The longest time without any tokens in the next two rooms or so, on screen. */
+function longestSilence(start: GameState): number {
+  const state = structuredClone(start);
+  const balls: Ball[] = [];
+  syncBalls(balls, state);
+  let seed = 7;
+  scatterBalls(balls, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+  let [longest, since, had] = [0, 0, state.tokens];
+  for (let t = 0; t < 2 * secondsPerRoom(start); t += 0.05) {
+    step(state, balls, 0.05);
+    since = state.tokens > had ? 0 : since + 0.05;
+    had = state.tokens;
+    longest = Math.max(longest, since);
+  }
+  return longest;
 }
 
 const only = process.argv[2];
@@ -50,6 +67,12 @@ if (only !== 'runs') {
 }
 
 if (only !== 'runs') {
+  console.log('\nLongest time without tokens, in seconds   after 5 min, 1 h, 2 h, 6 h');
+  for (const [name, mix] of [['normal, switches for steel', switchForSteel], ['all heavy', mixOf(1, 0)], ['all collector', mixOf(0, 1)]] as const) {
+    const at = [300, H, 2 * H, 6 * H];
+    console.log(`  ${name.padEnd(39)} ${play(6 * H, at, { style: 'cheapest', mix }).marks.map((m) => longestSilence(m.state).toFixed(1).padStart(6)).join('')}`);
+  }
+
   const n: TalentId[] = ['powerHit', 'breakthrough'];
   const h: TalentId[] = ['firstStrike', 'steelDrill'];
   const c: TalentId[] = ['jackpot', 'findersFee'];

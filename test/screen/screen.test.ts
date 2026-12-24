@@ -233,6 +233,15 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
+  test('tokens come in while a wall wears down', () => withPhone({
+    save: gameAt(30, { tokens: 0, levels: { power: 20, balls: 5, speed: 5, bounty: 0 } }),
+  }, async ({ until, text, saved, page }) => {
+    await until('tokens', async () => (await text('#token-count')) !== '0');
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    const { tokens, wallsBroken } = await saved();
+    assert.ok(tokens > 0 && wallsBroken === 29 * 4, `${tokens} ${wallsBroken}`);
+  }));
+
   test('a star is shown once it is earned, explained once, and used with two taps', async () => {
     const seen = { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true, talentsSeen: true };
     await withPhone({ save: gameAt(119, seen) }, async ({ page }) => {
