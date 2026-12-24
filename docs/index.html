@@ -449,15 +449,40 @@ dialog button.quiet{background:none;color:#ff8a80}
     return drained;
   }
 
+  // src/game/zones.ts
+  var EARLY = [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1e3];
+  var LAST = EARLY[EARLY.length - 1];
+  var LATER_GAP = 250;
+  function milestoneRoom(zone) {
+    return EARLY[zone] ?? LAST + LATER_GAP * (zone - EARLY.length + 1);
+  }
+  function zoneOf(layer) {
+    const room = layer + 1;
+    if (room > LAST) return EARLY.length - 1 + Math.ceil((room - LAST) / LATER_GAP);
+    return EARLY.findIndex((end) => room <= end);
+  }
+  function zoneStart(zone) {
+    return zone === 0 ? 0 : milestoneRoom(zone - 1);
+  }
+
   // src/ui/colors.ts
   var GROUND = "#121316";
   var FLOOR = "#1b1c20";
   var BALL = "#ffffff";
   var TEXT = "#ffffff";
   var ROOM_NUMBER = "rgba(255,255,255,0.055)";
-  var WALLS = ["#f25f5c", "#f7934c", "#f5c542", "#4fc47f", "#45aef0", "#9b7bf5"];
+  var FAMILIES = [
+    ["#f25f5c", "#bd3644", "#ff9a92", "#cf3d24"],
+    ["#f7934c", "#c25a1a", "#ffc27d", "#d66a10"],
+    ["#f5c542", "#bd8f17", "#ffe894", "#cfa02a"],
+    ["#4fc47f", "#278a5c", "#9be8ad", "#35a04e"],
+    ["#45aef0", "#2872bd", "#9ad8ff", "#2a7cd4"],
+    ["#9b7bf5", "#6b48c9", "#c9b4ff", "#7a50d8"]
+  ];
   function wallColor(layer) {
-    return WALLS[layer % WALLS.length];
+    const zone = zoneOf(layer);
+    const shades = FAMILIES[zone % FAMILIES.length];
+    return shades[(layer - zoneStart(zone)) % shades.length];
   }
 
   // src/ui/renderer.ts

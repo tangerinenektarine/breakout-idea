@@ -1,3 +1,5 @@
+import { zoneOf, zoneStart } from '../game/zones.ts';
+
 /** Colours used on the canvas. The page's own colours are at the top of src/index.html. */
 export const GROUND = '#121316';
 export const FLOOR = '#1b1c20';
@@ -5,8 +7,25 @@ export const BALL = '#ffffff';
 export const TEXT = '#ffffff';
 export const ROOM_NUMBER = 'rgba(255,255,255,0.055)';
 
-const WALLS = ['#f25f5c', '#f7934c', '#f5c542', '#4fc47f', '#45aef0', '#9b7bf5'];
+/**
+ * One colour family per zone. The first shade is the colour of the whole zone seen
+ * from far away. The order alternates so that neighbouring walls differ clearly.
+ */
+const FAMILIES = [
+  ['#f25f5c', '#bd3644', '#ff9a92', '#cf3d24'],
+  ['#f7934c', '#c25a1a', '#ffc27d', '#d66a10'],
+  ['#f5c542', '#bd8f17', '#ffe894', '#cfa02a'],
+  ['#4fc47f', '#278a5c', '#9be8ad', '#35a04e'],
+  ['#45aef0', '#2872bd', '#9ad8ff', '#2a7cd4'],
+  ['#9b7bf5', '#6b48c9', '#c9b4ff', '#7a50d8'],
+] as const;
+
+export function zoneColor(zone: number): string {
+  return FAMILIES[zone % FAMILIES.length]![0];
+}
 
 export function wallColor(layer: number): string {
-  return WALLS[layer % WALLS.length]!;
+  const zone = zoneOf(layer);
+  const shades = FAMILIES[zone % FAMILIES.length]!;
+  return shades[(layer - zoneStart(zone)) % shades.length]!;
 }
