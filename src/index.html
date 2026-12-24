@@ -3,52 +3,53 @@
 <head>
 <meta charset="utf-8">
 <title>Wall after wall</title>
-<meta name="claude:search" content="An endless idle breakout game for phones. Small balls bounce around a room seen from above and break its wallpapered walls; behind each wall is a tougher one. The player spends tokens from broken walls on power, extra balls, speed, payout and a short speed boost. Progress continues while away. Also: incremental game, idle brick breaker, clicker.">
+<meta name="claude:search" content="An endless idle breakout game for phones. Small balls bounce around a room seen from above and break its coloured walls; behind each wall is a tougher one. The player spends tokens from broken walls on power, extra balls, speed, payout and a short speed boost. Progress continues while away. Also: incremental game, idle brick breaker, clicker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123b43">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e2513c'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%23ffe3d3'/%3E%3Ccircle cx='18' cy='14' r='4' fill='%232f5fd0'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light;--ground:#123b43;--paper:#fffaf0;--ink:#1c1a26;--coin:#ffd34d;--soft:#a9cdd0}
+:root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--ground);color:var(--paper);font:500 15px/1.3 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--text);font:500 15px/1.3 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
 #app{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 header{display:flex;align-items:center;gap:10px}
 .purse{flex:1}
 #tokens{display:flex;align-items:center;gap:8px;font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
-.coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em #d98f1f}
+.coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em var(--coin-edge)}
 #rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}
 .where{text-align:right}
 #room{font-size:18px;font-weight:800}
 #walls{color:var(--soft);font-size:14px}
-#menu-open{width:44px;height:44px;border-radius:12px;background:#1d525c;display:grid;place-items:center}
+#menu-open{width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center}
+#looks{display:flex;gap:6px}#looks button{flex:1;min-height:44px;border-radius:12px;background:var(--card);color:var(--card-text);font-weight:800}#looks button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #stage{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--ink);color:var(--paper);text-align:center;pointer-events:none}
-#warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:var(--ink);font-size:14px;text-align:center}
+#hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
+#warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:#1d525c;color:#d5e8e9;text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
+.buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
 .buy>*{position:relative}
-.buy .fill{position:absolute;inset:0;background:#2a6a75;transform:scaleX(0);transform-origin:left}
+.buy .fill{position:absolute;inset:0;background:var(--fill);transform:scaleX(0);transform-origin:left}
 .buy b{font-size:16px;font-weight:800;white-space:nowrap}
 .buy .cost{display:flex;align-items:center;gap:4px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .buy .coin{width:12px;height:12px}
 .buy .what{grid-column:1/-1;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.buy.can{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 #c9bda5}
+.buy.can{background:var(--can);color:var(--can-text)}
 .buy.can .fill{display:none}
-.buy.can:active{transform:translateY(2px);box-shadow:0 1px 0 #c9bda5}
+.buy.can:active{transform:scale(.97)}
 #boost{grid-column:1/-1;min-height:52px}
-#boost.can{background:#e2513c;color:#fff;box-shadow:0 3px 0 #96301f}
-#boost.on .fill{display:block;background:#b83a28}
-#boost.on:not(.can){background:#7f2a1c;color:#fff}
-dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:var(--paper);color:var(--ink);font-size:16px}
+#boost.can{background:var(--boost);color:var(--boost-text)}
+#boost.on{background:var(--boost-off);color:var(--text)}
+#boost.on .fill{display:block;background:var(--boost);opacity:.45}
+dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:#fff;color:#20232c;font-size:16px}
 dialog::backdrop{background:rgba(8,30,35,.72)}
 dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
 dialog p{margin:0 0 12px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
-dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--ground);color:var(--paper);font-weight:800;margin-top:8px}
+dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:#20232c;color:#fff;font-weight:800;margin-top:8px}
 dialog button.quiet{background:none;color:#a83321}
 @media (max-width:359px),(orientation:landscape) and (max-width:700px){
 #tokens{font-size:25px}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
