@@ -3,6 +3,7 @@ import { ballCountAt } from '../game/balance.ts';
 import { isUnlocked, normalBalls, setKind, type Special } from '../game/kinds.ts';
 import { format, formatDuration } from '../game/numbers.ts';
 import { incomePerSecond, secondsPerRoom } from '../game/sim.ts';
+import { pointsLeft, talentWaiting } from '../game/talents.ts';
 import { $, setText } from './dom.ts';
 import { chooseMix, drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
@@ -19,6 +20,7 @@ const drawChoice = () => {
     slider(id).value = String(state[id]);
     setText($(`${id}-count`), String(state[id]));
   }
+  setText($('talents-open'), talentWaiting(state) ? `Talents (${pointsLeft(state)})` : 'Talents');
   for (const boosted of [false, true]) {
     const end = boosted ? '-boosted' : '';
     const time = secondsPerRoom(state, boosted);

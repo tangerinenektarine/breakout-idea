@@ -105,6 +105,7 @@ export class Renderer {
         if (!calm) for (const i of drained) view.flash[i] = 1;
         if (!calm) {
           this.walls[e.bounced]!.kick = 1;
+          if (e.power) this.burst(e.side, e.at, 4, BALL, 6);
           this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state.walls[e.side].layer), 4);
         }
         continue;
@@ -112,6 +113,7 @@ export class Renderer {
       if (e.type === 'break') {
         view.bricks = fullWall();
         view.flash = [];
+        if (e.start > 0) drain(view.bricks, e.at / sideLength(e.side), e.start);
         this.popup(e.side, e.at, `+${format(e.reward)}`);
         if (!calm) {
           view.slide = SLIDE_TIME;

@@ -29,8 +29,8 @@ header{display:flex;align-items:center;gap:10px}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
-#back,#new-balls,#new-steel,#new-breaker,#new-run{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
-#new-balls,#new-steel,#new-breaker,#new-run{background:var(--boost);color:var(--boost-text)}
+#back,#new-balls,#new-steel,#new-breaker,#new-run,#new-talents{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#new-balls,#new-steel,#new-breaker,#new-run,#new-talents{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
@@ -58,7 +58,7 @@ dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
 dialog p{margin:0 0 12px}#steel svg{display:block;width:100%;margin:0 0 14px}#run .big{margin-bottom:10px;font-size:32px;white-space:nowrap}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:4px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--coin);border-radius:8px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
-#breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--boost);color:var(--boost-text);font-weight:800}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
+#breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--boost);color:var(--boost-text);font-weight:800}dialog button.outline{background:none;color:var(--text);border:2px solid var(--fill)}#talents h3{margin:0 0 8px;font-size:18px}#talent-points{font-size:18px}#talent-tree{margin-bottom:14px}dialog button.talent{position:relative;margin:0 0 16px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;font-weight:500;background:var(--ground);color:var(--card-text);border:2px solid var(--fill)}.talent b{color:var(--text)}.talent .price{font-size:14px;font-weight:800;white-space:nowrap}.talent .text{grid-column:1/-1;font-size:14px}.talent:not(:last-child)::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);width:3px;height:16px;background:var(--fill)}.talent:has(+.or)::after{display:none}.talent.open{border-color:var(--can)}.talent.open .price{color:var(--can)}.talent[aria-pressed=true]{border-color:var(--boost);background:var(--boost-off);color:var(--text)}.talent[aria-pressed=true] .price{color:var(--boost)}.talent[aria-disabled=true]{opacity:.6}.or{margin:-12px 0 4px;text-align:center;color:var(--card-text);font-size:14px}#talent-tree>:last-child{margin-bottom:0}#balls-open{position:relative}#balls-open.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:var(--boost);border:2px solid var(--ground)}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
 dialog button.quiet{background:none;color:#ff8a80}
 #test-open{min-height:44px;border-radius:12px;background:#d6409f;color:#fff;font-weight:800}
 #test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
@@ -82,7 +82,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-run" type="button" hidden>New: start a new run</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -140,6 +140,15 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="breaker-buy" type="button">Buy for <span class="coin"></span> <span id="breaker-cost"></span></button>
 <button id="breaker-close" type="button" class="plain">Close</button>
 </dialog>
+<dialog id="talents" aria-labelledby="talents-title">
+<h2 id="talents-title">Talents</h2>
+<p><b id="talent-points"></b><br><span id="talent-next"></span></p>
+<h3>Normal balls</h3>
+<div id="talent-tree"></div>
+<p>Tap a chosen talent to take it back. Changing is always free, and a new run keeps your points and talents.</p>
+<p>Heavy balls and collectors get their own talents later.</p>
+<button id="talents-close" type="button">Done</button>
+</dialog>
 <dialog id="backup" aria-labelledby="backup-title">
 <h2 id="backup-title">Your progress</h2>
 <p>Copy your progress as text and keep it somewhere safe, such as in a note. Paste it here to restore it, also on another device.</p>
@@ -158,7 +167,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but every hit pays.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
 <table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
 <p>The away mix takes over when you leave.</p>
-<button id="balls-close" type="button">Done</button>
+<div class="pair"><button id="talents-open" type="button" class="outline">Talents</button><button id="balls-close" type="button">Done</button></div>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">
 <h2 id="test-title">Test mode</h2>

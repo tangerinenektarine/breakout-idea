@@ -8,6 +8,7 @@ import { canStartNewRun } from '../game/runs.ts';
 import { boostFits, breakerUnlocked, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
+import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
 import { $, setText } from './dom.ts';
@@ -127,6 +128,8 @@ export function drawHud(): void {
   }
   const unlocked = isUnlocked(state, 'heavy');
   $('balls-open').hidden = !unlocked;
+  // A dot when there is a talent to choose; the tree opens from the window with the balls.
+  $('balls-open').classList.toggle('dot', talentWaiting(state));
   mixButton.hidden = !unlocked;
   $('shop').classList.toggle('mixes', unlocked);
   const [now, next] = state.mix === 'away' ? ['Away', 'Playing'] : ['Playing', 'Away'];
@@ -140,10 +143,12 @@ export function drawHud(): void {
   const news = balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
-    : canStartNewRun(state) && !state.newRunSeen ? 'new-run' : '';
-  for (const id of ['new-balls', 'new-steel', 'new-breaker', 'new-run']) $(id).hidden = id !== news || renderer.zoomedOut;
+    : canStartNewRun(state) && !state.newRunSeen ? 'new-run'
+    : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
+  for (const id of ['new-balls', 'new-steel', 'new-breaker', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
 
-  const left = Math.ceil(state.boostSeconds);
+  const left = Math.ceil(boostTimeLeft(state));
+  const full = Math.round(BOOST_SECONDS / boostDrain(state));
   const normal = normalBalls(state);
   const canBoost = normal > 0;
   boostButton.root.classList.toggle('on', boosting);
@@ -151,8 +156,8 @@ export function drawHud(): void {
     boostButton,
     boostFits(state) && canBoost ? currentBoostCost(state) : null,
     boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : !canBoost ? 'Normal balls only'
-      : !unlocked ? `All balls, for ${BOOST_SECONDS} seconds`
-      : `${normal} normal ${normal === 1 ? 'ball' : 'balls'}, ${BOOST_SECONDS} s`,
+      : !unlocked ? `All balls, for ${full} seconds`
+      : `${normal} normal ${normal === 1 ? 'ball' : 'balls'}, ${full} s`,
     boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,
     canBoost ? 'Max' : '–',
   );

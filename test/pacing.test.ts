@@ -4,6 +4,7 @@ import { mixOf, play, switchForSteel } from '../scripts/player.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
 import { roomOf } from '../src/game/state.ts';
+import type { TalentId } from '../src/game/talents.ts';
 import { isSteel, nextSteel, STEEL_ROOMS } from '../src/game/zones.ts';
 
 const H = 3600;
@@ -109,4 +110,25 @@ test('collectors earn more than normal balls while away, but slow the rooms down
     assert.ok(more > 1.1 && more < 2.5, `${more} times the income in room ${roomOf(state) + 1}`);
     assert.ok(secondsPerRoom(collectors) > 3 * secondsPerRoom(state));
   }
+});
+
+test('both last talents have their use, and normal balls with all talents do not beat the away mix while away', () => {
+  const far = (last: TalentId | null, o: object) => roomOf(play(6 * H, [], {
+    style: 'cheapest', mix: switchForSteel, talents: last ? ['powerHit', 'breakthrough', last] : [], ...o,
+  }).state);
+  const rooms = {
+    none: far(null, {}), long: far('longBoost', {}), company: far('company', {}),
+    boostedLong: far('longBoost', { boosts: 900 }), boostedCompany: far('company', { boosts: 900 }),
+    away: far('company', { open: false }), awayMix: far(null, { open: false, mix: mixOf(0.5, 0.5) }),
+  };
+  const text = JSON.stringify(rooms);
+  assert.ok(rooms.company > rooms.long && rooms.boostedLong > rooms.boostedCompany, text);
+  assert.ok(rooms.long > rooms.none * 1.05 && rooms.company < rooms.none * 1.25, text);
+  assert.ok(rooms.away < rooms.awayMix, text);
+});
+
+test('with talents, the pace still slows down instead of running away', () => {
+  const [r1, r4, r8] = play(8 * H, [H, 4 * H, 8 * H], { style: 'cheapest', mix: switchForSteel, talents: ['powerHit', 'breakthrough', 'company'] })
+    .marks.map((m) => roomOf(m.state)) as [number, number, number];
+  assert.ok((r8 - r4) / 4 < (r4 - r1) / 3 && (r4 - r1) / 3 < r1, `${r1} ${r4} ${r8}`);
 });

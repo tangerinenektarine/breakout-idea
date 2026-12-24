@@ -11,6 +11,7 @@ import { setUpMenu } from './menu.ts';
 import { setUpRun } from './run-window.ts';
 import { setUpSteel } from './steel-window.ts';
 import { game, persist, placeBalls, renderer, testMode } from './session.ts';
+import { setUpTalents } from './talents-window.ts';
 import { setUpTestMode } from './test-mode.ts';
 
 const AWAY_GAP_SECONDS = 2; // a longer gap between frames counts as time away
@@ -24,6 +25,7 @@ setUpBackup();
 setUpRun();
 setUpSteel();
 setUpBreaker();
+setUpTalents();
 if (testMode) setUpTestMode(comeBack);
 window.addEventListener('hashchange', () => {
   if ((location.hash === '#test') !== testMode) location.reload();
