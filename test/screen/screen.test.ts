@@ -247,10 +247,12 @@ describe('on a phone', { concurrency: 3 }, () => {
     }));
   }
 
-  for (const [width, height] of [[320, 568], [375, 667], [430, 932]] as const) {
-    test(`everything fits at ${width} by ${height}`, () => withPhone({
+  // Phones have different fonts, so every size is also tried with wider letters.
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [430, 932]] as const) for (const wide of [false, true]) {
+    test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
       save: gameAt(4321, { tokens: 1.23e145 }), width, height,
     }, async ({ page, tap }) => {
+      if (wide) await page.addStyleTag({ content: '* { letter-spacing: .04em !important }' });
       const outside = (within: string) => page.$eval(within, (root) => {
         const bad: string[] = [];
         for (const el of root.querySelectorAll<HTMLElement>('button, input, textarea, p, h2, b, span, td, th')) {
@@ -259,7 +261,21 @@ describe('on a phone', { concurrency: 3 }, () => {
           const name = el.id || el.className || el.textContent!;
           if (box.left < -0.5 || box.right > innerWidth + 0.5) bad.push(`${name} sticks out`);
           if (el.matches('button') && box.height < 40) bad.push(`${name} is too small to tap`);
-          if (el.matches('.what, .cost, #token-count, #room') && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) bad.push(`${name} is cut off`);
+          if (el.matches('#token-count, #room') && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) bad.push(`${name} is cut off`);
+        }
+        // Text in the shop stays inside its button, and the name does not run into the price or arrows.
+        const textBox = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        for (const button of root.querySelectorAll('.buy')) {
+          const edge = button.getBoundingClientRect().right - 2;
+          for (const part of button.querySelectorAll('b, .cost, .what')) {
+            if (textBox(part).right > edge) bad.push(`${button.id}: ${part.textContent} leaves the button`);
+          }
+          const next = button.querySelector('.cost, svg')?.getBoundingClientRect();
+          if (next?.width && textBox(button.querySelector('b')!).right > next.left - 1) bad.push(`${button.id}: the name touches what is next to it`);
         }
         if (document.documentElement.scrollWidth > innerWidth) bad.push('the page scrolls sideways');
         return bad;
