@@ -1,5 +1,6 @@
 /** All the tuning numbers. Run `npm run pacing` after changing anything here. */
 import { clamp, MAX } from './numbers.ts';
+import { isMilestone } from './zones.ts';
 
 /** Inside of the room, in world units. Fixed, so every screen earns the same. */
 export const ROOM_W = 100;
@@ -64,8 +65,9 @@ export function payoutAt(level: number): number {
 const LAYER_GROWTH = 1.1;
 
 /** Rooms it takes for income to grow enough to pay for the next level of an upgrade. */
-const roomsPerLevel = (id: UpgradeId): number =>
-  Math.log(upgradeDef(id).costGrowth) / Math.log(LAYER_GROWTH);
+const roomsPerLevel = Object.fromEntries(
+  UPGRADES.map((u) => [u.id, Math.log(u.costGrowth) / Math.log(LAYER_GROWTH)]),
+) as Record<UpgradeId, number>;
 
 /**
  * Walls are numbered from 0 on each side.
@@ -76,7 +78,7 @@ const roomsPerLevel = (id: UpgradeId): number =>
  * little longer than the one before: that is the only long-term brake.
  */
 export function wallHealth(layer: number): number {
-  const expected = (id: UpgradeId) => Math.min(layer / roomsPerLevel(id), upgradeDef(id).maxLevel);
+  const expected = (id: UpgradeId) => Math.min(layer / roomsPerLevel[id], upgradeDef(id).maxLevel);
   const strength =
     ballCountAt(expected('balls')) *
     (speedAt(expected('speed')) / speedAt(0)) *
@@ -92,6 +94,15 @@ export function wallReward(layer: number, payoutLevel: number): number {
 /** Paid once all four walls of a room are gone. */
 export function roomBonus(room: number, payoutLevel: number): number {
   return clamp(2 * wallReward(room, payoutLevel));
+}
+
+/** A milestone pays this many normal rooms on top (a room pays four walls and its bonus). */
+const MILESTONE_ROOMS = 5;
+
+/** Extra tokens for clearing a room: 0 unless it is a milestone. */
+export function milestoneBonus(room: number, payoutLevel: number): number {
+  if (!isMilestone(room)) return 0;
+  return clamp(MILESTONE_ROOMS * (4 * wallReward(room, payoutLevel) + roomBonus(room, payoutLevel)));
 }
 
 export function boostCost(incomePerSecond: number): number {

@@ -132,6 +132,11 @@ function showAway(r: AwayReport): void {
   setText($('away-tokens'), `+${format(r.tokens)}`);
   const walls = `${formatCount(r.walls)} ${r.walls === 1 ? 'wall' : 'walls'} broken`;
   setText($('away-walls'), r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? 'room' : 'rooms'} further in.` : `${walls}.`);
+  const passed = r.milestones.map(formatCount);
+  $('away-milestones').hidden = passed.length === 0;
+  setText($('away-milestones'), passed.length > 4
+    ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.`
+    : `${passed.length === 1 ? 'Milestone' : 'Milestones'} cleared: ${passed.join(', ')}.`);
   setText($('away-time'), r.capped
     ? `Counted ${formatDuration(r.seconds)}, the most for one absence.`
     : `Counted ${formatDuration(r.seconds)}.`);

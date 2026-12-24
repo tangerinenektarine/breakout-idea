@@ -3,9 +3,9 @@ import { BALL_R, BOOST_MULTIPLIER, ROOM_H, ROOM_W, speedAt, wallHealth } from '.
 import { format, formatCount } from '../game/numbers.ts';
 import type { Ball, GameEvent } from '../game/sim.ts';
 import { type GameState, roomOf, type Side, SIDES } from '../game/state.ts';
-import { zoneOf, zoneStart } from '../game/zones.ts';
+import { isMilestone, milestoneRoom, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
-import { BALL, FLOOR, GROUND, distantWallColor, ROOM_NUMBER, TEXT, wallColor, zoneColor } from './colors.ts';
+import { BALL, FLOOR, GROUND, distantWallColor, MILESTONE, ROOM_NUMBER, TEXT, wallColor, zoneColor } from './colors.ts';
 
 /** Front wall, then two more layers peeking out behind it. Distances outward from the room. */
 const EDGES = [0, 7, 9.6, 11.4];
@@ -31,7 +31,7 @@ interface WallView {
   flash: number[]; // 0..1, bricks that were just hit
 }
 interface Chunk { x: number; y: number; vx: number; vy: number; a: number; va: number; w: number; h: number; color: string; life: number }
-interface Popup { x: number; y: number; text: string; life: number }
+interface Popup { x: number; y: number; text: string; life: number; size: number }
 
 const sideLength = (side: Side) => (side % 2 === 0 ? ROOM_W : ROOM_H);
 
@@ -44,6 +44,7 @@ export class Renderer {
   private chunks: Chunk[] = [];
   private popups: Popup[] = [];
   private shake = 0;
+  private topEdge: (layer: number) => number = () => 0;
   private roomSlide = 0; // seconds left until the walls ahead have moved in by one room
   private zoom = 1;
   private zoomTarget = 1;
@@ -103,7 +104,9 @@ export class Renderer {
           view.kick = 1;
           this.burst(e.side, e.at, 2, state.walls[e.side].layer, 4);
         }
-      } else if (e.type === 'break') {
+        continue;
+      }
+      if (e.type === 'break') {
         view.bricks = fullWall();
         view.flash = [];
         this.popup(e.side, e.at, `+${format(e.reward)}`);
@@ -112,7 +115,13 @@ export class Renderer {
           this.shake = Math.max(this.shake, 0.6);
           this.burst(e.side, e.at, 20, e.layer, sideLength(e.side) * 0.8);
         }
-      } else if (!calm) {
+        continue;
+      }
+      if (e.milestone > 0) {
+        this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 2.6, size: 9 });
+        this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone)} bonus`, life: 2.6, size: 9 });
+      }
+      if (!calm) {
         const [x, y] = place(e.side, e.at, 0);
         // If a wipe is still running, keep the oldest colour underneath.
         if (this.wipe.left <= 0) this.wipe.from = e.room - 1;
@@ -150,7 +159,7 @@ export class Renderer {
     if (this.popups.length >= MAX_POPUPS) this.popups.shift();
     const length = sideLength(side);
     const [x, y] = place(side, Math.min(length - 14, Math.max(14, at)), -9);
-    this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text, life: 1 });
+    this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text, life: 1, size: 6.4 });
   }
 
   draw(state: GameState, balls: Ball[], dt: number): void {
@@ -168,6 +177,7 @@ export class Renderer {
       this.canvas.width / 2 + (sx - ROOM_W / 2) * scale, this.canvas.height / 2 + (sy - ROOM_H / 2) * scale);
 
     for (const side of SIDES) this.drawWall(state, side, scale);
+    this.drawMilestoneNumbers(state, scale);
     this.drawFloor(state);
     this.drawBalls(state, balls);
     this.drawChunks();
@@ -244,6 +254,7 @@ export class Renderer {
       ctx.closePath();
       ctx.fill();
     };
+    if (side === 0) this.topEdge = edge;
     this.drawAhead(layer, edge, slab, open, scale);
     const a = edge(layer) + view.kick * 0.7;
     const b = edge(layer + 1);
@@ -284,11 +295,19 @@ export class Renderer {
     const thickness = (RING * scale) / Math.min(window.devicePixelRatio || 1, 2);
     const detail = open === 0 ? 1 : smooth((thickness - 1.5) / 4);
     const strength = 0.8 * open;
+    const pixel = Math.min(window.devicePixelRatio || 1, 2) / scale;
     if (detail === 0) {
       ctx.globalAlpha = strength;
       for (let zone = zoneOf(layer + 1); zoneStart(zone) < end; zone++) {
         ctx.fillStyle = zoneColor(zone);
         slab(edge(Math.max(layer + 1, zoneStart(zone))), edge(zoneStart(zone + 1)));
+      }
+      // Milestones stay visible as a thin line, however far away.
+      ctx.globalAlpha = open;
+      ctx.fillStyle = MILESTONE;
+      for (let zone = zoneOf(layer + 1); milestoneRoom(zone) <= end; zone++) {
+        const inner = edge(milestoneRoom(zone) - 1);
+        slab(inner, Math.max(inner + 1.5 * pixel, edge(milestoneRoom(zone))));
       }
       return;
     }
@@ -297,10 +316,30 @@ export class Renderer {
       const a = edge(l);
       const b = edge(l + 1);
       if (b - a < 0.1) continue;
-      ctx.globalAlpha = closed * (1 - open) + strength;
+      ctx.globalAlpha = closed * (1 - open) + (isMilestone(l) ? open : strength);
       ctx.fillStyle = distantWallColor(l, detail);
       slab(a + 0.5 * detail, b);
     }
+  }
+
+  /** Room numbers on the milestone frames, where there is space for them. */
+  private drawMilestoneNumbers(state: GameState, scale: number): void {
+    if (this.zoom > 0.75) return;
+    const { ctx, topEdge } = this;
+    const size = (13 * Math.min(window.devicePixelRatio || 1, 2)) / scale;
+    const top = this.canvas.height / 2 / scale - ROOM_H / 2;
+    const { layer } = state.walls[0];
+    let last = topEdge(layer + 1);
+    ctx.globalAlpha = Math.min(1, (0.75 - this.zoom) / 0.15);
+    for (let zone = zoneOf(layer + 1); ; zone++) {
+      const room = milestoneRoom(zone);
+      const y = (topEdge(room - 1) + topEdge(room)) / 2;
+      if (y + size * 0.7 > top) break;
+      if (y - last < size * 1.5) continue;
+      this.label(formatCount(room), ROOM_W / 2, -y, size);
+      last = y;
+    }
+    ctx.globalAlpha = 1;
   }
 
   private label(text: string, x: number, y: number, size: number): void {
@@ -394,7 +433,7 @@ export class Renderer {
   private drawPopups(): void {
     for (const p of this.popups) {
       this.ctx.globalAlpha = Math.min(1, p.life * 2.5);
-      this.label(p.text, p.x, p.y, 6.4);
+      this.label(p.text, p.x, p.y, p.size);
     }
     this.ctx.globalAlpha = 1;
   }

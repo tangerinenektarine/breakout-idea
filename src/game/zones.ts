@@ -21,3 +21,7 @@ export function zoneOf(layer: number): number {
 export function zoneStart(zone: number): number {
   return zone === 0 ? 0 : milestoneRoom(zone - 1);
 }
+
+export function isMilestone(layer: number): boolean {
+  return milestoneRoom(zoneOf(layer)) === layer + 1;
+}

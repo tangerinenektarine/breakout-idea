@@ -9,6 +9,7 @@ import {
   ballCountAt,
   BOOST_MULTIPLIER,
   damageAt,
+  milestoneBonus,
   OFFLINE_CAP_SECONDS,
   ROOM_H,
   ROOM_W,
@@ -20,6 +21,7 @@ import {
 import { clamp } from './numbers.ts';
 import { type GameState, roomOf, type Side, SIDES } from './state.ts';
 import { grantTokens } from './tokens.ts';
+import { isMilestone } from './zones.ts';
 
 export interface Ball {
   x: number;
@@ -32,7 +34,7 @@ export interface Ball {
 export type GameEvent =
   | { type: 'hit'; side: Side; at: number; /** Part of the wall's full health lost. */ share: number }
   | { type: 'break'; side: Side; at: number; layer: number; reward: number }
-  | { type: 'room'; side: Side; at: number; room: number; bonus: number };
+  | { type: 'room'; side: Side; at: number; room: number; bonus: number; /** Extra pay if the cleared room was a milestone, else 0. */ milestone: number };
 
 /** Diagonal, with a small fixed tilt per ball so they do not share one track. */
 export function ballAngle(index: number): number {
@@ -81,7 +83,8 @@ function hitWall(state: GameState, side: Side, at: number, events: GameEvent[]):
   events.push({ type: 'break', side, at, layer, reward });
   if (roomOf(state) > roomBefore) {
     const bonus = grantTokens(state, roomBonus(roomBefore, state.levels.bounty), 'room');
-    events.push({ type: 'room', side, at, room: roomBefore + 1, bonus });
+    const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), 'milestone');
+    events.push({ type: 'room', side, at, room: roomBefore + 1, bonus, milestone });
   }
 }
 
@@ -163,6 +166,8 @@ export interface Progress {
   seconds: number;
   walls: number;
   rooms: number;
+  /** Milestone rooms cleared, by the number the player sees. */
+  milestones: number[];
   tokens: number;
 }
 
@@ -192,14 +197,20 @@ export function fastForward(state: GameState, seconds: number): Progress {
     }
   }
   const roomAfter = roomOf(state);
+  const milestones: number[] = [];
   for (let r = roomBefore; r < roomAfter; r++) {
     tokens += grantTokens(state, roomBonus(r, state.levels.bounty), 'room');
+    if (isMilestone(r)) {
+      tokens += grantTokens(state, milestoneBonus(r, state.levels.bounty), 'milestone');
+      milestones.push(r + 1);
+    }
   }
   state.boostSeconds -= boosted;
   return {
     seconds,
     walls: state.wallsBroken - wallsBefore,
     rooms: roomAfter - roomBefore,
+    milestones,
     tokens: clamp(tokens),
   };
 }

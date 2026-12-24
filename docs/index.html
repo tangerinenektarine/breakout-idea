@@ -75,6 +75,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="away-title">While you were away</h2>
 <div class="big"><span class="coin"></span><span id="away-tokens"></span></div>
 <p id="away-walls"></p>
+<p id="away-milestones"></p>
 <p id="away-time"></p>
 <button id="away-close" type="button">Keep going</button>
 </dialog>
@@ -121,6 +122,25 @@ dialog button.quiet{background:none;color:#ff8a80}
     return `${s} s`;
   }
 
+  // src/game/zones.ts
+  var EARLY = [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1e3];
+  var LAST = EARLY[EARLY.length - 1];
+  var LATER_GAP = 250;
+  function milestoneRoom(zone) {
+    return EARLY[zone] ?? LAST + LATER_GAP * (zone - EARLY.length + 1);
+  }
+  function zoneOf(layer) {
+    const room = layer + 1;
+    if (room > LAST) return EARLY.length - 1 + Math.ceil((room - LAST) / LATER_GAP);
+    return EARLY.findIndex((end) => room <= end);
+  }
+  function zoneStart(zone) {
+    return zone === 0 ? 0 : milestoneRoom(zone - 1);
+  }
+  function isMilestone(layer) {
+    return milestoneRoom(zoneOf(layer)) === layer + 1;
+  }
+
   // src/game/balance.ts
   var ROOM_W = 100;
   var ROOM_H = 116;
@@ -157,9 +177,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     return 1 + 0.25 * level;
   }
   var LAYER_GROWTH = 1.1;
-  var roomsPerLevel = (id) => Math.log(upgradeDef(id).costGrowth) / Math.log(LAYER_GROWTH);
+  var roomsPerLevel = Object.fromEntries(
+    UPGRADES.map((u) => [u.id, Math.log(u.costGrowth) / Math.log(LAYER_GROWTH)])
+  );
   function wallHealth(layer) {
-    const expected = (id) => Math.min(layer / roomsPerLevel(id), upgradeDef(id).maxLevel);
+    const expected = (id) => Math.min(layer / roomsPerLevel[id], upgradeDef(id).maxLevel);
     const strength = ballCountAt(expected("balls")) * (speedAt(expected("speed")) / speedAt(0)) * payoutAt(expected("bounty"));
     const slowdown = (1 + layer / 14) ** 0.6;
     return clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown));
@@ -169,6 +191,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function roomBonus(room, payoutLevel) {
     return clamp(2 * wallReward(room, payoutLevel));
+  }
+  var MILESTONE_ROOMS = 5;
+  function milestoneBonus(room, payoutLevel) {
+    if (!isMilestone(room)) return 0;
+    return clamp(MILESTONE_ROOMS * (4 * wallReward(room, payoutLevel) + roomBonus(room, payoutLevel)));
   }
   function boostCost(incomePerSecond2) {
     const raw = Math.max(10, incomePerSecond2 * BOOST_PRICE_SECONDS);
@@ -298,7 +325,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     events.push({ type: "break", side, at, layer, reward });
     if (roomOf(state2) > roomBefore) {
       const bonus = grantTokens(state2, roomBonus(roomBefore, state2.levels.bounty), "room");
-      events.push({ type: "room", side, at, room: roomBefore + 1, bonus });
+      const milestone = grantTokens(state2, milestoneBonus(roomBefore, state2.levels.bounty), "milestone");
+      events.push({ type: "room", side, at, room: roomBefore + 1, bonus, milestone });
     }
   }
   function step(state2, balls2, seconds) {
@@ -389,14 +417,20 @@ dialog button.quiet{background:none;color:#ff8a80}
       }
     }
     const roomAfter = roomOf(state2);
+    const milestones = [];
     for (let r = roomBefore; r < roomAfter; r++) {
       tokens += grantTokens(state2, roomBonus(r, state2.levels.bounty), "room");
+      if (isMilestone(r)) {
+        tokens += grantTokens(state2, milestoneBonus(r, state2.levels.bounty), "milestone");
+        milestones.push(r + 1);
+      }
     }
     state2.boostSeconds -= boosted;
     return {
       seconds,
       walls: state2.wallsBroken - wallsBefore,
       rooms: roomAfter - roomBefore,
+      milestones,
       tokens: clamp(tokens)
     };
   }
@@ -465,22 +499,6 @@ dialog button.quiet{background:none;color:#ff8a80}
     document.addEventListener("gesturestart", (e) => e.preventDefault());
   }
 
-  // src/game/zones.ts
-  var EARLY = [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1e3];
-  var LAST = EARLY[EARLY.length - 1];
-  var LATER_GAP = 250;
-  function milestoneRoom(zone) {
-    return EARLY[zone] ?? LAST + LATER_GAP * (zone - EARLY.length + 1);
-  }
-  function zoneOf(layer) {
-    const room = layer + 1;
-    if (room > LAST) return EARLY.length - 1 + Math.ceil((room - LAST) / LATER_GAP);
-    return EARLY.findIndex((end) => room <= end);
-  }
-  function zoneStart(zone) {
-    return zone === 0 ? 0 : milestoneRoom(zone - 1);
-  }
-
   // src/ui/bricks.ts
   var BRICKS = 9;
   var fullWall = () => Array.from({ length: BRICKS }, () => 1);
@@ -519,14 +537,16 @@ dialog button.quiet{background:none;color:#ff8a80}
   function zoneColor(zone) {
     return FAMILIES[zone % FAMILIES.length][0];
   }
+  var MILESTONE = "#fff6d6";
   function wallColor(layer) {
+    if (isMilestone(layer)) return MILESTONE;
     const zone = zoneOf(layer);
     const shades = FAMILIES[zone % FAMILIES.length];
     return shades[(layer - zoneStart(zone)) % shades.length];
   }
   var channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   function distantWallColor(layer, detail) {
-    if (detail >= 1) return wallColor(layer);
+    if (detail >= 1 || isMilestone(layer)) return wallColor(layer);
     const own = channels(wallColor(layer));
     const zone = channels(zoneColor(zoneOf(layer)));
     return `rgb(${own.map((c, i) => Math.round(zone[i] + (c - zone[i]) * detail)).join()})`;
@@ -553,6 +573,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       this.chunks = [];
       this.popups = [];
       this.shake = 0;
+      this.topEdge = () => 0;
       this.roomSlide = 0;
       // seconds left until the walls ahead have moved in by one room
       this.zoom = 1;
@@ -604,7 +625,9 @@ dialog button.quiet{background:none;color:#ff8a80}
             view.kick = 1;
             this.burst(e.side, e.at, 2, state2.walls[e.side].layer, 4);
           }
-        } else if (e.type === "break") {
+          continue;
+        }
+        if (e.type === "break") {
           view.bricks = fullWall();
           view.flash = [];
           this.popup(e.side, e.at, `+${format(e.reward)}`);
@@ -613,7 +636,13 @@ dialog button.quiet{background:none;color:#ff8a80}
             this.shake = Math.max(this.shake, 0.6);
             this.burst(e.side, e.at, 20, e.layer, sideLength(e.side) * 0.8);
           }
-        } else if (!calm) {
+          continue;
+        }
+        if (e.milestone > 0) {
+          this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 2.6, size: 9 });
+          this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone)} bonus`, life: 2.6, size: 9 });
+        }
+        if (!calm) {
           const [x, y] = place(e.side, e.at, 0);
           if (this.wipe.left <= 0) this.wipe.from = e.room - 1;
           this.wipe = { ...this.wipe, x, y, left: WIPE_TIME };
@@ -651,7 +680,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (this.popups.length >= MAX_POPUPS) this.popups.shift();
       const length = sideLength(side);
       const [x, y] = place(side, Math.min(length - 14, Math.max(14, at)), -9);
-      this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text, life: 1 });
+      this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text, life: 1, size: 6.4 });
     }
     draw(state2, balls2, dt) {
       const { ctx } = this;
@@ -672,6 +701,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         this.canvas.height / 2 + (sy - ROOM_H / 2) * scale
       );
       for (const side of SIDES) this.drawWall(state2, side, scale);
+      this.drawMilestoneNumbers(state2, scale);
       this.drawFloor(state2);
       this.drawBalls(state2, balls2);
       this.drawChunks();
@@ -736,6 +766,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         ctx.closePath();
         ctx.fill();
       };
+      if (side === 0) this.topEdge = edge;
       this.drawAhead(layer, edge, slab, open, scale);
       const a = edge(layer) + view.kick * 0.7;
       const b = edge(layer + 1);
@@ -770,11 +801,18 @@ dialog button.quiet{background:none;color:#ff8a80}
       const thickness = RING * scale / Math.min(window.devicePixelRatio || 1, 2);
       const detail = open === 0 ? 1 : smooth((thickness - 1.5) / 4);
       const strength = 0.8 * open;
+      const pixel = Math.min(window.devicePixelRatio || 1, 2) / scale;
       if (detail === 0) {
         ctx.globalAlpha = strength;
         for (let zone = zoneOf(layer + 1); zoneStart(zone) < end; zone++) {
           ctx.fillStyle = zoneColor(zone);
           slab(edge(Math.max(layer + 1, zoneStart(zone))), edge(zoneStart(zone + 1)));
+        }
+        ctx.globalAlpha = open;
+        ctx.fillStyle = MILESTONE;
+        for (let zone = zoneOf(layer + 1); milestoneRoom(zone) <= end; zone++) {
+          const inner = edge(milestoneRoom(zone) - 1);
+          slab(inner, Math.max(inner + 1.5 * pixel, edge(milestoneRoom(zone))));
         }
         return;
       }
@@ -783,10 +821,29 @@ dialog button.quiet{background:none;color:#ff8a80}
         const a = edge(l);
         const b = edge(l + 1);
         if (b - a < 0.1) continue;
-        ctx.globalAlpha = closed * (1 - open) + strength;
+        ctx.globalAlpha = closed * (1 - open) + (isMilestone(l) ? open : strength);
         ctx.fillStyle = distantWallColor(l, detail);
         slab(a + 0.5 * detail, b);
       }
+    }
+    /** Room numbers on the milestone frames, where there is space for them. */
+    drawMilestoneNumbers(state2, scale) {
+      if (this.zoom > 0.75) return;
+      const { ctx, topEdge } = this;
+      const size = 13 * Math.min(window.devicePixelRatio || 1, 2) / scale;
+      const top = this.canvas.height / 2 / scale - ROOM_H / 2;
+      const { layer } = state2.walls[0];
+      let last = topEdge(layer + 1);
+      ctx.globalAlpha = Math.min(1, (0.75 - this.zoom) / 0.15);
+      for (let zone = zoneOf(layer + 1); ; zone++) {
+        const room = milestoneRoom(zone);
+        const y = (topEdge(room - 1) + topEdge(room)) / 2;
+        if (y + size * 0.7 > top) break;
+        if (y - last < size * 1.5) continue;
+        this.label(formatCount(room), ROOM_W / 2, -y, size);
+        last = y;
+      }
+      ctx.globalAlpha = 1;
     }
     label(text, x, y, size) {
       const { ctx } = this;
@@ -874,7 +931,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawPopups() {
       for (const p of this.popups) {
         this.ctx.globalAlpha = Math.min(1, p.life * 2.5);
-        this.label(p.text, p.x, p.y, 6.4);
+        this.label(p.text, p.x, p.y, p.size);
       }
       this.ctx.globalAlpha = 1;
     }
@@ -1011,6 +1068,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("away-tokens"), `+${format(r.tokens)}`);
     const walls = `${formatCount(r.walls)} ${r.walls === 1 ? "wall" : "walls"} broken`;
     setText($("away-walls"), r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? "room" : "rooms"} further in.` : `${walls}.`);
+    const passed = r.milestones.map(formatCount);
+    $("away-milestones").hidden = passed.length === 0;
+    setText($("away-milestones"), passed.length > 4 ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.` : `${passed.length === 1 ? "Milestone" : "Milestones"} cleared: ${passed.join(", ")}.`);
     setText($("away-time"), r.capped ? `Counted ${formatDuration(r.seconds)}, the most for one absence.` : `Counted ${formatDuration(r.seconds)}.`);
     const dialog = $("away");
     if (!dialog.open) dialog.showModal();

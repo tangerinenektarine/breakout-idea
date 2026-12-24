@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  BALL_R, BOOST_SECONDS, damageAt, OFFLINE_CAP_SECONDS, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
+  BALL_R, BOOST_SECONDS, damageAt, milestoneBonus, OFFLINE_CAP_SECONDS, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
 import { format, MAX } from '../src/game/numbers.ts';
 import { buyBoost, buyUpgrade } from '../src/game/shop.ts';
@@ -51,7 +51,7 @@ test('every hit damages the wall it touched, and a broken wall reveals a tougher
   assert.ok(broken.length >= 4);
   assert.equal(s.wallsBroken, broken.length);
   for (const e of broken) assert.ok(wallHealth(e.layer + 1) > wallHealth(e.layer));
-  const paid = events.reduce((n, e) => n + (e.type === 'break' ? e.reward : e.type === 'room' ? e.bonus : 0), 0);
+  const paid = events.reduce((n, e) => n + (e.type === 'break' ? e.reward : e.type === 'room' ? e.bonus + e.milestone : 0), 0);
   assert.equal(s.tokens, paid);
   assert.equal(events.filter((e) => e.type === 'room').length, roomOf(s));
 });
@@ -76,9 +76,21 @@ test('time away counts whole rooms once', () => {
   const p = fastForward(s, 600);
   let expected = 0;
   for (const w of s.walls) for (let l = 0; l < w.layer; l++) expected += wallReward(l, 0);
-  for (let r = 0; r < roomOf(s); r++) expected += roomBonus(r, 0);
+  for (let r = 0; r < roomOf(s); r++) expected += roomBonus(r, 0) + milestoneBonus(r, 0);
   assert.equal(p.tokens, expected);
   assert.equal(p.rooms, roomOf(s));
+});
+
+test('each milestone pays once, on screen and away', () => {
+  const start = () => { const s = withLevels(60, 5, 5, 20); s.levels.bounty = 0; return s; };
+  const a = start();
+  const { events } = run(a, 900, 0.5);
+  const paid = events.flatMap((e) => (e.type === 'room' && e.milestone > 0 ? [[e.room, e.milestone]] : []));
+  assert.deepEqual(paid, [[25, milestoneBonus(24, 0)], [50, milestoneBonus(49, 0)]]);
+  assert.deepEqual(fastForward(start(), 900).milestones, [25, 50]);
+  // About five normal rooms.
+  assert.equal(milestoneBonus(24, 0), 5 * (4 * wallReward(24, 0) + roomBonus(24, 0)));
+  assert.equal(milestoneBonus(23, 0), 0);
 });
 
 test('time away is capped, and a clock that moved backwards gives nothing and takes nothing', () => {
