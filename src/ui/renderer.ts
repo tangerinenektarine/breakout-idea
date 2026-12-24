@@ -1,8 +1,8 @@
 /** Draws the room. Reads the game state but never changes it. */
 import { BALL_R, BOOST_MULTIPLIER, ROOM_H, ROOM_W, speedAt, wallHealth } from '../game/balance.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import type { Ball, GameEvent } from '../game/sim.ts';
-import { type GameState, roomOf, type Side, SIDES } from '../game/state.ts';
+import { type Ball, type GameEvent, sideLength } from '../game/sim.ts';
+import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
 import { isMilestone, milestoneRoom, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
 import { BALL, FLOOR, GROUND, distantWallColor, MILESTONE, ROOM_NUMBER, TEXT, wallColor, zoneColor } from './colors.ts';
@@ -29,18 +29,17 @@ interface WallView {
   kick: number; // 0..1, jolt after a hit
   bricks: number[]; // 0..1, what each brick has left
   flash: number[]; // 0..1, bricks that were just hit
+  dim: number; // 1 while waiting for the other walls, else 0; fades between
 }
 interface Chunk { x: number; y: number; vx: number; vy: number; a: number; va: number; w: number; h: number; color: string; life: number }
 interface Popup { x: number; y: number; text: string; life: number; size: number }
-
-const sideLength = (side: Side) => (side % 2 === 0 ? ROOM_W : ROOM_H);
 
 export class Renderer {
   reducedMotion = false;
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private scale = 1;
-  private walls: WallView[] = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [] }));
+  private walls: WallView[] = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: 0 }));
   private chunks: Chunk[] = [];
   private popups: Popup[] = [];
   private shake = 0;
@@ -85,7 +84,7 @@ export class Renderer {
     this.wipe.left = 0;
     this.roomSlide = 0;
     for (const side of SIDES) {
-      this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [] };
+      this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: isWaiting(state, side) ? 1 : 0 };
       // Where the earlier hits landed is not saved, so spread the damage around.
       const { layer, hp } = state.walls[side];
       const lost = 1 - hp / wallHealth(layer);
@@ -101,7 +100,7 @@ export class Renderer {
         const drained = drain(view.bricks, e.at / sideLength(e.side), e.share);
         if (!calm) for (const i of drained) view.flash[i] = 1;
         if (!calm) {
-          view.kick = 1;
+          this.walls[e.bounced]!.kick = 1;
           this.burst(e.side, e.at, 2, state.walls[e.side].layer, 4);
         }
         continue;
@@ -165,6 +164,11 @@ export class Renderer {
   draw(state: GameState, balls: Ball[], dt: number): void {
     const { ctx } = this;
     this.advance(dt);
+    for (const side of SIDES) {
+      const view = this.walls[side]!;
+      const goal = isWaiting(state, side) ? 1 : 0;
+      view.dim += (goal - view.dim) * (this.reducedMotion ? 1 : 1 - Math.exp(-10 * dt));
+    }
     const scale = this.scale * this.zoom;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = GROUND;
@@ -263,7 +267,8 @@ export class Renderer {
       const flash = view.flash[i] ?? 0;
       ctx.fillStyle = wallColor(layer);
       // A clear step between nearly out and out.
-      ctx.globalAlpha = health > 0 ? 0.35 + 0.65 * health : 0.1;
+      const lit = health > 0 ? 0.35 + 0.65 * health : 0.1;
+      ctx.globalAlpha = lit + (Math.min(lit, 0.22) - lit) * view.dim;
       slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
       if (flash > 0) {
         ctx.fillStyle = '#ffffff';
@@ -274,10 +279,10 @@ export class Renderer {
     ctx.globalAlpha = 1;
     ctx.restore();
 
-    if (this.zoom < 0.6) return; // too small to read
+    if (this.zoom < 0.6 || view.dim > 0.5) return; // too small to read, or nothing to count down
     const [x, y] = place(side, length / 2, (a + b) / 2);
     ctx.save();
-    ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2);
+    ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2) * (1 - view.dim * 2);
     ctx.translate(x, y);
     if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
     this.label(format(Math.ceil(hp)), 0, 0.3, 4.6);

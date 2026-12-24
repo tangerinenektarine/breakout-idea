@@ -5,7 +5,7 @@ import {
 } from '../src/game/balance.ts';
 import { format, MAX } from '../src/game/numbers.ts';
 import { buyBoost, buyUpgrade } from '../src/game/shop.ts';
-import { type Ball, catchUp, fastForward, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
+import { type Ball, catchUp, damagedSide, fastForward, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
 
 function withLevels(power: number, balls: number, speed: number, layer = 0): GameState {
@@ -91,6 +91,40 @@ test('each milestone pays once, on screen and away', () => {
   // About five normal rooms.
   assert.equal(milestoneBonus(24, 0), 5 * (4 * wallReward(24, 0) + roomBonus(24, 0)));
   assert.equal(milestoneBonus(23, 0), 0);
+});
+
+test('no wall gets more than one room ahead, and no hit is wasted', () => {
+  const lead = (s: GameState) => Math.max(...s.walls.map((w) => w.layer)) - roomOf(s);
+  for (const power of [0, 25, 60]) {
+    const s = withLevels(power, 0, 3, 20);
+    const balls: Ball[] = [];
+    syncBalls(balls, s);
+    for (let i = 0; i < 3000; i++) {
+      const before = roomOf(s) * 1e6 + s.wallsBroken;
+      const hp = s.walls.reduce((n, w) => n + w.hp, 0);
+      const events = step(s, balls, 0.1);
+      assert.ok(lead(s) <= 1);
+      if (events.length > 0 && roomOf(s) * 1e6 + s.wallsBroken === before) {
+        assert.ok(s.walls.reduce((n, w) => n + w.hp, 0) < hp);
+      }
+    }
+  }
+  const away = withLevels(25, 0, 3, 20);
+  fastForward(away, 5000);
+  assert.ok(lead(away) <= 1);
+});
+
+test('a waiting wall passes its hits to the wall furthest behind, also in older saves', () => {
+  const s = withLevels(40, 3, 3, 20);
+  s.walls[1] = { layer: 23, hp: wallHealth(23) };
+  s.walls[2].hp = 5;
+  s.walls[3].hp -= 1;
+  assert.equal(damagedSide(s, 0), 0);
+  assert.equal(damagedSide(s, 1), 0);
+  const copy = structuredClone(s);
+  run(s, 200, 0.1);
+  fastForward(copy, 200);
+  for (const state of [s, copy]) assert.ok(Math.max(...state.walls.map((w) => w.layer)) - roomOf(state) <= 1);
 });
 
 test('time away is capped, and a clock that moved backwards gives nothing and takes nothing', () => {

@@ -83,6 +83,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="menu-title">Wall after wall</h2>
 <p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
+<p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser.</p>
 <button id="menu-close" type="button">Back to the game</button>
@@ -219,6 +220,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   function roomOf(state2) {
     return Math.min(...state2.walls.map((w) => w.layer));
   }
+  function isWaiting(state2, side) {
+    return state2.walls[side].layer > roomOf(state2);
+  }
   var MAX_LAYER = 1e6;
   var num = (x, fallback) => typeof x === "number" && Number.isFinite(x) ? x : fallback;
   var int = (x, max) => Math.min(max, Math.max(0, Math.floor(num(x, 0))));
@@ -309,11 +313,18 @@ dialog button.quiet{background:none;color:#ff8a80}
       ball.y = BALL_R + random() * (ROOM_H - 2 * BALL_R);
     }
   }
-  function hitWall(state2, side, at, events) {
+  var sideLength = (side) => side % 2 === 0 ? ROOM_W : ROOM_H;
+  function damagedSide(state2, side) {
+    if (!isWaiting(state2, side)) return side;
+    return SIDES.filter((s) => !isWaiting(state2, s)).reduce((a, b) => state2.walls[b].hp > state2.walls[a].hp ? b : a);
+  }
+  function hitWall(state2, bounced, where, events) {
+    const side = damagedSide(state2, bounced);
+    const at = where / sideLength(bounced) * sideLength(side);
     const wall = state2.walls[side];
     wall.hp -= damageAt(state2.levels.power);
     if (wall.hp > 0) {
-      events.push({ type: "hit", side, at, share: damageAt(state2.levels.power) / wallHealth(wall.layer) });
+      events.push({ type: "hit", side, bounced, at, share: damageAt(state2.levels.power) / wallHealth(wall.layer) });
       return;
     }
     const roomBefore = roomOf(state2);
@@ -382,16 +393,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     const roundTrip = 2 * ((vertical ? ROOM_H : ROOM_W) - 2 * BALL_R);
     return sum * speedAt(state2.levels.speed) / roundTrip;
   }
+  var allHitsPerSecond = (state2) => SIDES.reduce((sum, side) => sum + hitsPerSecond(state2, side), 0);
   function incomePerSecond(state2) {
-    const damage = damageAt(state2.levels.power);
-    let total = 0;
-    for (const side of SIDES) {
-      const { layer } = state2.walls[side];
-      const hits = Math.max(1, Math.ceil(wallHealth(layer) / damage));
-      const pay = wallReward(layer, state2.levels.bounty) + roomBonus(layer, state2.levels.bounty) / 4;
-      total += pay * hitsPerSecond(state2, side) / hits;
-    }
-    return clamp(total);
+    const room = roomOf(state2);
+    const { bounty, power } = state2.levels;
+    const hits = 4 * Math.max(1, Math.ceil(wallHealth(room) / damageAt(power)));
+    const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
+    return clamp(pay * allHitsPerSecond(state2) / hits);
   }
   function fastForward(state2, seconds) {
     const wallsBefore = state2.wallsBroken;
@@ -400,21 +408,34 @@ dialog button.quiet{background:none;color:#ff8a80}
     const boosted = Math.min(seconds, state2.boostSeconds);
     const effective = seconds + boosted * (BOOST_MULTIPLIER - 1);
     let tokens = 0;
-    for (const side of SIDES) {
+    let hits = Math.round(allHitsPerSecond(state2) * effective);
+    const needed = (side) => Math.ceil(state2.walls[side].hp / damage);
+    const breakWall = (side) => {
       const wall = state2.walls[side];
-      let hits = Math.round(hitsPerSecond(state2, side) * effective);
-      while (hits > 0) {
-        const needed = Math.ceil(wall.hp / damage);
-        if (hits < needed) {
-          wall.hp -= hits * damage;
-          break;
-        }
-        hits -= needed;
-        tokens += grantTokens(state2, wallReward(wall.layer, state2.levels.bounty), "wall");
-        wall.layer += 1;
-        wall.hp = wallHealth(wall.layer);
-        state2.wallsBroken += 1;
+      hits -= needed(side);
+      tokens += grantTokens(state2, wallReward(wall.layer, state2.levels.bounty), "wall");
+      wall.layer += 1;
+      wall.hp = wallHealth(wall.layer);
+      state2.wallsBroken += 1;
+    };
+    for (; ; ) {
+      const open = SIDES.filter((side) => !isWaiting(state2, side));
+      if (hits < open.reduce((sum, side) => sum + needed(side), 0)) break;
+      open.forEach(breakWall);
+    }
+    while (hits > 0) {
+      const open = SIDES.filter((side) => !isWaiting(state2, side));
+      const share = Math.floor(hits / open.length);
+      const finished = open.filter((side) => needed(side) <= share);
+      if (finished.length > 0) {
+        finished.forEach(breakWall);
+        continue;
       }
+      open.forEach((side, i) => {
+        const own = Math.min(needed(side) - 1, share + (i < hits % open.length ? 1 : 0));
+        state2.walls[side].hp -= own * damage;
+      });
+      break;
     }
     const roomAfter = roomOf(state2);
     const milestones = [];
@@ -564,12 +585,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   var WIPE_TIME = 0.6;
   var MAX_CHUNKS = 140;
   var MAX_POPUPS = 10;
-  var sideLength = (side) => side % 2 === 0 ? ROOM_W : ROOM_H;
   var Renderer = class {
     constructor(canvas) {
       this.reducedMotion = false;
       this.scale = 1;
-      this.walls = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [] }));
+      this.walls = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: 0 }));
       this.chunks = [];
       this.popups = [];
       this.shake = 0;
@@ -608,7 +628,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       this.wipe.left = 0;
       this.roomSlide = 0;
       for (const side of SIDES) {
-        this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [] };
+        this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: isWaiting(state2, side) ? 1 : 0 };
         const { layer, hp } = state2.walls[side];
         const lost = 1 - hp / wallHealth(layer);
         for (let i = 0; i < 20; i++) drain(this.walls[side].bricks, Math.random(), lost / 20);
@@ -622,7 +642,7 @@ dialog button.quiet{background:none;color:#ff8a80}
           const drained = drain(view.bricks, e.at / sideLength(e.side), e.share);
           if (!calm) for (const i of drained) view.flash[i] = 1;
           if (!calm) {
-            view.kick = 1;
+            this.walls[e.bounced].kick = 1;
             this.burst(e.side, e.at, 2, state2.walls[e.side].layer, 4);
           }
           continue;
@@ -685,6 +705,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     draw(state2, balls2, dt) {
       const { ctx } = this;
       this.advance(dt);
+      for (const side of SIDES) {
+        const view = this.walls[side];
+        const goal = isWaiting(state2, side) ? 1 : 0;
+        view.dim += (goal - view.dim) * (this.reducedMotion ? 1 : 1 - Math.exp(-10 * dt));
+      }
       const scale = this.scale * this.zoom;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = GROUND;
@@ -774,7 +799,8 @@ dialog button.quiet{background:none;color:#ff8a80}
         const health = view.bricks[i];
         const flash = view.flash[i] ?? 0;
         ctx.fillStyle = wallColor(layer);
-        ctx.globalAlpha = health > 0 ? 0.35 + 0.65 * health : 0.1;
+        const lit = health > 0 ? 0.35 + 0.65 * health : 0.1;
+        ctx.globalAlpha = lit + (Math.min(lit, 0.22) - lit) * view.dim;
         slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
         if (flash > 0) {
           ctx.fillStyle = "#ffffff";
@@ -784,10 +810,10 @@ dialog button.quiet{background:none;color:#ff8a80}
       }
       ctx.globalAlpha = 1;
       ctx.restore();
-      if (this.zoom < 0.6) return;
+      if (this.zoom < 0.6 || view.dim > 0.5) return;
       const [x, y] = place(side, length / 2, (a + b) / 2);
       ctx.save();
-      ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2);
+      ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2) * (1 - view.dim * 2);
       ctx.translate(x, y);
       if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
       this.label(format(Math.ceil(hp)), 0, 0.3, 4.6);
