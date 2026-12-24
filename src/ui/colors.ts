@@ -12,8 +12,8 @@ export const ROOM_NUMBER = 'rgba(255,255,255,0.055)';
  * from far away. The order alternates so that neighbouring walls differ clearly.
  */
 const FAMILIES = [
-  ['#f25f5c', '#bd3644', '#ff9a92', '#cf3d24'],
-  ['#f7934c', '#c25a1a', '#ffc27d', '#d66a10'],
+  ['#ee4b55', '#b02a45', '#ff938f', '#c93420'],
+  ['#f58a3c', '#c25a1a', '#ffc27d', '#d66a10'],
   ['#f5c542', '#bd8f17', '#ffe894', '#cfa02a'],
   ['#4fc47f', '#278a5c', '#9be8ad', '#35a04e'],
   ['#45aef0', '#2872bd', '#9ad8ff', '#2a7cd4'],
