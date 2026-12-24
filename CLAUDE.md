@@ -8,7 +8,8 @@ core over more features.
 
 - `src/game/` holds the rules and knows nothing about the screen. `src/ui/` draws.
 - All tuning numbers are in `src/game/balance.ts`. After changing one, run `npm run pacing`.
-- `step()` (on screen) and `fastForward()` (time away) in `src/game/sim.ts` must earn the same.
+- `step()` (on screen) and `fastForward()` (time away) in `src/game/sim.ts` must earn the same,
+  apart from the bonus for normal balls while the game is open (`openPay`).
 - Every token gained or spent goes through `src/game/tokens.ts`.
 - Players have saved progress. Keep old saves loading when the saved data changes.
 - GitHub Pages serves `docs/index.html` from `main`. Never edit it by hand: run `npm run build`

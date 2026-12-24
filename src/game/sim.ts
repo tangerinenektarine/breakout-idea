@@ -11,6 +11,7 @@ import {
   damageAt,
   milestoneBonus,
   OFFLINE_CAP_SECONDS,
+  OPEN_BONUS,
   ROOM_H,
   ROOM_W,
   roomBonus,
@@ -18,7 +19,7 @@ import {
   wallHealth,
   wallReward,
 } from './balance.ts';
-import { isUnlocked, type Kind, KIND_LIST, kindOfBall, useMix } from './kinds.ts';
+import { isUnlocked, type Kind, KIND_LIST, kindOfBall, normalBalls, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from './state.ts';
 import { grantTokens } from './tokens.ts';
@@ -90,7 +91,12 @@ export function hitPay(state: GameState, kind: Kind, layer: number): number {
   return Math.max(1, Math.round(kind.pay * part ** COLLECTOR_CURVE * wallReward(layer, state.levels.bounty)));
 }
 
-function hitWall(state: GameState, kind: Kind, bounced: Side, where: number, events: GameEvent[]): void {
+/** What walls and rooms pay, as a multiple: more with normal balls while the game is open. */
+export function openPay(state: GameState, open: boolean): number {
+  return open ? 1 + (OPEN_BONUS * normalBalls(state)) / ballCountAt(state.levels.balls) : 1;
+}
+
+function hitWall(state: GameState, open: boolean, kind: Kind, bounced: Side, where: number, events: GameEvent[]): void {
   const side = damagedSide(state, bounced);
   const at = (where / sideLength(bounced)) * sideLength(side);
   const wall = state.walls[side];
@@ -103,13 +109,14 @@ function hitWall(state: GameState, kind: Kind, bounced: Side, where: number, eve
   }
   const roomBefore = roomOf(state);
   const layer = wall.layer;
-  const reward = grantTokens(state, wallReward(layer, state.levels.bounty), 'wall');
+  const extra = openPay(state, open);
+  const reward = grantTokens(state, Math.round(wallReward(layer, state.levels.bounty) * extra), 'wall');
   wall.layer += 1;
   wall.hp = wallHealth(wall.layer);
   state.wallsBroken += 1;
   events.push({ type: 'break', side, at, layer, reward, paid });
   if (roomOf(state) > roomBefore) {
-    const bonus = grantTokens(state, roomBonus(roomBefore, state.levels.bounty), 'room');
+    const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
     const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), 'milestone');
     events.push({ type: 'room', side, at, room: roomBefore + 1, bonus, milestone });
   }
@@ -120,8 +127,8 @@ export function ballSpeed(state: GameState, kind: Kind, boosted: boolean): numbe
   return speedAt(state.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1);
 }
 
-/** Move every ball for `seconds`. The path is folded at the walls, so no speed can pass one. */
-export function step(state: GameState, balls: Ball[], seconds: number): GameEvent[] {
+/** `open` is false only when this stands in for time away. Move every ball for `seconds`. The path is folded at the walls, so no speed can pass one. */
+export function step(state: GameState, balls: Ball[], seconds: number, open = true): GameEvent[] {
   const events: GameEvent[] = [];
   let left = seconds;
   while (left > 0) {
@@ -129,7 +136,7 @@ export function step(state: GameState, balls: Ball[], seconds: number): GameEven
     const dt = boosted ? Math.min(left, state.boostSeconds) : left;
     balls.forEach((ball, i) => {
       const kind = kindOfBall(state, i);
-      moveBall(state, kind, ball, ballSpeed(state, kind, boosted) * dt, events);
+      moveBall(state, open, kind, ball, ballSpeed(state, kind, boosted) * dt, events);
     });
     if (boosted) state.boostSeconds = Math.max(0, state.boostSeconds - dt);
     left -= dt;
@@ -137,7 +144,7 @@ export function step(state: GameState, balls: Ball[], seconds: number): GameEven
   return events;
 }
 
-function moveBall(state: GameState, kind: Kind, ball: Ball, distance: number, events: GameEvent[]): void {
+function moveBall(state: GameState, open: boolean, kind: Kind, ball: Ball, distance: number, events: GameEvent[]): void {
   const MIN = kind.radius;
   const MAX_X = ROOM_W - MIN;
   const MAX_Y = ROOM_H - MIN;
@@ -161,12 +168,12 @@ function moveBall(state: GameState, kind: Kind, ball: Ball, distance: number, ev
       ball.x = ball.dx > 0 ? MAX_X : MIN;
       const side: Side = ball.dx > 0 ? 1 : 3;
       ball.dx = -ball.dx;
-      hitWall(state, kind, side, ball.y, events);
+      hitWall(state, open, kind, side, ball.y, events);
     } else {
       ball.y = ball.dy > 0 ? MAX_Y : MIN;
       const side: Side = ball.dy > 0 ? 2 : 0;
       ball.dy = -ball.dy;
-      hitWall(state, kind, side, ball.x, events);
+      hitWall(state, open, kind, side, ball.x, events);
     }
   }
 }
@@ -195,12 +202,12 @@ export function secondsPerRoom(state: GameState, boosted = false): number {
 }
 
 /** Estimated tokens per second right now. */
-export function incomePerSecond(state: GameState, boosted = false): number {
+export function incomePerSecond(state: GameState, boosted = false, open = true): number {
   const room = roomOf(state);
   const { bounty } = state.levels;
   const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
   const fromHits = sum(hitRates(state, boosted).map((rate, i) => rate * hitPay(state, KIND_LIST[i]!, room)));
-  return clamp(pay / secondsPerRoom(state, boosted) + fromHits);
+  return clamp((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits);
 }
 
 export interface Progress {

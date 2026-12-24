@@ -20,11 +20,14 @@ function value(state: GameState, id: UpgradeId): number {
 export interface Options {
   /** cheapest: buys whatever it can afford first. value: saves for the best deal. */
   style: 'cheapest' | 'value';
-  boosts?: boolean;
+  /** true: whenever there are tokens left over. A number: two boosts, once in that many seconds. */
+  boosts?: boolean | number;
   /** Called whenever the player is there, to choose the kinds of balls. */
   mix?: (state: GameState) => void;
   /** Does the away mix take over when the player leaves, as in the real game? */
   autoAway?: boolean;
+  /** Is the game open? Default: whenever the player is there. */
+  open?: boolean;
   /** Is the player there at this moment? Default: always. */
   present?: (t: number) => boolean;
 }
@@ -55,13 +58,18 @@ export function play(seconds: number, marks: number[], o: Options): Run {
   const balls: Ball[] = [];
   const run: Run = { state, purchases: [], marks: [] };
   const pending = [...marks];
+  let boostsDue = 0;
   for (let t = tick; t <= seconds; t += tick) {
-    syncBalls(balls, state);
-    step(state, balls, tick);
-
     const here = o.present?.(t) ?? true;
+    syncBalls(balls, state);
+    step(state, balls, tick, o.open ?? here);
+
     if (o.autoAway && here !== (state.mix === 'playing')) useMix(state, here ? 'playing' : 'away');
     if (here) {
+      if (typeof o.boosts === 'number') {
+        if (t % o.boosts === 0) boostsDue = 2;
+        while (boostsDue > 0 && buyBoost(state)) boostsDue -= 1;
+      }
       o.mix?.(state);
       for (;;) {
         const open = UPGRADES.map((u) => u.id).filter((id) => !isMaxed(state, id));
@@ -73,7 +81,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         if (!buyUpgrade(state, pick)) break;
         run.purchases.push({ t, id: pick });
       }
-      if (o.boosts && state.boostSeconds <= 0 && state.tokens >= currentBoostCost(state)) buyBoost(state);
+      if (o.boosts === true && state.boostSeconds <= 0 && state.tokens >= currentBoostCost(state)) buyBoost(state);
     }
     while (pending.length && t >= pending[0]!) run.marks.push({ t: pending.shift()!, state: structuredClone(state) });
   }

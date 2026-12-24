@@ -230,7 +230,8 @@ const drawChoice = () => {
   for (const boosted of [false, true]) {
     const end = boosted ? '-boosted' : '';
     const time = secondsPerRoom(state, boosted);
-    const income = incomePerSecond(state, boosted);
+    // The away mix is for when the game is closed, so without the bonus for playing.
+    const income = incomePerSecond(state, boosted, state.mix === 'playing');
     setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
     setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : 'over a day');
   }

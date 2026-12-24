@@ -15,11 +15,11 @@ function withLevels(power: number, balls: number, speed: number, layer = 0): Gam
   for (const w of s.walls) { w.layer = layer; w.hp = wallHealth(layer); }
   return s;
 }
-function run(s: GameState, seconds: number, dt: number) {
+function run(s: GameState, seconds: number, dt: number, open = true) {
   const balls: Ball[] = [];
   syncBalls(balls, s);
   const events = [];
-  for (let i = 0; i < Math.round(seconds / dt); i++) events.push(...step(s, balls, dt));
+  for (let i = 0; i < Math.round(seconds / dt); i++) events.push(...step(s, balls, dt, open));
   return { balls, events };
 }
 
@@ -64,7 +64,7 @@ test('time away earns what the same time on screen earns', () => {
     const a = withLevels(power, balls, speed, layer);
     a.boostSeconds = boost;
     const b = structuredClone(a);
-    run(a, seconds, 0.5);
+    run(a, seconds, 0.5, false);
     fastForward(b, seconds);
     assert.equal(b.boostSeconds, a.boostSeconds);
     assert.ok(Math.abs(b.wallsBroken - a.wallsBroken) <= Math.max(4, a.wallsBroken * 0.03), `${a.wallsBroken} vs ${b.wallsBroken}`);
@@ -84,7 +84,7 @@ test('every mix of balls earns the same away as on screen', () => {
     a.boostSeconds = boost;
     const b = structuredClone(a);
     const rate = incomePerSecond(a, boost > 0);
-    run(a, seconds, 0.5);
+    run(a, seconds, 0.5, false);
     fastForward(b, seconds);
     assert.ok(rate > 0 && Number.isFinite(rate));
     assert.ok(Math.abs(b.wallsBroken - a.wallsBroken) <= Math.max(4, a.wallsBroken * 0.03), `${a.wallsBroken} vs ${b.wallsBroken}`);
@@ -125,6 +125,21 @@ test('collectors unlock when room 50 is cleared and are paid for every hit', () 
   const paid = events.reduce((n, e) => n + (e.type === 'room' ? e.bonus + e.milestone : e.paid + (e.type === 'break' ? e.reward : 0)), 0);
   assert.ok(events.length > 0 && events.every((e) => e.type === 'room' || e.paid > 0));
   assert.equal(s.tokens, paid);
+});
+
+test('walls and rooms pay up to 40% more while the game is open, by part of normal balls', () => {
+  for (const [heavy, extra] of [[0, 1.4], [5, 1.2], [10, 1]] as const) {
+    const s = withLevels(84, 9, 14, 97);
+    setKind(s, 'heavy', heavy);
+    const [open, closed] = [structuredClone(s), structuredClone(s)];
+    run(open, 600, 0.5);
+    run(closed, 600, 0.5, false);
+    assert.equal(open.wallsBroken, closed.wallsBroken);
+    assert.ok(Math.abs(incomePerSecond(s) / incomePerSecond(s, false, false) - extra) < 1e-6);
+    // Milestones pay the same either way.
+    const milestone = roomOf(closed) >= 100 ? milestoneBonus(99, 0) : 0;
+    assert.ok(Math.abs((open.tokens - milestone) / (closed.tokens - milestone) - extra) < 0.01);
+  }
 });
 
 test('two mixes are kept apart, and a bought ball is always normal', () => {
