@@ -501,7 +501,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   for (const calm of [false, true]) {
     test(`the room is drawn and moves${calm ? ', also with reduced motion' : ''}`, () => withPhone({
       save: gameAt(108, { heavy: 3, collector: 3, boostSeconds: 200 }), calm,
-    }, async ({ page }) => {
+    }, async ({ page, until }) => {
       const look = () => page.$eval('#view', (e) => {
         const canvas = e as HTMLCanvasElement;
         const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -514,8 +514,9 @@ describe('on a phone', { concurrency: 3 }, () => {
         }
         return { colors: colors.size, sum };
       });
+      // On a busy computer the page can be loaded a moment before its first picture.
+      await until('a room with more than 20 colours', async () => (await look()).colors > 20);
       const first = await look();
-      assert.ok(first.colors > 20, `${first.colors} colours`);
       await page.waitForTimeout(300);
       assert.notEqual((await look()).sum, first.sum);
     }));
