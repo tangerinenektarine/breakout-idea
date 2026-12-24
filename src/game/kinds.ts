@@ -5,7 +5,7 @@ import { type GameState, roomOf } from './state.ts';
 export interface Kind {
   speed: number;
   damage: number;
-  /** Does Double speed work on it? */
+  /** Does Triple speed work on it? Only normal balls: that is what they are for. */
   boosts: boolean;
   radius: number;
   /** How much every hit pays by itself. */
@@ -24,11 +24,6 @@ export function isUnlocked(state: GameState, id: Special): boolean {
 
 export function normalBalls(state: GameState): number {
   return ballCountAt(state.levels.balls) - state.heavy - state.collector;
-}
-
-/** Balls that Double speed works on. */
-export function boostableBalls(state: GameState): number {
-  return ballCountAt(state.levels.balls) - state.heavy;
 }
 
 /** Choose how many balls are of a kind. Free, any time. Takes normal balls first, then the other kind. */

@@ -1,4 +1,4 @@
-import { boostableBalls } from './kinds.ts';
+import { normalBalls } from './kinds.ts';
 import {
   BOOST_MAX_SECONDS,
   BOOST_SECONDS,
@@ -25,8 +25,9 @@ export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
   return true;
 }
 
+/** The same for every mix, so changing the balls around a purchase gains nothing. */
 export function currentBoostCost(state: GameState): number {
-  return boostCost(incomePerSecond(state));
+  return boostCost(incomePerSecond({ ...state, heavy: 0, collector: 0 }));
 }
 
 /** Boosts can be queued, as long as a full one still fits under the limit. */
@@ -35,7 +36,7 @@ export function boostFits(state: GameState): boolean {
 }
 
 export function buyBoost(state: GameState): boolean {
-  if (!boostFits(state) || boostableBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
+  if (!boostFits(state) || normalBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
   state.boostSeconds += BOOST_SECONDS;
   return true;
 }

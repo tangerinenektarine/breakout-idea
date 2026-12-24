@@ -3,7 +3,7 @@ import {
 } from '../game/balance.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { giveTokens, jumpToRoom, pretendAway } from '../game/cheats.ts';
-import { boostableBalls, isUnlocked, normalBalls, setKind, type Special } from '../game/kinds.ts';
+import { isUnlocked, normalBalls, setKind, type Special } from '../game/kinds.ts';
 import { deviceStore, GAME_KEY, load, save, TEST_KEY } from '../game/save.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, secondsPerRoom, step, syncBalls } from '../game/sim.ts';
@@ -87,7 +87,7 @@ function makeButton(id: string, name: string, buy: () => boolean): BuyButton {
 }
 
 const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(state, u.id)) }));
-const boostButton = makeButton('boost', 'Double speed', () => buyBoost(state));
+const boostButton = makeButton('boost', 'Triple speed', () => buyBoost(state));
 
 function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: number, noCost = 'Max'): void {
   const can = cost !== null && state.tokens >= cost;
@@ -135,13 +135,14 @@ function drawHud(): void {
   $('new-balls').hidden = !news || renderer.zoomedOut;
 
   const left = Math.ceil(state.boostSeconds);
-  const canBoost = boostableBalls(state) > 0;
+  const normal = normalBalls(state);
+  const canBoost = normal > 0;
   boostButton.root.classList.toggle('on', boosting);
   drawButton(
     boostButton,
     boostFits(state) && canBoost ? currentBoostCost(state) : null,
-    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : !canBoost ? 'Does not work on heavy balls'
-      : `${state.heavy > 0 ? 'All but heavy' : 'All'} balls, for ${BOOST_SECONDS} seconds`,
+    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : !canBoost ? 'Works on normal balls only'
+      : `${state.heavy + state.collector === 0 ? 'All balls' : normal === 1 ? 'Your normal ball' : `Your ${normal} normal balls`}, for ${BOOST_SECONDS} seconds`,
     boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,
     canBoost ? 'Max' : '–',
   );
@@ -207,10 +208,13 @@ const drawChoice = () => {
     slider(id).value = String(state[id]);
     setText($(`${id}-count`), String(state[id]));
   }
-  const roomTime = secondsPerRoom(state);
-  const income = incomePerSecond(state);
-  setText($('mix-income'), income < 10 ? income.toFixed(1) : format(income));
-  setText($('mix-room'), roomTime < 86400 ? formatDuration(Math.max(1, roomTime)) : 'over a day');
+  for (const boosted of [false, true]) {
+    const end = boosted ? '-boosted' : '';
+    const time = secondsPerRoom(state, boosted);
+    const income = incomePerSecond(state, boosted);
+    setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
+    setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : 'over a day');
+  }
 };
 const openBalls = () => {
   if (isUnlocked(state, 'heavy')) state.heavySeen = true;
