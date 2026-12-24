@@ -4,7 +4,7 @@ A rough prototype of an endless idle breakout game for phones. Balls bounce arou
 
 Play: https://tangerinenektarine.github.io/breakout-idea/ (once GitHub Pages serves the `docs` folder of `main`)
 
-Progress is stored only in the browser you play in.
+Progress is stored only in the browser you play in. The menu can copy it as text and restore it, also on another device.
 
 Add `#test` to the address for test mode: jump to a room, get tokens, skip hours or speed up time. It has its own save and never touches the real one.
 

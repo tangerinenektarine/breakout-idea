@@ -58,6 +58,7 @@ dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
 dialog p{margin:0 0 12px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
+dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
 dialog button.quiet{background:none;color:#ff8a80}
 #test-open{min-height:44px;border-radius:12px;background:#d6409f;color:#fff;font-weight:800}
 #test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
@@ -98,9 +99,20 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
-<p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser.</p>
+<p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser, so keep a copy now and then.</p>
 <button id="menu-close" type="button">Back to the game</button>
+<button id="backup-open" type="button" class="plain">Copy or restore progress</button>
 <button id="restart" class="quiet" type="button">Start over</button>
+</dialog>
+<dialog id="backup" aria-labelledby="backup-title">
+<h2 id="backup-title">Your progress</h2>
+<p>Copy your progress as text and keep it somewhere safe, such as in a note. Paste it here to restore it, also on another device.</p>
+<button id="copy" type="button">Copy my progress</button>
+<label for="backup-text">Progress to restore</label>
+<textarea id="backup-text" rows="3" placeholder="Paste the text here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<p id="backup-note" role="status"></p>
+<button id="restore" type="button">Restore progress</button>
+<button id="backup-close" type="button" class="plain">Close</button>
 </dialog>
 <dialog id="balls" aria-labelledby="balls-title">
 <h2 id="balls-title">Your balls</h2>
@@ -623,14 +635,27 @@ dialog button.quiet{background:none;color:#ff8a80}
       return null;
     }
   }
-  function load(store2, now, key = GAME_KEY) {
+  var spareKey = (key) => `${key}/spare`;
+  function read(store2, key, now) {
     try {
       const text = store2?.getItem(key);
       const state2 = text ? restore(JSON.parse(text), now, BOOST_MAX_SECONDS) : null;
-      if (state2) return { state: state2, isNew: false };
+      return text && state2 ? { state: state2, text } : null;
     } catch {
+      return null;
     }
-    return { state: newGame(now), isNew: true };
+  }
+  function load(store2, now, key = GAME_KEY) {
+    const newest = read(store2, key, now);
+    if (newest) {
+      try {
+        store2?.setItem(spareKey(key), newest.text);
+      } catch {
+      }
+      return { state: newest.state, isNew: false };
+    }
+    const spare = read(store2, spareKey(key), now);
+    return spare ? { state: spare.state, isNew: false } : { state: newGame(now), isNew: true };
   }
   function save(store2, state2, key = GAME_KEY) {
     if (!store2) return false;
@@ -639,6 +664,31 @@ dialog button.quiet{background:none;color:#ff8a80}
       return true;
     } catch {
       return false;
+    }
+  }
+  var MARK = { [GAME_KEY]: "WALL1", [TEST_KEY]: "WALLTEST1" };
+  function fingerprint(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(36);
+  }
+  function toText(state2, key = GAME_KEY) {
+    const data = btoa(JSON.stringify(state2));
+    return `${MARK[key]}.${data}.${fingerprint(data)}`;
+  }
+  function fromText(text, now, key = GAME_KEY) {
+    const clean = text.replace(/\s+/g, "");
+    if (clean === "") return { problem: "empty" };
+    const [mark, data, print, ...rest] = clean.split(".");
+    if (!data || rest.length > 0 || fingerprint(data) !== print) return { problem: "damaged" };
+    if (mark !== MARK[key]) return { problem: Object.values(MARK).includes(mark) ? "other-mode" : "damaged" };
+    try {
+      const state2 = restore(JSON.parse(atob(data)), now, BOOST_MAX_SECONDS);
+      if (!state2) return { problem: "damaged" };
+      state2.countedTo = now;
+      return { state: state2 };
+    } catch {
+      return { problem: "damaged" };
     }
   }
 
@@ -1410,10 +1460,70 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   $("balls-close").addEventListener("click", () => $("balls").close());
   $("balls").addEventListener("close", () => persist());
+  var backup = $("backup");
+  var backupText = $("backup-text");
+  var say = (text) => setText($("backup-note"), text);
+  var found = null;
+  var forget = () => {
+    found = null;
+    setText($("restore"), "Restore progress");
+  };
+  $("backup-open").addEventListener("click", () => {
+    menu.close();
+    backupText.value = "";
+    say("");
+    forget();
+    backup.showModal();
+  });
+  $("backup-close").addEventListener("click", () => backup.close());
+  backupText.addEventListener("input", () => {
+    forget();
+    say("");
+  });
+  $("copy").addEventListener("click", async () => {
+    const text = toText(state, saveKey);
+    forget();
+    try {
+      await navigator.clipboard.writeText(text);
+      say(`Copied. The text holds room ${formatCount(roomOf(state) + 1)}.`);
+    } catch {
+      backupText.value = text;
+      backupText.focus();
+      backupText.select();
+      say("Your browser did not allow copying. Copy the selected text above yourself.");
+    }
+  });
+  $("restore").addEventListener("click", () => {
+    if (found) {
+      state = found;
+      state.countedTo = Date.now();
+      balls.length = 0;
+      syncBalls(balls, state);
+      scatterBalls(balls, Math.random);
+      refresh();
+      backup.close();
+      return;
+    }
+    const result = fromText(backupText.value, Date.now(), saveKey);
+    if ("problem" in result) {
+      say({
+        empty: "Paste your progress in the box first.",
+        damaged: "This is not a complete progress text. Copy all of it and try again. Nothing has changed.",
+        "other-mode": testMode ? "This is from the real game, and you are in test mode. Nothing has changed." : "This is from test mode, not the real game. Nothing has changed."
+      }[result.problem]);
+      return;
+    }
+    found = result.state;
+    const [then, now] = [found, state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens`);
+    say(`The text holds ${then}. It replaces what you have now: ${now}.`);
+    setText($("restore"), "Tap again to replace");
+  });
   function persist() {
     $("warning").hidden = save(store, state, saveKey);
   }
   window.setInterval(persist, SAVE_EVERY_MS);
+  if (state.wallsBroken > 0) navigator.storage?.persist?.().catch(() => {
+  });
   window.addEventListener("pagehide", persist);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) persist();
