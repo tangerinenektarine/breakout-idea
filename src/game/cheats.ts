@@ -11,6 +11,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.levels = expectedLevels(layer);
   state.heavy = 0;
   state.collector = 0;
+  state.mixes = { playing: { heavy: 0, collector: 0 }, away: null };
+  state.mix = 'playing';
   state.heavySeen = false;
   state.collectorSeen = false;
   state.wallsBroken = layer * 4;

@@ -32,11 +32,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #back,#new-balls{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #new-balls{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
+.tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
 .kind input{display:block;width:100%;height:44px;margin:0;accent-color:var(--can);touch-action:none}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
-#shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
+#shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+.buy{grid-column:span 5;position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
 .buy>*{position:relative}
 .buy .fill{position:absolute;inset:0;background:var(--fill);transform:scaleX(0);transform-origin:left}
 .buy b{font-size:16px;font-weight:800;white-space:nowrap}
@@ -46,7 +47,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .buy.can{background:var(--can);color:var(--can-text)}
 .buy.can .fill{display:none}
 .buy.can:active{transform:scale(.97)}
-#boost{grid-column:1/-1;min-height:52px}
+#boost{grid-column:1/-1;min-height:52px}.mixes #boost{grid-column:span 6}#mix-switch{grid-column:span 4;color:var(--text)}#mix-switch:active{transform:scale(.97)}
 #boost.can{background:var(--boost);color:var(--boost-text)}
 #boost.can:not(.on) .coin{--coin:#fff6d6}
 #boost.on{background:var(--boost-off);color:var(--text)}
@@ -63,7 +64,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 #test-room{flex:1;width:0;height:48px;border:1px solid #5b606b;border-radius:14px;background:var(--ground);color:var(--text);font:inherit;padding:0 12px}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:359px),(orientation:landscape) and (max-width:700px){
-#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
+#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -103,11 +104,12 @@ dialog button.quiet{background:none;color:#ff8a80}
 </dialog>
 <dialog id="balls" aria-labelledby="balls-title">
 <h2 id="balls-title">Your balls</h2>
+<div class="tabs"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
 <div class="kind"><b>Normal</b><b id="normal-count"></b><span>Triple speed works only on these.</span></div>
 <div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but every hit pays. Rooms take longer.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
 <table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
-<p>Change it whenever you like, for free.</p>
+<p>Both mixes are saved. Extra balls join them in the same proportions.</p>
 <button id="balls-close" type="button">Done</button>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">
@@ -261,6 +263,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
       heavy: 0,
       collector: 0,
+      mixes: { playing: { heavy: 0, collector: 0 }, away: null },
+      mix: "playing",
       heavySeen: false,
       collectorSeen: false,
       walls: [wall(), wall(), wall(), wall()],
@@ -277,6 +281,12 @@ dialog button.quiet{background:none;color:#ff8a80}
   var MAX_LAYER = 1e6;
   var num = (x, fallback) => typeof x === "number" && Number.isFinite(x) ? x : fallback;
   var int = (x, max) => Math.min(max, Math.max(0, Math.floor(num(x, 0))));
+  function mixFrom(raw) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const m = raw;
+    const heavy = Math.min(1, Math.max(0, num(m.heavy, 0)));
+    return { heavy, collector: Math.min(1 - heavy, Math.max(0, num(m.collector, 0))) };
+  }
   function restore(raw, now, boostMax) {
     if (typeof raw !== "object" || raw === null) return null;
     const r = raw;
@@ -288,6 +298,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
     s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
     s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
+    const mixes = r.mixes ?? {};
+    const balls2 = ballCountAt(s.levels.balls);
+    s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls2, collector: s.collector / balls2 };
+    s.mixes.away = mixFrom(mixes.away);
+    s.mix = r.mix === "away" ? "away" : "playing";
     s.heavySeen = r.heavySeen === true;
     s.collectorSeen = r.collectorSeen === true;
     for (const side of SIDES) {
@@ -318,6 +333,21 @@ dialog button.quiet{background:none;color:#ff8a80}
     const other = id === "heavy" ? "collector" : "heavy";
     state2[id] = Math.min(balls2, Math.max(0, Math.floor(count) || 0));
     state2[other] = Math.min(state2[other], balls2 - state2[id]);
+    state2.mixes[state2.mix] = { heavy: state2.heavy / balls2, collector: state2.collector / balls2 };
+  }
+  function suggestedAway(state2) {
+    return isUnlocked(state2, "collector") ? { heavy: 0.5, collector: 0.5 } : { heavy: 1, collector: 0 };
+  }
+  function applyMix(state2) {
+    const mix = state2.mixes[state2.mix] ?? suggestedAway(state2);
+    const balls2 = ballCountAt(state2.levels.balls);
+    state2.heavy = isUnlocked(state2, "heavy") ? Math.min(balls2, Math.round(mix.heavy * balls2)) : 0;
+    state2.collector = isUnlocked(state2, "collector") ? Math.min(balls2 - state2.heavy, Math.round(mix.collector * balls2)) : 0;
+  }
+  function useMix(state2, id) {
+    if (!isUnlocked(state2, "heavy")) return;
+    state2.mix = id;
+    applyMix(state2);
   }
   function kindOfBall(state2, index) {
     if (index < state2.heavy) return HEAVY;
@@ -540,6 +570,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     state2.levels = expectedLevels(layer);
     state2.heavy = 0;
     state2.collector = 0;
+    state2.mixes = { playing: { heavy: 0, collector: 0 }, away: null };
+    state2.mix = "playing";
     state2.heavySeen = false;
     state2.collectorSeen = false;
     state2.wallsBroken = layer * 4;
@@ -592,6 +624,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function buyUpgrade(state2, id) {
     if (isMaxed(state2, id) || !spendTokens(state2, nextCost(state2, id))) return false;
     state2.levels[id] += 1;
+    if (id === "balls") applyMix(state2);
     return true;
   }
   function currentBoostCost(state2) {
@@ -1199,6 +1232,18 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(state, u.id)) }));
   var boostButton = makeButton("boost", "Triple speed", () => buyBoost(state));
+  var mixButton = document.createElement("button");
+  mixButton.type = "button";
+  mixButton.id = "mix-switch";
+  mixButton.className = "buy";
+  mixButton.innerHTML = '<b></b><svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13l-3-3M16 11H3l3 3"/></svg><span class="what"></span>';
+  mixButton.addEventListener("click", () => chooseMix(state.mix === "away" ? "playing" : "away"));
+  $("shop").append(mixButton);
+  function chooseMix(id) {
+    useMix(state, id);
+    persist();
+    drawHud();
+  }
   function drawButton(ui, cost, what, fill, noCost = "Max") {
     const can = cost !== null && state.tokens >= cost;
     ui.root.classList.toggle("can", can);
@@ -1234,6 +1279,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
     const unlocked = isUnlocked(state, "heavy");
     $("balls-open").hidden = !unlocked;
+    mixButton.hidden = !unlocked;
+    $("shop").classList.toggle("mixes", unlocked);
+    const [now, next] = state.mix === "away" ? ["Away", "Playing"] : ["Playing", "Away"];
+    setText(mixButton.querySelector("b"), `${now} mix`);
+    setText(mixButton.querySelector(".what"), `Tap for ${next}`);
     $("walls").hidden = unlocked;
     const news = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : "";
     if (news) setText($("new-balls"), news);
@@ -1245,7 +1295,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawButton(
       boostButton,
       boostFits(state) && canBoost ? currentBoostCost(state) : null,
-      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : !canBoost ? "Works on normal balls only" : `${state.heavy + state.collector === 0 ? "All balls" : normal === 1 ? "Your normal ball" : `Your ${normal} normal balls`}, for ${BOOST_SECONDS} seconds`,
+      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : !canBoost ? "Normal balls only" : !unlocked ? `All balls, for ${BOOST_SECONDS} seconds` : `${normal} normal ${normal === 1 ? "ball" : "balls"}, ${BOOST_SECONDS} s`,
       boosting ? state.boostSeconds / BOOST_MAX_SECONDS : void 0,
       canBoost ? "Max" : "–"
     );
@@ -1292,6 +1342,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var SPECIALS = ["heavy", "collector"];
   var slider = (id) => $(id);
   var drawChoice = () => {
+    for (const id of ["playing", "away"]) $(`use-${id}`).setAttribute("aria-pressed", String(state.mix === id));
     setText($("normal-count"), String(normalBalls(state)));
     for (const id of SPECIALS) {
       $(`${id}-row`).hidden = !isUnlocked(state, id);
@@ -1321,6 +1372,12 @@ dialog button.quiet{background:none;color:#ff8a80}
       setKind(state, id, Number(slider(id).value));
       drawChoice();
       drawHud();
+    });
+  }
+  for (const id of ["playing", "away"]) {
+    $(`use-${id}`).addEventListener("click", () => {
+      chooseMix(id);
+      drawChoice();
     });
   }
   $("balls-close").addEventListener("click", () => $("balls").close());

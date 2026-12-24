@@ -1,6 +1,6 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
 import { BALL_R, ballCountAt, COLLECTOR, HEAVY } from './balance.ts';
-import { type GameState, roomOf } from './state.ts';
+import { type GameState, type Mix, type MixId, roomOf } from './state.ts';
 
 export interface Kind {
   speed: number;
@@ -26,13 +26,34 @@ export function normalBalls(state: GameState): number {
   return ballCountAt(state.levels.balls) - state.heavy - state.collector;
 }
 
-/** Choose how many balls are of a kind. Free, any time. Takes normal balls first, then the other kind. */
+/** Choose how many balls are of a kind in the mix in use. Takes normal balls first, then the other kind. */
 export function setKind(state: GameState, id: Special, count: number): void {
   if (!isUnlocked(state, id)) return;
   const balls = ballCountAt(state.levels.balls);
   const other = id === 'heavy' ? 'collector' : 'heavy';
   state[id] = Math.min(balls, Math.max(0, Math.floor(count) || 0));
   state[other] = Math.min(state[other], balls - state[id]);
+  state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls };
+}
+
+/** Until the player sets the away mix: half of each kind that needs no boost. */
+function suggestedAway(state: GameState): Mix {
+  return isUnlocked(state, 'collector') ? { heavy: 0.5, collector: 0.5 } : { heavy: 1, collector: 0 };
+}
+
+/** Bring the balls in line with the mix in use, for example after buying one. */
+export function applyMix(state: GameState): void {
+  const mix = state.mixes[state.mix] ?? suggestedAway(state);
+  const balls = ballCountAt(state.levels.balls);
+  state.heavy = isUnlocked(state, 'heavy') ? Math.min(balls, Math.round(mix.heavy * balls)) : 0;
+  state.collector = isUnlocked(state, 'collector')
+    ? Math.min(balls - state.heavy, Math.round(mix.collector * balls)) : 0;
+}
+
+export function useMix(state: GameState, id: MixId): void {
+  if (!isUnlocked(state, 'heavy')) return;
+  state.mix = id;
+  applyMix(state);
 }
 
 /** Heavy balls come first, collectors last, normal ones in between. */

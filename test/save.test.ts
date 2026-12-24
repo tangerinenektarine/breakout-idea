@@ -21,6 +21,8 @@ test('a save comes back as it was', () => {
   s.heavySeen = true;
   s.collector = 2;
   s.collectorSeen = true;
+  s.mix = 'away';
+  s.mixes = { playing: { heavy: 0, collector: 0.2 }, away: { heavy: 0.6, collector: 0.4 } };
   s.walls[2] = { layer: 7, hp: 11 };
   s.boostSeconds = 42.5;
   assert.equal(save(store, s), true);
@@ -28,13 +30,19 @@ test('a save comes back as it was', () => {
 });
 
 test('a save from before special balls loads with all balls normal', () => {
-  const { heavy: _h, heavySeen: _s, collector: _c, collectorSeen: _d, ...old } = newGame(5);
+  const { heavy: _h, heavySeen: _s, collector: _c, collectorSeen: _d, mixes: _m, mix: _i, ...old } = newGame(5);
   old.levels.balls = 6;
   const { state } = load(memory(JSON.stringify(old)), 5);
   assert.deepEqual([state.heavy, state.collector], [0, 0]);
   assert.equal(state.levels.balls, 6);
   const odd = load(memory(JSON.stringify({ ...old, heavy: 5, collector: 99 })), 5).state;
   assert.deepEqual([odd.heavy, odd.collector], [5, 2]);
+  // Balls chosen before there were two mixes become the playing mix.
+  assert.equal(odd.mix, 'playing');
+  assert.deepEqual(odd.mixes, { playing: { heavy: 5 / 7, collector: 2 / 7 }, away: null });
+  const bad = load(memory(JSON.stringify({ ...old, mix: 3, mixes: { playing: 'x', away: { heavy: 9, collector: null } } })), 5).state;
+  assert.equal(bad.mix, 'playing');
+  assert.deepEqual(bad.mixes, { playing: { heavy: 0, collector: 0 }, away: { heavy: 1, collector: 0 } });
 });
 
 test('missing, blocked or full storage still gives a playable game', () => {
