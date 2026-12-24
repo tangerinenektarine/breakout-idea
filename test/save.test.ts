@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { wallHealth } from '../src/game/balance.ts';
+import { load, save, type Store } from '../src/game/save.ts';
+import { newGame } from '../src/game/state.ts';
+
+function memory(initial: string | null = null): Store & { text: string | null } {
+  return {
+    text: initial,
+    getItem() { return this.text; },
+    setItem(_k, v) { this.text = v; },
+  };
+}
+
+test('a save comes back as it was', () => {
+  const store = memory();
+  const s = newGame(123);
+  s.tokens = 3.4e180;
+  s.levels.balls = 4;
+  s.walls[2] = { layer: 7, hp: 11 };
+  s.boostSeconds = 42.5;
+  assert.equal(save(store, s), true);
+  assert.deepEqual(load(store, 999), { state: s, isNew: false });
+});
+
+test('missing, blocked or full storage still gives a playable game', () => {
+  const blocked: Store = {
+    getItem() { throw new Error('blocked'); },
+    setItem() { throw new Error('full'); },
+  };
+  for (const store of [null, blocked, memory()]) assert.equal(load(store, 5).isNew, true);
+  assert.equal(save(null, newGame(0)), false);
+  assert.equal(save(blocked, newGame(0)), false);
+});
+
+test('broken saves are repaired or replaced', () => {
+  for (const text of ['', '{', 'null', '[]', '{"version":9}', '{"version":1,"walls":[]}']) {
+    assert.deepEqual(load(memory(text), 5).state, newGame(5));
+  }
+  const odd = load(memory(JSON.stringify({
+    version: 1, tokens: -5, wallsBroken: 'x', levels: { power: 2.7, balls: 9999, speed: null },
+    walls: [{ layer: 2, hp: 1e99 }, { layer: -4, hp: 0 }, {}, null], boostSeconds: 1e9, countedTo: null,
+  })), 5).state;
+  assert.equal(odd.tokens, 0);
+  assert.deepEqual(odd.levels, { power: 2, balls: 29, speed: 0, bounty: 0 });
+  assert.deepEqual(odd.walls[0], { layer: 2, hp: wallHealth(2) });
+  assert.deepEqual(odd.walls[1], { layer: 0, hp: wallHealth(0) });
+  assert.equal(odd.boostSeconds, 300);
+  assert.equal(odd.countedTo, 5);
+});

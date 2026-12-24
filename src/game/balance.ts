@@ -1,0 +1,101 @@
+/** All the tuning numbers. Run `npm run pacing` after changing anything here. */
+import { clamp, MAX } from './numbers.ts';
+
+/** Inside of the room, in world units. Fixed, so every screen earns the same. */
+export const ROOM_W = 100;
+export const ROOM_H = 116;
+export const BALL_R = 3;
+
+export const OFFLINE_CAP_SECONDS = 8 * 3600;
+
+export const BOOST_MULTIPLIER = 2;
+export const BOOST_SECONDS = 60;
+export const BOOST_MAX_SECONDS = 300;
+/** A boost costs this many seconds of normal income, and earns back BOOST_SECONDS of it. */
+const BOOST_PRICE_SECONDS = 25;
+
+export type UpgradeId = 'power' | 'speed' | 'balls' | 'bounty';
+
+export interface UpgradeDef {
+  id: UpgradeId;
+  name: string;
+  baseCost: number;
+  costGrowth: number;
+  maxLevel: number;
+}
+
+export const UPGRADES: readonly UpgradeDef[] = [
+  { id: 'power', name: 'Power', baseCost: 15, costGrowth: 1.15, maxLevel: 100_000 },
+  { id: 'balls', name: 'Extra ball', baseCost: 40, costGrowth: 3.5, maxLevel: 29 },
+  { id: 'speed', name: 'Speed', baseCost: 30, costGrowth: 2, maxLevel: 25 },
+  { id: 'bounty', name: 'Payout', baseCost: 50, costGrowth: 1.8, maxLevel: 100_000 },
+];
+
+export function upgradeDef(id: UpgradeId): UpgradeDef {
+  return UPGRADES.find((u) => u.id === id)!;
+}
+
+export function upgradeCost(id: UpgradeId, level: number): number {
+  const u = upgradeDef(id);
+  return clamp(Math.round(u.baseCost * u.costGrowth ** level));
+}
+
+/** Kept below the top wall health, so walls still take many hits at the very end. */
+const MAX_DAMAGE = MAX / 1000;
+
+export function damageAt(level: number): number {
+  return Math.min(MAX_DAMAGE, Math.round(10 * 1.15 ** level));
+}
+
+/** World units per second, before any boost. */
+export function speedAt(level: number): number {
+  return 70 * (1 + 0.08 * level);
+}
+
+export function ballCountAt(level: number): number {
+  return 1 + level;
+}
+
+export function payoutAt(level: number): number {
+  return 1 + 0.25 * level;
+}
+
+/** Walls pay this much more, layer by layer, and need this much more damage. */
+const LAYER_GROWTH = 1.1;
+
+/** Rooms it takes for income to grow enough to pay for the next level of an upgrade. */
+const roomsPerLevel = (id: UpgradeId): number =>
+  Math.log(upgradeDef(id).costGrowth) / Math.log(LAYER_GROWTH);
+
+/**
+ * Walls are numbered from 0 on each side.
+ *
+ * Power and layers grow at matching rates, so power alone keeps pace. The other
+ * upgrades multiply on top of that, so health also follows the levels a player
+ * is expected to have by that layer. `slowdown` then makes each layer take a
+ * little longer than the one before: that is the only long-term brake.
+ */
+export function wallHealth(layer: number): number {
+  const expected = (id: UpgradeId) => Math.min(layer / roomsPerLevel(id), upgradeDef(id).maxLevel);
+  const strength =
+    ballCountAt(expected('balls')) *
+    (speedAt(expected('speed')) / speedAt(0)) *
+    payoutAt(expected('bounty'));
+  const slowdown = (1 + layer / 14) ** 0.6;
+  return clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown));
+}
+
+export function wallReward(layer: number, payoutLevel: number): number {
+  return clamp(Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)));
+}
+
+/** Paid once all four walls of a room are gone. */
+export function roomBonus(room: number, payoutLevel: number): number {
+  return clamp(2 * wallReward(room, payoutLevel));
+}
+
+export function boostCost(incomePerSecond: number): number {
+  const raw = Math.max(10, incomePerSecond * BOOST_PRICE_SECONDS);
+  // Two significant figures, so the price does not flicker.
+  return clamp(Number(raw.toPrecision(2)));
+}

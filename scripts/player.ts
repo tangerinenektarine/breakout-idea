@@ -1,0 +1,71 @@
+/** A simple pretend player, used by the pacing report and the tests. */
+import { damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../src/game/shop.ts';
+import { type Ball, step, syncBalls } from '../src/game/sim.ts';
+import { type GameState, newGame, roomOf } from '../src/game/state.ts';
+
+/** Fractional income gained per token spent. */
+function value(state: GameState, id: UpgradeId): number {
+  const n = state.levels[id];
+  const gain = {
+    power: damageAt(n + 1) / damageAt(n),
+    speed: speedAt(n + 1) / speedAt(n),
+    balls: (n + 2) / (n + 1),
+    bounty: payoutAt(n + 1) / payoutAt(n),
+  }[id];
+  return (gain - 1) / nextCost(state, id);
+}
+
+export interface Options {
+  /** cheapest: buys whatever it can afford first. value: saves for the best deal. */
+  style: 'cheapest' | 'value';
+  boosts?: boolean;
+  /** Is the player there at this moment? Default: always. */
+  present?: (t: number) => boolean;
+}
+
+export interface Purchase {
+  t: number;
+  id: UpgradeId;
+}
+
+export interface Run {
+  state: GameState;
+  purchases: Purchase[];
+  marks: { t: number; state: GameState }[];
+}
+
+/** Seconds between the pretend player's decisions. */
+const tick = 0.5;
+
+export function play(seconds: number, marks: number[], o: Options): Run {
+  const state = newGame(0);
+  const balls: Ball[] = [];
+  const run: Run = { state, purchases: [], marks: [] };
+  const pending = [...marks];
+  for (let t = tick; t <= seconds; t += tick) {
+    syncBalls(balls, state);
+    step(state, balls, tick);
+
+    if (o.present?.(t) ?? true) {
+      for (;;) {
+        const open = UPGRADES.map((u) => u.id).filter((id) => !isMaxed(state, id));
+        const pick = open.sort((a, b) =>
+          o.style === 'cheapest'
+            ? nextCost(state, a) - nextCost(state, b)
+            : value(state, b) - value(state, a),
+        )[0]!;
+        if (!buyUpgrade(state, pick)) break;
+        run.purchases.push({ t, id: pick });
+      }
+      if (o.boosts && state.boostSeconds <= 0 && state.tokens >= currentBoostCost(state)) buyBoost(state);
+    }
+    while (pending.length && t >= pending[0]!) run.marks.push({ t: pending.shift()!, state: structuredClone(state) });
+  }
+  return run;
+}
+
+export function describe(state: GameState): string {
+  const l = state.levels;
+  return `room ${String(roomOf(state) + 1).padStart(4)}  walls ${String(state.wallsBroken).padStart(5)}  power ${String(l.power).padStart(3)}  balls ${String(l.balls + 1).padStart(2)}  speed ${String(l.speed).padStart(2)}  payout ${String(l.bounty).padStart(2)}`;
+}

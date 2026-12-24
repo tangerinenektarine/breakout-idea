@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  BALL_R, BOOST_SECONDS, damageAt, OFFLINE_CAP_SECONDS, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
+} from '../src/game/balance.ts';
+import { format, MAX } from '../src/game/numbers.ts';
+import { buyBoost, buyUpgrade } from '../src/game/shop.ts';
+import { type Ball, catchUp, fastForward, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
+import { type GameState, newGame, roomOf } from '../src/game/state.ts';
+
+function withLevels(power: number, balls: number, speed: number, layer = 0): GameState {
+  const s = newGame(0);
+  Object.assign(s.levels, { power, balls, speed });
+  for (const w of s.walls) { w.layer = layer; w.hp = wallHealth(layer); }
+  return s;
+}
+function run(s: GameState, seconds: number, dt: number) {
+  const balls: Ball[] = [];
+  syncBalls(balls, s);
+  const events = [];
+  for (let i = 0; i < Math.round(seconds / dt); i++) events.push(...step(s, balls, dt));
+  return { balls, events };
+}
+
+test('balls stay in the room at any speed and frame length', () => {
+  for (const dt of [1 / 120, 1 / 60, 0.25, 2, 30]) {
+    const s = withLevels(0, 29, 25);
+    s.boostSeconds = 300;
+    const balls: Ball[] = [];
+    syncBalls(balls, s);
+    for (let i = 0; i < 200; i++) {
+      step(s, balls, dt);
+      for (const b of balls) {
+        assert.ok(b.x >= BALL_R && b.x <= ROOM_W - BALL_R && b.y >= BALL_R && b.y <= ROOM_H - BALL_R);
+      }
+    }
+  }
+});
+
+test('frame length does not change the number of hits', () => {
+  const count = (dt: number) => run(withLevels(0, 9, 10, 200), 60, dt).events.length;
+  const slow = count(1);
+  for (const dt of [1 / 120, 1 / 30, 0.1]) assert.ok(Math.abs(count(dt) - slow) <= 2);
+});
+
+test('every hit damages the wall it touched, and a broken wall reveals a tougher one', () => {
+  const s = newGame(0);
+  const { events } = run(s, 30, 1 / 60);
+  assert.deepEqual(new Set(events.map((e) => e.side)), new Set([0, 1, 2, 3]));
+  const broken = events.filter((e) => e.type === 'break');
+  assert.ok(broken.length >= 4);
+  assert.equal(s.wallsBroken, broken.length);
+  for (const e of broken) assert.ok(wallHealth(e.layer + 1) > wallHealth(e.layer));
+  const paid = events.reduce((n, e) => n + (e.type === 'break' ? e.reward : e.type === 'room' ? e.bonus : 0), 0);
+  assert.equal(s.tokens, paid);
+  assert.equal(events.filter((e) => e.type === 'room').length, roomOf(s));
+});
+
+test('time away earns what the same time on screen earns', () => {
+  for (const [power, balls, speed, layer, seconds, boost] of [
+    [20, 2, 2, 19, 1800, 0], [84, 9, 14, 97, 3600, 0], [84, 9, 14, 97, 600, 300], [300, 29, 25, 400, 8 * 3600, 0],
+  ] as const) {
+    const a = withLevels(power, balls, speed, layer);
+    a.boostSeconds = boost;
+    const b = structuredClone(a);
+    run(a, seconds, 0.5);
+    fastForward(b, seconds);
+    assert.equal(b.boostSeconds, a.boostSeconds);
+    assert.ok(Math.abs(b.wallsBroken - a.wallsBroken) <= Math.max(4, a.wallsBroken * 0.03), `${a.wallsBroken} vs ${b.wallsBroken}`);
+    assert.ok(Math.abs(b.tokens / a.tokens - 1) < 0.12, `${a.tokens} vs ${b.tokens}`);
+  }
+});
+
+test('time away counts whole rooms once', () => {
+  const s = withLevels(50, 5, 5);
+  const p = fastForward(s, 600);
+  let expected = 0;
+  for (const w of s.walls) for (let l = 0; l < w.layer; l++) expected += wallReward(l, 0);
+  for (let r = 0; r < roomOf(s); r++) expected += roomBonus(r, 0);
+  assert.equal(p.tokens, expected);
+  assert.equal(p.rooms, roomOf(s));
+});
+
+test('time away is capped, and a clock that moved backwards gives nothing and takes nothing', () => {
+  const at = (ms: number) => { const s = withLevels(20, 2, 2); s.countedTo = 1e12; return { report: catchUp(s, 1e12 + ms), s }; };
+  const cap = at(OFFLINE_CAP_SECONDS * 1000);
+  const month = at(30 * 86400_000);
+  assert.equal(cap.report.capped, false);
+  assert.equal(month.report.capped, true);
+  assert.equal(month.report.tokens, cap.report.tokens);
+  const back = at(-5 * 86400_000);
+  assert.equal(back.report.tokens, 0);
+  assert.equal(back.report.seconds, 0);
+  assert.equal(back.s.tokens, 0);
+  assert.equal(back.s.countedTo, 1e12 - 5 * 86400_000);
+});
+
+test('buying spends tokens and never goes below zero', () => {
+  const s = newGame(0);
+  assert.equal(buyUpgrade(s, 'power'), false);
+  s.tokens = upgradeCost('power', 0);
+  assert.equal(buyUpgrade(s, 'power'), true);
+  assert.equal(s.tokens, 0);
+  assert.equal(s.levels.power, 1);
+  s.tokens = 1e6;
+  s.levels.balls = 29;
+  assert.equal(buyUpgrade(s, 'balls'), false);
+  assert.equal(s.tokens, 1e6);
+});
+
+test('a boost doubles speed, runs out, and pays for itself', () => {
+  const s = withLevels(20, 2, 2, 19);
+  s.tokens = 1e9;
+  for (let i = 0; i < 5; i++) assert.equal(buyBoost(s), true);
+  assert.equal(buyBoost(s), false);
+  assert.equal(s.boostSeconds, 5 * BOOST_SECONDS);
+  const plain = withLevels(0, 0, 0, 300);
+  const fast = withLevels(0, 0, 0, 300);
+  fast.boostSeconds = 60;
+  const ratio = run(fast, 60, 1 / 60).events.length / run(plain, 60, 1 / 60).events.length;
+  assert.ok(Math.abs(ratio - 2) < 0.1);
+  assert.equal(Math.round(fast.boostSeconds * 1000), 0);
+});
+
+test('numbers stay finite and readable at the extremes', () => {
+  const s = withLevels(100_000, 29, 25, 1_000_000);
+  s.levels.bounty = 100_000;
+  s.tokens = MAX;
+  run(s, 10, 1 / 60);
+  fastForward(s, OFFLINE_CAP_SECONDS);
+  assert.ok(Number.isFinite(s.tokens) && Number.isFinite(incomePerSecond(s)));
+  assert.ok(s.walls.every((w) => Number.isFinite(w.hp) && w.hp > 0));
+  assert.ok(wallHealth(1e6) / damageAt(1e5) >= 100);
+  assert.deepEqual(
+    [0, 999, 1000, 999_499, 999_999, 48_100_000, 3.4e18, 3.4e45, Infinity, NaN].map(format),
+    ['0', '999', '1.00K', '999K', '1.00M', '48.1M', '3.40Qi', '3.40e45', '1.0e300', '0'],
+  );
+});

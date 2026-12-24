@@ -1,0 +1,69 @@
+import { type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { clamp } from './numbers.ts';
+
+/** 0 top, 1 right, 2 bottom, 3 left. */
+export type Side = 0 | 1 | 2 | 3;
+export const SIDES: readonly Side[] = [0, 1, 2, 3];
+
+export interface Wall {
+  layer: number;
+  hp: number;
+}
+
+export interface GameState {
+  version: 1;
+  tokens: number;
+  wallsBroken: number;
+  levels: Record<UpgradeId, number>;
+  walls: [Wall, Wall, Wall, Wall];
+  boostSeconds: number;
+  /** Clock time (ms) up to which progress has been counted. */
+  countedTo: number;
+}
+
+export function newGame(now: number): GameState {
+  const wall = (): Wall => ({ layer: 0, hp: wallHealth(0) });
+  return {
+    version: 1,
+    tokens: 0,
+    wallsBroken: 0,
+    levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
+    walls: [wall(), wall(), wall(), wall()],
+    boostSeconds: 0,
+    countedTo: now,
+  };
+}
+
+/** The room you are in: the lowest layer still standing on any side. */
+export function roomOf(state: GameState): number {
+  return Math.min(...state.walls.map((w) => w.layer));
+}
+
+const MAX_LAYER = 1_000_000;
+
+const num = (x: unknown, fallback: number): number =>
+  typeof x === 'number' && Number.isFinite(x) ? x : fallback;
+const int = (x: unknown, max: number): number =>
+  Math.min(max, Math.max(0, Math.floor(num(x, 0))));
+
+/** Turn whatever was in storage into a valid state, or null if it is not a save. */
+export function restore(raw: unknown, now: number, boostMax: number): GameState | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (r.version !== 1 || !Array.isArray(r.walls) || r.walls.length !== 4) return null;
+  const s = newGame(now);
+  s.tokens = clamp(num(r.tokens, 0));
+  s.wallsBroken = clamp(Math.floor(num(r.wallsBroken, 0)));
+  const levels = (r.levels ?? {}) as Record<string, unknown>;
+  for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
+  for (const side of SIDES) {
+    const w = (r.walls[side] ?? {}) as Record<string, unknown>;
+    const layer = int(w.layer, MAX_LAYER);
+    const full = wallHealth(layer);
+    const hp = num(w.hp, full);
+    s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
+  }
+  s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
+  s.countedTo = num(r.countedTo, now);
+  return s;
+}

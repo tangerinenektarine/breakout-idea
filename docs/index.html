@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wall after wall</title>
+<meta name="claude:search" content="An endless idle breakout game for phones. Small balls bounce around a room seen from above and break its wallpapered walls; behind each wall is a tougher one. The player spends tokens from broken walls on power, extra balls, speed, payout and a short speed boost. Progress continues while away. Also: incremental game, idle brick breaker, clicker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123b43">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e2513c'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%23ffe3d3'/%3E%3Ccircle cx='18' cy='14' r='4' fill='%232f5fd0'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--ground:#123b43;--paper:#fffaf0;--ink:#1c1a26;--coin:#ffd34d;--soft:#a9cdd0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--paper);font:500 15px/1.3 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+#app{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;gap:10px}
+.purse{flex:1}
+#tokens{display:flex;align-items:center;gap:8px;font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em #d98f1f}
+#rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}
+.where{text-align:right}
+#room{font-size:18px;font-weight:800}
+#walls{color:var(--soft);font-size:14px}
+#menu-open{width:44px;height:44px;border-radius:12px;background:#1d525c;display:grid;place-items:center}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--ink);color:var(--paper);text-align:center;pointer-events:none}
+#warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:var(--ink);font-size:14px;text-align:center}
+#shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:#1d525c;color:#d5e8e9;text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
+.buy>*{position:relative}
+.buy .fill{position:absolute;inset:0;background:#2a6a75;transform:scaleX(0);transform-origin:left}
+.buy b{font-size:16px;font-weight:800;white-space:nowrap}
+.buy .cost{display:flex;align-items:center;gap:4px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.buy .coin{width:12px;height:12px}
+.buy .what{grid-column:1/-1;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.buy.can{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 #c9bda5}
+.buy.can .fill{display:none}
+.buy.can:active{transform:translateY(2px);box-shadow:0 1px 0 #c9bda5}
+#boost{grid-column:1/-1;min-height:52px}
+#boost.can{background:#e2513c;color:#fff;box-shadow:0 3px 0 #96301f}
+#boost.on .fill{display:block;background:#b83a28}
+#boost.on:not(.can){background:#7f2a1c;color:#fff}
+dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:var(--paper);color:var(--ink);font-size:16px}
+dialog::backdrop{background:rgba(8,30,35,.72)}
+dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
+dialog p{margin:0 0 12px}
+dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
+dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--ground);color:var(--paper);font-weight:800;margin-top:8px}
+dialog button.quiet{background:none;color:#a83321}
+@media (max-width:359px),(orientation:landscape) and (max-width:700px){
+#tokens{font-size:25px}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
+@media (orientation:landscape) and (max-height:520px){
+#app{max-width:900px;display:grid;grid-template:auto auto 1fr/1.1fr 1fr;gap:8px 14px}
+#stage{grid-area:1/1/4/2}#warning{grid-column:2}#shop{align-content:start}}
+</style>
+</head>
+<body>
+<main id="app">
+<header>
+<div class="purse"><div id="tokens"><span class="coin"></span><span id="token-count">0</span></div><div id="rate"></div></div>
+<div class="where"><div id="room">Room 1</div><div id="walls"></div></div>
+<button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
+</header>
+<p id="warning" hidden>This browser isn’t saving your progress.</p>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p></div>
+<div id="shop"></div>
+</main>
+<dialog id="away" aria-labelledby="away-title">
+<h2 id="away-title">While you were away</h2>
+<div class="big"><span class="coin"></span><span id="away-tokens"></span></div>
+<p id="away-walls"></p>
+<p id="away-time"></p>
+<button id="away-close" type="button">Keep going</button>
+</dialog>
+<dialog id="menu" aria-labelledby="menu-title">
+<h2 id="menu-title">Wall after wall</h2>
+<p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
+<p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser.</p>
+<button id="menu-close" type="button">Back to the game</button>
+<button id="restart" class="quiet" type="button">Start over</button>
+</dialog>
+<script>"use strict";
+(() => {
+  // src/game/numbers.ts
+  var MAX = 1e300;
+  function clamp(x) {
+    if (Number.isNaN(x) || x < 0) return 0;
+    return Math.min(x, MAX);
+  }
+  var UNITS = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+  function format(value) {
+    const x = clamp(value);
+    if (x < 1e3) return String(Math.floor(x));
+    let exp = Math.floor(Math.log10(x) / 3);
+    let scaled = x / 10 ** (exp * 3);
+    if (scaled >= 999.5) {
+      exp += 1;
+      scaled = 1;
+    }
+    const unit = UNITS[exp];
+    if (unit === void 0) return x.toExponential(x < 1e100 ? 2 : 1).replace("e+", "e");
+    return scaled.toFixed(scaled < 9.995 ? 2 : scaled < 99.95 ? 1 : 0) + unit;
+  }
+  function formatCount(value) {
+    return value < 1e6 ? String(Math.floor(value)) : format(value);
+  }
+  function formatDuration(seconds) {
+    const s = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor(s % 3600 / 60);
+    if (h > 0) return m > 0 ? `${h} h ${m} min` : `${h} h`;
+    if (m > 0) return `${m} min`;
+    return `${s} s`;
+  }
+
+  // src/game/balance.ts
+  var ROOM_W = 100;
+  var ROOM_H = 116;
+  var BALL_R = 3;
+  var OFFLINE_CAP_SECONDS = 8 * 3600;
+  var BOOST_MULTIPLIER = 2;
+  var BOOST_SECONDS = 60;
+  var BOOST_MAX_SECONDS = 300;
+  var BOOST_PRICE_SECONDS = 25;
+  var UPGRADES = [
+    { id: "power", name: "Power", baseCost: 15, costGrowth: 1.15, maxLevel: 1e5 },
+    { id: "balls", name: "Extra ball", baseCost: 40, costGrowth: 3.5, maxLevel: 29 },
+    { id: "speed", name: "Speed", baseCost: 30, costGrowth: 2, maxLevel: 25 },
+    { id: "bounty", name: "Payout", baseCost: 50, costGrowth: 1.8, maxLevel: 1e5 }
+  ];
+  function upgradeDef(id) {
+    return UPGRADES.find((u) => u.id === id);
+  }
+  function upgradeCost(id, level) {
+    const u = upgradeDef(id);
+    return clamp(Math.round(u.baseCost * u.costGrowth ** level));
+  }
+  var MAX_DAMAGE = MAX / 1e3;
+  function damageAt(level) {
+    return Math.min(MAX_DAMAGE, Math.round(10 * 1.15 ** level));
+  }
+  function speedAt(level) {
+    return 70 * (1 + 0.08 * level);
+  }
+  function ballCountAt(level) {
+    return 1 + level;
+  }
+  function payoutAt(level) {
+    return 1 + 0.25 * level;
+  }
+  var LAYER_GROWTH = 1.1;
+  var roomsPerLevel = (id) => Math.log(upgradeDef(id).costGrowth) / Math.log(LAYER_GROWTH);
+  function wallHealth(layer) {
+    const expected = (id) => Math.min(layer / roomsPerLevel(id), upgradeDef(id).maxLevel);
+    const strength = ballCountAt(expected("balls")) * (speedAt(expected("speed")) / speedAt(0)) * payoutAt(expected("bounty"));
+    const slowdown = (1 + layer / 14) ** 0.6;
+    return clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown));
+  }
+  function wallReward(layer, payoutLevel) {
+    return clamp(Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)));
+  }
+  function roomBonus(room, payoutLevel) {
+    return clamp(2 * wallReward(room, payoutLevel));
+  }
+  function boostCost(incomePerSecond2) {
+    const raw = Math.max(10, incomePerSecond2 * BOOST_PRICE_SECONDS);
+    return clamp(Number(raw.toPrecision(2)));
+  }
+
+  // src/game/state.ts
+  var SIDES = [0, 1, 2, 3];
+  function newGame(now) {
+    const wall = () => ({ layer: 0, hp: wallHealth(0) });
+    return {
+      version: 1,
+      tokens: 0,
+      wallsBroken: 0,
+      levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
+      walls: [wall(), wall(), wall(), wall()],
+      boostSeconds: 0,
+      countedTo: now
+    };
+  }
+  function roomOf(state2) {
+    return Math.min(...state2.walls.map((w) => w.layer));
+  }
+  var MAX_LAYER = 1e6;
+  var num = (x, fallback) => typeof x === "number" && Number.isFinite(x) ? x : fallback;
+  var int = (x, max) => Math.min(max, Math.max(0, Math.floor(num(x, 0))));
+  function restore(raw, now, boostMax) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const r = raw;
+    if (r.version !== 1 || !Array.isArray(r.walls) || r.walls.length !== 4) return null;
+    const s = newGame(now);
+    s.tokens = clamp(num(r.tokens, 0));
+    s.wallsBroken = clamp(Math.floor(num(r.wallsBroken, 0)));
+    const levels = r.levels ?? {};
+    for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
+    for (const side of SIDES) {
+      const w = r.walls[side] ?? {};
+      const layer = int(w.layer, MAX_LAYER);
+      const full = wallHealth(layer);
+      const hp = num(w.hp, full);
+      s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
+    }
+    s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
+    s.countedTo = num(r.countedTo, now);
+    return s;
+  }
+
+  // src/game/save.ts
+  var KEY = "wall-after-wall/save/1";
+  function deviceStore() {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  }
+  function load(store2, now) {
+    try {
+      const text = store2?.getItem(KEY);
+      const state2 = text ? restore(JSON.parse(text), now, BOOST_MAX_SECONDS) : null;
+      if (state2) return { state: state2, isNew: false };
+    } catch {
+    }
+    return { state: newGame(now), isNew: true };
+  }
+  function save(store2, state2) {
+    if (!store2) return false;
+    try {
+      store2.setItem(KEY, JSON.stringify(state2));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // src/game/tokens.ts
+  function grantTokens(state2, amount, _source) {
+    const granted = clamp(amount);
+    state2.tokens = clamp(state2.tokens + granted);
+    return granted;
+  }
+  function spendTokens(state2, amount) {
+    if (!(amount >= 0) || state2.tokens < amount) return false;
+    state2.tokens = clamp(state2.tokens - amount);
+    return true;
+  }
+
+  // src/game/sim.ts
+  function ballAngle(index) {
+    const spread = index * 0.618034 % 1;
+    return (40 + 10 * spread) * Math.PI / 180;
+  }
+  function makeBall(index) {
+    const a = ballAngle(index);
+    const quadrant = index % 4;
+    return {
+      x: ROOM_W / 2,
+      y: ROOM_H / 2,
+      dx: Math.cos(a) * (quadrant === 0 || quadrant === 3 ? 1 : -1),
+      dy: Math.sin(a) * (quadrant < 2 ? -1 : 1)
+    };
+  }
+  function syncBalls(balls2, state2) {
+    const want = ballCountAt(state2.levels.balls);
+    while (balls2.length < want) balls2.push(makeBall(balls2.length));
+    balls2.length = want;
+  }
+  function scatterBalls(balls2, random) {
+    for (const ball of balls2) {
+      ball.x = BALL_R + random() * (ROOM_W - 2 * BALL_R);
+      ball.y = BALL_R + random() * (ROOM_H - 2 * BALL_R);
+    }
+  }
+  function hitWall(state2, side, at, events) {
+    const wall = state2.walls[side];
+    wall.hp -= damageAt(state2.levels.power);
+    if (wall.hp > 0) {
+      events.push({ type: "hit", side, at });
+      return;
+    }
+    const roomBefore = roomOf(state2);
+    const layer = wall.layer;
+    const reward = grantTokens(state2, wallReward(layer, state2.levels.bounty), "wall");
+    wall.layer += 1;
+    wall.hp = wallHealth(wall.layer);
+    state2.wallsBroken += 1;
+    events.push({ type: "break", side, at, layer, reward });
+    if (roomOf(state2) > roomBefore) {
+      const bonus = grantTokens(state2, roomBonus(roomBefore, state2.levels.bounty), "room");
+      events.push({ type: "room", side, at, room: roomBefore + 1, bonus });
+    }
+  }
+  function step(state2, balls2, seconds) {
+    const events = [];
+    let left = seconds;
+    while (left > 0) {
+      const boosted = state2.boostSeconds > 0;
+      const dt = boosted ? Math.min(left, state2.boostSeconds) : left;
+      const distance = speedAt(state2.levels.speed) * (boosted ? BOOST_MULTIPLIER : 1) * dt;
+      for (const ball of balls2) moveBall(state2, ball, distance, events);
+      if (boosted) state2.boostSeconds = Math.max(0, state2.boostSeconds - dt);
+      left -= dt;
+    }
+    return events;
+  }
+  var MIN = BALL_R;
+  var MAX_X = ROOM_W - BALL_R;
+  var MAX_Y = ROOM_H - BALL_R;
+  function moveBall(state2, ball, distance, events) {
+    let left = distance;
+    for (; ; ) {
+      const toX = (ball.dx > 0 ? MAX_X - ball.x : ball.x - MIN) / Math.abs(ball.dx);
+      const toY = (ball.dy > 0 ? MAX_Y - ball.y : ball.y - MIN) / Math.abs(ball.dy);
+      const travel = Math.min(toX, toY);
+      if (travel > left) {
+        ball.x += ball.dx * left;
+        ball.y += ball.dy * left;
+        return;
+      }
+      left -= travel;
+      ball.x += ball.dx * travel;
+      ball.y += ball.dy * travel;
+      if (toX <= toY) {
+        ball.x = ball.dx > 0 ? MAX_X : MIN;
+        const side = ball.dx > 0 ? 1 : 3;
+        ball.dx = -ball.dx;
+        hitWall(state2, side, ball.y, events);
+      } else {
+        ball.y = ball.dy > 0 ? MAX_Y : MIN;
+        const side = ball.dy > 0 ? 2 : 0;
+        ball.dy = -ball.dy;
+        hitWall(state2, side, ball.x, events);
+      }
+    }
+  }
+  function hitsPerSecond(state2, side) {
+    const vertical = side === 0 || side === 2;
+    let sum = 0;
+    for (let i = 0; i < ballCountAt(state2.levels.balls); i++) {
+      const a = ballAngle(i);
+      sum += vertical ? Math.sin(a) : Math.cos(a);
+    }
+    const roundTrip = 2 * ((vertical ? ROOM_H : ROOM_W) - 2 * BALL_R);
+    return sum * speedAt(state2.levels.speed) / roundTrip;
+  }
+  function incomePerSecond(state2) {
+    const damage = damageAt(state2.levels.power);
+    let total = 0;
+    for (const side of SIDES) {
+      const { layer } = state2.walls[side];
+      const hits = Math.max(1, Math.ceil(wallHealth(layer) / damage));
+      const pay = wallReward(layer, state2.levels.bounty) + roomBonus(layer, state2.levels.bounty) / 4;
+      total += pay * hitsPerSecond(state2, side) / hits;
+    }
+    return clamp(total);
+  }
+  function fastForward(state2, seconds) {
+    const wallsBefore = state2.wallsBroken;
+    const roomBefore = roomOf(state2);
+    const damage = damageAt(state2.levels.power);
+    const boosted = Math.min(seconds, state2.boostSeconds);
+    const effective = seconds + boosted * (BOOST_MULTIPLIER - 1);
+    let tokens = 0;
+    for (const side of SIDES) {
+      const wall = state2.walls[side];
+      let hits = Math.round(hitsPerSecond(state2, side) * effective);
+      while (hits > 0) {
+        const needed = Math.ceil(wall.hp / damage);
+        if (hits < needed) {
+          wall.hp -= hits * damage;
+          break;
+        }
+        hits -= needed;
+        tokens += grantTokens(state2, wallReward(wall.layer, state2.levels.bounty), "wall");
+        wall.layer += 1;
+        wall.hp = wallHealth(wall.layer);
+        state2.wallsBroken += 1;
+      }
+    }
+    const roomAfter = roomOf(state2);
+    for (let r = roomBefore; r < roomAfter; r++) {
+      tokens += grantTokens(state2, roomBonus(r, state2.levels.bounty), "room");
+    }
+    state2.boostSeconds -= boosted;
+    return {
+      seconds,
+      walls: state2.wallsBroken - wallsBefore,
+      rooms: roomAfter - roomBefore,
+      tokens: clamp(tokens)
+    };
+  }
+  function catchUp(state2, now) {
+    const away = Math.max(0, (now - state2.countedTo) / 1e3);
+    const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
+    state2.countedTo = now;
+    return { ...fastForward(state2, seconds), capped: away > OFFLINE_CAP_SECONDS };
+  }
+
+  // src/game/shop.ts
+  function isMaxed(state2, id) {
+    return state2.levels[id] >= upgradeDef(id).maxLevel;
+  }
+  function nextCost(state2, id) {
+    return upgradeCost(id, state2.levels[id]);
+  }
+  function buyUpgrade(state2, id) {
+    if (isMaxed(state2, id) || !spendTokens(state2, nextCost(state2, id))) return false;
+    state2.levels[id] += 1;
+    return true;
+  }
+  function currentBoostCost(state2) {
+    return boostCost(incomePerSecond(state2));
+  }
+  function boostFits(state2) {
+    return state2.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
+  }
+  function buyBoost(state2) {
+    if (!boostFits(state2) || !spendTokens(state2, currentBoostCost(state2))) return false;
+    state2.boostSeconds += BOOST_SECONDS;
+    return true;
+  }
+
+  // src/ui/wallpaper.ts
+  var TILE = 6;
+  var dot = (c, x, y, r) => {
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+  };
+  var poly = (c, ...p) => {
+    c.beginPath();
+    for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+    c.closePath();
+    c.fill();
+  };
+  var PAPERS = [
+    { base: "#e2513c", ink: "#ffc9b0", draw: (c) => {
+      dot(c, 1.5, 1.5, 0.8);
+      dot(c, 4.5, 4.5, 0.8);
+    } },
+    { base: "#2f5fd0", ink: "#8fb4ff", draw: (c) => {
+      c.fillRect(0, 0, 1.6, 6);
+      c.fillRect(3, 0, 0.6, 6);
+    } },
+    { base: "#f2b632", ink: "#c4641f", draw: (c) => poly(c, 3, 0.9, 4.7, 3, 3, 5.1, 1.3, 3) },
+    { base: "#1f8a7d", ink: "#a9ecd3", draw: (c) => {
+      c.beginPath();
+      for (const [x, y] of [[3, 0], [0, 3], [6, 3]]) {
+        c.moveTo(x + 2.4, y);
+        c.arc(x, y, 2.4, 0, Math.PI);
+      }
+      c.stroke();
+    } },
+    { base: "#f08bb4", ink: "#a82a5e", draw: (c) => {
+      for (const y of [1.2, 4.2]) {
+        c.beginPath();
+        c.moveTo(-1, y - 1);
+        c.lineTo(0, y);
+        c.lineTo(1.5, y + 1.5);
+        c.lineTo(3, y);
+        c.lineTo(4.5, y + 1.5);
+        c.lineTo(6, y);
+        c.lineTo(7, y + 1);
+        c.stroke();
+      }
+    } },
+    { base: "#70429f", ink: "#f6c94b", draw: (c) => {
+      c.fillRect(2.6, 1.4, 0.8, 3.2);
+      c.fillRect(1.4, 2.6, 3.2, 0.8);
+    } },
+    { base: "#a8c83a", ink: "#4c7a25", draw: (c) => {
+      c.fillRect(0, 0, 6, 0.45);
+      c.fillRect(0, 3, 6, 0.45);
+      c.fillRect(1.2, 0, 0.45, 3);
+      c.fillRect(4.2, 3, 0.45, 3);
+    } },
+    { base: "#6fc5e8", ink: "#1f6a96", draw: (c) => {
+      c.fillRect(0, 0, 1.5, 1.5);
+      c.fillRect(3, 3, 1.5, 1.5);
+      c.fillRect(1.5, 1.5, 1.5, 1.5);
+      c.fillRect(4.5, 4.5, 1.5, 1.5);
+    } }
+  ];
+  function paperFor(layer) {
+    return PAPERS[layer % PAPERS.length];
+  }
+  var FLOORS = ["#ffe3d3", "#d9e9ff", "#ffefb5", "#d3f1e3", "#ffdbe8"];
+  function floorFor(room) {
+    return FLOORS[room % FLOORS.length];
+  }
+  function makePatterns(ctx, scale) {
+    const tilePx = Math.max(8, Math.round(TILE * scale));
+    const fills = PAPERS.map((p) => {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = tilePx;
+      const c = tile.getContext("2d");
+      c.scale(tilePx / TILE, tilePx / TILE);
+      c.fillStyle = p.base;
+      c.fillRect(0, 0, TILE, TILE);
+      c.fillStyle = c.strokeStyle = p.ink;
+      c.lineWidth = 0.7;
+      p.draw(c);
+      return ctx.createPattern(tile, "repeat");
+    });
+    return { fills, tilePx };
+  }
+
+  // src/ui/renderer.ts
+  var EDGES = [0, 7, 9.6, 11.4];
+  var BEHIND = [7, 9.6, 11.4, 11.4];
+  var MARGIN = 11.4;
+  var VIEW_W = ROOM_W + 2 * MARGIN;
+  var VIEW_H = ROOM_H + 2 * MARGIN;
+  var INK = "#1c1a26";
+  var VOID = "#0a262c";
+  var FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
+  var BALLS = ["#e2513c", "#2f5fd0", "#f2b632", "#1f8a7d", "#f08bb4", "#70429f"];
+  var SLIDE_TIME = 0.42;
+  var WIPE_TIME = 0.6;
+  var MAX_CRACKS = 9;
+  var MAX_CHUNKS = 140;
+  var MAX_POPUPS = 10;
+  var sideLength = (side) => side % 2 === 0 ? ROOM_W : ROOM_H;
+  var Renderer = class {
+    constructor(canvas) {
+      this.reducedMotion = false;
+      this.scale = 1;
+      this.originX = 0;
+      this.originY = 0;
+      this.walls = SIDES.map(() => ({ slide: 0, kick: 0, cracks: [] }));
+      this.chunks = [];
+      this.popups = [];
+      this.shake = 0;
+      this.wipe = { x: 0, y: 0, from: 0, left: 0 };
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d", { alpha: false });
+      this.patterns = makePatterns(this.ctx, 1);
+    }
+    resize(cssWidth, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = Math.max(1, Math.round(cssWidth * dpr));
+      this.canvas.height = Math.max(1, Math.round(cssHeight * dpr));
+      this.scale = Math.min(this.canvas.width / VIEW_W, this.canvas.height / VIEW_H);
+      this.originX = this.canvas.width / 2 - ROOM_W / 2 * this.scale;
+      this.originY = this.canvas.height / 2 - ROOM_H / 2 * this.scale;
+      this.patterns = makePatterns(this.ctx, this.scale);
+    }
+    /** Forget running effects and match the state, after loading or time away. */
+    reset(state2) {
+      this.chunks = [];
+      this.popups = [];
+      this.shake = 0;
+      this.wipe.left = 0;
+      for (const side of SIDES) {
+        this.walls[side] = { slide: 0, kick: 0, cracks: [] };
+        while (this.addCrack(state2, side, Math.random() * sideLength(side))) ;
+      }
+    }
+    handle(events, state2) {
+      const calm = this.reducedMotion;
+      for (const e of events) {
+        const view = this.walls[e.side];
+        if (e.type === "hit") {
+          this.addCrack(state2, e.side, e.at);
+          if (!calm) {
+            view.kick = 1;
+            this.burst(e.side, e.at, 2, state2.walls[e.side].layer, 4);
+          }
+        } else if (e.type === "break") {
+          view.cracks = [];
+          this.popup(e.side, e.at, `+${format(e.reward)}`);
+          if (!calm) {
+            view.slide = SLIDE_TIME;
+            this.shake = Math.max(this.shake, 0.6);
+            this.burst(e.side, e.at, 20, e.layer, sideLength(e.side) * 0.8);
+          }
+        } else if (!calm) {
+          const [x, y] = place(e.side, e.at, 0);
+          if (this.wipe.left <= 0) this.wipe.from = e.room - 1;
+          this.wipe = { ...this.wipe, x, y, left: WIPE_TIME };
+          this.shake = 1;
+        }
+      }
+    }
+    addCrack(state2, side, at) {
+      const view = this.walls[side];
+      const { layer, hp } = state2.walls[side];
+      const wanted = Math.ceil((1 - hp / wallHealth(layer)) * MAX_CRACKS);
+      if (view.cracks.length >= wanted) return false;
+      const path = new Path2D();
+      const depth = EDGES[1];
+      for (const lean of [-1, 0.2, 1.1]) {
+        let x = at;
+        path.moveTo(x, 0);
+        const reach = lean === 0.2 ? 4 : 3;
+        for (let i = 1; i <= reach; i++) {
+          x += lean * 1.8 + (Math.random() - 0.5) * 2.4;
+          path.lineTo(x, i / 4 * depth);
+        }
+      }
+      view.cracks.push(path);
+      return true;
+    }
+    burst(side, at, count, layer, spread) {
+      const paper = paperFor(layer);
+      for (let i = 0; i < count && this.chunks.length < MAX_CHUNKS; i++) {
+        const big = count > 4;
+        const along = Math.min(sideLength(side), Math.max(0, at + (Math.random() - 0.5) * spread));
+        const [x, y] = place(side, along, big ? Math.random() * 6 : 0);
+        const [ix, iy] = place(side, along, -1);
+        const [ox, oy] = place(side, along, 0);
+        const inward = big ? 18 + Math.random() * 60 : 12 + Math.random() * 18;
+        const drift = (Math.random() - 0.5) * (big ? 70 : 40);
+        const size = big ? 2 + Math.random() * 4 : 0.9 + Math.random();
+        this.chunks.push({
+          x,
+          y,
+          vx: (ix - ox) * inward + (iy - oy) * drift,
+          vy: (iy - oy) * inward + (ix - ox) * drift,
+          a: Math.random() * 6,
+          va: (Math.random() - 0.5) * 14,
+          w: size,
+          h: size * (0.5 + Math.random() * 0.5),
+          color: i % 3 === 0 ? "#fffaf0" : i % 3 === 1 ? paper.ink : paper.base,
+          life: big ? 0.6 + Math.random() * 0.4 : 0.3
+        });
+      }
+    }
+    popup(side, at, text) {
+      if (this.popups.length >= MAX_POPUPS) this.popups.shift();
+      const length = sideLength(side);
+      const [x, y] = place(side, Math.min(length - 14, Math.max(14, at)), -9);
+      this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text, life: 1 });
+    }
+    draw(state2, balls2, dt) {
+      const { ctx, scale } = this;
+      this.advance(dt);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "#123b43";
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      const jolt = this.shake ** 2 * 1.6;
+      const sx = (Math.random() - 0.5) * 2 * jolt;
+      const sy = (Math.random() - 0.5) * 2 * jolt;
+      ctx.setTransform(scale, 0, 0, scale, this.originX + sx * scale, this.originY + sy * scale);
+      ctx.fillStyle = VOID;
+      ctx.fillRect(-MARGIN, -MARGIN, VIEW_W, VIEW_H);
+      for (const side of SIDES) this.drawWall(state2, side);
+      this.drawFloor(state2);
+      this.drawBalls(state2, balls2);
+      this.drawChunks();
+      this.drawPopups();
+    }
+    advance(dt) {
+      this.shake = Math.max(0, this.shake - dt * 3.2);
+      this.wipe.left = Math.max(0, this.wipe.left - dt);
+      for (const w of this.walls) {
+        w.slide = Math.max(0, w.slide - dt);
+        w.kick = Math.max(0, w.kick - dt * 9);
+      }
+      const drag = Math.exp(-3.5 * dt);
+      for (const c of this.chunks) {
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vx *= drag;
+        c.vy *= drag;
+        c.a += c.va * dt;
+        c.life -= dt;
+      }
+      this.chunks = this.chunks.filter((c) => c.life > 0);
+      for (const p of this.popups) {
+        p.life -= dt;
+        if (!this.reducedMotion) p.y -= dt * 7;
+      }
+      this.popups = this.popups.filter((p) => p.life > 0);
+    }
+    drawWall(state2, side) {
+      const { ctx } = this;
+      const view = this.walls[side];
+      const { layer, hp } = state2.walls[side];
+      const length = sideLength(side);
+      const t = 1 - view.slide / SLIDE_TIME;
+      const ease = 1 - (1 - t) ** 3 * (1 - 1.6 * t);
+      const edge = EDGES.map((e, i) => BEHIND[i] + (e - BEHIND[i]) * ease);
+      edge[0] += view.kick * 0.7;
+      ctx.save();
+      if (side === 0) ctx.transform(1, 0, 0, -1, 0, 0);
+      else if (side === 1) ctx.transform(0, 1, 1, 0, ROOM_W, 0);
+      else if (side === 2) ctx.transform(1, 0, 0, 1, 0, ROOM_H);
+      else ctx.transform(0, 1, -1, 0, 0, 0);
+      for (let i = 2; i >= 0; i--) {
+        const a = edge[i];
+        const b = edge[i + 1];
+        if (b - a < 0.05) continue;
+        ctx.beginPath();
+        ctx.moveTo(-a, a);
+        ctx.lineTo(length + a, a);
+        ctx.lineTo(length + b, b);
+        ctx.lineTo(-b, b);
+        ctx.closePath();
+        ctx.save();
+        const k = TILE / this.patterns.tilePx;
+        ctx.scale(k, k);
+        ctx.fillStyle = this.patterns.fills[(layer + i) % this.patterns.fills.length];
+        ctx.fill();
+        ctx.restore();
+        if (i > 0) {
+          ctx.fillStyle = `rgba(10,30,36,${i * 0.22})`;
+          ctx.fill();
+        }
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+      const front = edge[0];
+      ctx.translate(0, front);
+      ctx.lineJoin = "round";
+      for (const c of view.cracks) {
+        ctx.strokeStyle = "#fffaf0";
+        ctx.lineWidth = 1.5;
+        ctx.stroke(c);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 0.7;
+        ctx.stroke(c);
+      }
+      const left = Math.max(0, hp / wallHealth(layer));
+      ctx.fillStyle = INK;
+      ctx.fillRect(0, 0, length, 1.5);
+      ctx.fillStyle = "#fffaf0";
+      ctx.fillRect(length * (1 - left) / 2, 0.35, length * left, 0.8);
+      ctx.restore();
+      const [x, y] = place(side, length / 2, front + 4.2);
+      ctx.save();
+      ctx.translate(x, y);
+      if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
+      this.label(format(Math.ceil(hp)), 0, 0, 4.6, "#fff");
+      ctx.restore();
+    }
+    label(text, x, y, size, color) {
+      const { ctx } = this;
+      ctx.font = `800 ${size}px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = size * 0.36;
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+    }
+    drawFloor(state2) {
+      const { ctx, wipe } = this;
+      const room = roomOf(state2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, ROOM_W, ROOM_H);
+      ctx.clip();
+      let pop = 0;
+      if (wipe.left > 0) {
+        const t = 1 - wipe.left / WIPE_TIME;
+        pop = Math.sin(t * Math.PI) * 0.18;
+        ctx.fillStyle = floorFor(wipe.from);
+        ctx.fillRect(0, 0, ROOM_W, ROOM_H);
+        ctx.beginPath();
+        ctx.arc(wipe.x, wipe.y, 160 * t, 0, Math.PI * 2);
+        ctx.fillStyle = "#fffaf0";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(wipe.x, wipe.y, Math.max(0, 160 * t - 7), 0, Math.PI * 2);
+        ctx.fillStyle = floorFor(room);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = floorFor(room);
+        ctx.fillRect(0, 0, ROOM_W, ROOM_H);
+      }
+      const text = formatCount(room + 1);
+      ctx.font = `900 ${Math.min(58, 125 / text.length) * (1 + pop)}px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(28,26,38,0.1)";
+      ctx.fillText(text, ROOM_W / 2, ROOM_H / 2 + 2);
+      ctx.restore();
+    }
+    drawBalls(state2, balls2) {
+      const { ctx } = this;
+      const boosted = state2.boostSeconds > 0;
+      if (!this.reducedMotion) {
+        const speed = speedAt(state2.levels.speed) * (boosted ? BOOST_MULTIPLIER : 1);
+        const tail = Math.min(34, speed * 0.085);
+        ctx.lineCap = "round";
+        ctx.globalAlpha = boosted ? 0.5 : 0.28;
+        balls2.forEach((b, i) => {
+          const backX = (b.dx > 0 ? b.x - BALL_R : ROOM_W - BALL_R - b.x) / Math.abs(b.dx);
+          const backY = (b.dy > 0 ? b.y - BALL_R : ROOM_H - BALL_R - b.y) / Math.abs(b.dy);
+          const len = Math.max(0, Math.min(tail, backX, backY));
+          ctx.strokeStyle = BALLS[i % BALLS.length];
+          ctx.lineWidth = BALL_R * 1.5;
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - b.dx * len, b.y - b.dy * len);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      }
+      balls2.forEach((b, i) => {
+        ctx.fillStyle = INK;
+        circle(ctx, b.x, b.y, BALL_R);
+        ctx.fillStyle = BALLS[i % BALLS.length];
+        circle(ctx, b.x, b.y, BALL_R - 0.6);
+        ctx.fillStyle = "#fffaf0";
+        circle(ctx, b.x - 0.8, b.y - 0.9, 0.7);
+      });
+    }
+    drawChunks() {
+      const { ctx } = this;
+      for (const c of this.chunks) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, c.life * 3);
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.a);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 0.35;
+        ctx.strokeRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.restore();
+      }
+    }
+    drawPopups() {
+      for (const p of this.popups) {
+        this.ctx.globalAlpha = Math.min(1, p.life * 2.5);
+        this.label(p.text, p.x, p.y, 6.4, "#ffd34d");
+      }
+      this.ctx.globalAlpha = 1;
+    }
+  };
+  function circle(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function place(side, along, out) {
+    if (side === 0) return [along, -out];
+    if (side === 1) return [ROOM_W + out, along];
+    if (side === 2) return [along, ROOM_H + out];
+    return [-out, along];
+  }
+
+  // src/ui/main.ts
+  var AWAY_GAP_SECONDS = 2;
+  var AWAY_REPORT_SECONDS = 60;
+  var SAVE_EVERY_MS = 5e3;
+  var HUD_EVERY_MS = 100;
+  var $ = (id) => document.getElementById(id);
+  var setText = (el, text) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+  var store = deviceStore();
+  var { state } = load(store, Date.now());
+  var balls = [];
+  var renderer = new Renderer($("view"));
+  var effect = {
+    power: (n) => format(damageAt(n)),
+    balls: (n) => String(ballCountAt(n)),
+    speed: (n) => `${Math.round(speedAt(n) / speedAt(0) * 100)}%`,
+    bounty: (n) => `×${payoutAt(n) < 1e3 ? payoutAt(n) : format(payoutAt(n))}`
+  };
+  function makeButton(id, name, buy) {
+    const root = document.createElement("button");
+    root.type = "button";
+    root.id = id;
+    root.className = "buy";
+    const part = (tag, cls) => {
+      const el = document.createElement(tag);
+      el.className = cls;
+      root.append(el);
+      return el;
+    };
+    const b = { root, fill: part("span", "fill"), name: part("b", ""), cost: part("span", "cost"), what: part("span", "what") };
+    b.name.textContent = name;
+    let timer = 0;
+    let held = false;
+    const attempt = () => {
+      if (buy()) drawHud();
+    };
+    const release = () => window.clearTimeout(timer);
+    const repeat = () => {
+      held = true;
+      attempt();
+      timer = window.setTimeout(repeat, 90);
+    };
+    root.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      release();
+      held = false;
+      timer = window.setTimeout(repeat, 400);
+    });
+    for (const type of ["pointerup", "pointercancel", "pointerleave"]) root.addEventListener(type, release);
+    window.addEventListener("blur", release);
+    document.addEventListener("visibilitychange", release);
+    root.addEventListener("contextmenu", (e) => e.preventDefault());
+    root.addEventListener("click", () => {
+      if (!held) attempt();
+      held = false;
+    });
+    $("shop").append(root);
+    return b;
+  }
+  var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(state, u.id)) }));
+  var boostButton = makeButton("boost", "Double speed", () => buyBoost(state));
+  function drawButton(ui, cost, what, fill) {
+    const can = cost !== null && state.tokens >= cost;
+    ui.root.classList.toggle("can", can);
+    ui.root.setAttribute("aria-disabled", String(!can));
+    const text = cost === null ? "Max" : format(cost);
+    if (ui.cost.dataset.text !== text) {
+      ui.cost.dataset.text = text;
+      ui.cost.textContent = text;
+      if (cost !== null) {
+        const coin = document.createElement("span");
+        coin.className = "coin";
+        ui.cost.prepend(coin);
+      }
+    }
+    setText(ui.what, what);
+    ui.fill.style.transform = `scaleX(${fill ?? (cost ? Math.min(1, state.tokens / cost) : 0)})`;
+  }
+  function drawHud() {
+    setText($("token-count"), format(state.tokens));
+    const boosting = state.boostSeconds > 0;
+    const income = incomePerSecond(state) * (boosting ? BOOST_MULTIPLIER : 1);
+    setText($("rate"), `about ${income < 10 ? income.toFixed(1) : format(income)} / sec`);
+    setText($("room"), `Room ${formatCount(roomOf(state) + 1)}`);
+    setText($("walls"), `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? "wall" : "walls"} broken`);
+    $("hint").hidden = Object.values(state.levels).some((n) => n > 0);
+    for (const { id, ui } of upgradeButtons) {
+      const level = state.levels[id];
+      const maxed = isMaxed(state, id);
+      drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
+    }
+    const left = Math.ceil(state.boostSeconds);
+    boostButton.root.classList.toggle("on", boosting);
+    drawButton(
+      boostButton,
+      boostFits(state) ? currentBoostCost(state) : null,
+      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : `All balls, for ${BOOST_SECONDS} seconds`,
+      boosting ? state.boostSeconds / BOOST_MAX_SECONDS : void 0
+    );
+  }
+  function showAway(r) {
+    if (r.seconds < AWAY_REPORT_SECONDS || r.walls === 0) return;
+    setText($("away-tokens"), `+${format(r.tokens)}`);
+    const walls = `${formatCount(r.walls)} ${r.walls === 1 ? "wall" : "walls"} broken`;
+    setText($("away-walls"), r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? "room" : "rooms"} further in.` : `${walls}.`);
+    setText($("away-time"), r.capped ? `Counted ${formatDuration(r.seconds)}, the most for one absence.` : `Counted ${formatDuration(r.seconds)}.`);
+    const dialog = $("away");
+    if (!dialog.open) dialog.showModal();
+  }
+  $("away-close").addEventListener("click", () => $("away").close());
+  var menu = $("menu");
+  var restart = $("restart");
+  $("menu-open").addEventListener("click", () => {
+    restart.textContent = "Start over";
+    menu.showModal();
+  });
+  $("menu-close").addEventListener("click", () => menu.close());
+  restart.addEventListener("click", () => {
+    if (restart.textContent === "Start over") {
+      restart.textContent = "Tap again to erase all progress";
+      return;
+    }
+    state = newGame(Date.now());
+    balls.length = 0;
+    renderer.reset(state);
+    persist();
+    menu.close();
+    drawHud();
+  });
+  function persist() {
+    $("warning").hidden = save(store, state);
+  }
+  window.setInterval(persist, SAVE_EVERY_MS);
+  window.addEventListener("pagehide", persist);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) persist();
+  });
+  var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var applyMotion = () => {
+    renderer.reducedMotion = motion.matches;
+  };
+  motion.addEventListener?.("change", applyMotion);
+  applyMotion();
+  var fit = () => {
+    const box = $("stage").getBoundingClientRect();
+    renderer.resize(box.width, box.height);
+  };
+  new ResizeObserver(() => {
+    fit();
+    renderer.draw(state, balls, 0);
+  }).observe($("stage"));
+  var lastFrame = 0;
+  var lastHud = 0;
+  function comeBack() {
+    const report = catchUp(state, Date.now());
+    syncBalls(balls, state);
+    if (state.wallsBroken > 0) scatterBalls(balls, Math.random);
+    renderer.reset(state);
+    persist();
+    drawHud();
+    showAway(report);
+  }
+  function frame(time) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(AWAY_GAP_SECONDS, Math.max(0, (time - lastFrame) / 1e3));
+    lastFrame = time;
+    const now = Date.now();
+    syncBalls(balls, state);
+    if ((now - state.countedTo) / 1e3 > AWAY_GAP_SECONDS) {
+      comeBack();
+    } else {
+      state.countedTo = now;
+      renderer.handle(step(state, balls, dt), state);
+    }
+    renderer.draw(state, balls, dt);
+    if (time - lastHud >= HUD_EVERY_MS) {
+      lastHud = time;
+      drawHud();
+    }
+  }
+  fit();
+  comeBack();
+  requestAnimationFrame((time) => {
+    lastFrame = time;
+    frame(time);
+  });
+})();
+</script>
+</body>
+</html>
