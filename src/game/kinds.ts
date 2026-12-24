@@ -1,5 +1,5 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
-import { BALL_R, ballCountAt, COLLECTOR, HEAVY, STEEL_DAMAGE } from './balance.ts';
+import { BALL_R, ballCountAt, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, STEEL_DAMAGE } from './balance.ts';
 import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
 export interface Kind {
@@ -17,7 +17,10 @@ export type Special = 'heavy' | 'collector';
 
 export const NORMAL: Kind = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0, steel: STEEL_DAMAGE };
 export const SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
-export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR];
+/** The one huge heavy ball of the talent Giant. */
+export const GIANT: Kind = { ...HEAVY, radius: GIANT_RADIUS, damage: HEAVY.damage * GIANT_DAMAGE };
+export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR, GIANT];
+export const isHeavy = (kind: Kind): boolean => kind === HEAVY || kind === GIANT;
 
 /** Special kinds come with clearing a milestone room, and stay after a new run. */
 export function isUnlocked(state: GameState, id: Special): boolean {
@@ -80,6 +83,6 @@ export function useMix(state: GameState, id: MixId): void {
 
 /** Heavy balls come first, collectors last, normal ones in between. */
 export function kindOfBall(state: GameState, index: number): Kind {
-  if (index < state.heavy) return HEAVY;
+  if (index < state.heavy) return index === 0 && state.talents.includes('giant') ? GIANT : HEAVY;
   return index >= ballCountAt(state.levels.balls) - state.collector ? COLLECTOR : NORMAL;
 }

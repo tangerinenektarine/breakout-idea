@@ -3,26 +3,39 @@
  * milestone rooms cleared for the first time ever, so they are counted from the furthest room and
  * never stored. The tuning is in balance.ts.
  */
-import { normalBalls } from './kinds.ts';
+import { isUnlocked, normalBalls, type Special } from './kinds.ts';
 import { COMPANY_SPEED, LONG_BOOST, TALENT_COSTS } from './balance.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { zoneOf } from './zones.ts';
 
-export type TalentId = 'powerHit' | 'breakthrough' | 'longBoost' | 'company';
+export type TalentId = 'powerHit' | 'breakthrough' | 'longBoost' | 'company'
+  | 'firstStrike' | 'steelDrill' | 'shockwave' | 'giant'
+  | 'jackpot' | 'findersFee' | 'quickHands' | 'rareFind';
+/** One branch for each kind of ball. */
+export type Branch = 'normal' | Special;
+export const BRANCHES: readonly Branch[] = ['normal', 'heavy', 'collector'];
 
 export interface Talent {
   id: TalentId;
-  /** Steps open from 1 up. Talents on the same step exclude each other. */
+  branch: Branch;
+  /** Steps open from 1 up. Talents on the same step of a branch exclude each other. */
   step: 1 | 2 | 3;
   name: string;
 }
 
-/** The branch for normal balls. */
 export const TALENTS: readonly Talent[] = [
-  { id: 'powerHit', step: 1, name: 'Power hit' },
-  { id: 'breakthrough', step: 2, name: 'Breakthrough' },
-  { id: 'longBoost', step: 3, name: 'Long boost' },
-  { id: 'company', step: 3, name: 'Good company' },
+  { id: 'powerHit', branch: 'normal', step: 1, name: 'Power hit' },
+  { id: 'breakthrough', branch: 'normal', step: 2, name: 'Breakthrough' },
+  { id: 'longBoost', branch: 'normal', step: 3, name: 'Long boost' },
+  { id: 'company', branch: 'normal', step: 3, name: 'Good company' },
+  { id: 'firstStrike', branch: 'heavy', step: 1, name: 'First strike' },
+  { id: 'steelDrill', branch: 'heavy', step: 2, name: 'Steel drill' },
+  { id: 'shockwave', branch: 'heavy', step: 3, name: 'Shockwave' },
+  { id: 'giant', branch: 'heavy', step: 3, name: 'Giant' },
+  { id: 'jackpot', branch: 'collector', step: 1, name: 'Jackpot' },
+  { id: 'findersFee', branch: 'collector', step: 2, name: 'Finder’s fee' },
+  { id: 'quickHands', branch: 'collector', step: 3, name: 'Quick hands' },
+  { id: 'rareFind', branch: 'collector', step: 3, name: 'Rare find' },
 ];
 
 export const talentCost = (talent: Talent): number => TALENT_COSTS[talent.step - 1]!;
@@ -40,18 +53,25 @@ export function pointsLeft(state: GameState): number {
   return TALENTS.reduce((left, t) => left - (hasTalent(state, t.id) ? talentCost(t) : 0), talentPoints(state));
 }
 
-const chosenAt = (state: GameState, step: number) => TALENTS.find((t) => t.step === step && hasTalent(state, t.id));
+const chosenAt = (state: GameState, branch: Branch, step: number) =>
+  TALENTS.find((t) => t.branch === branch && t.step === step && hasTalent(state, t.id));
+
+/** A branch opens together with its kind of ball. */
+export function branchOpen(state: GameState, branch: Branch): boolean {
+  return branch === 'normal' || isUnlocked(state, branch);
+}
 
 /** Can this talent be chosen now, if need be in place of the other one on its step? */
 export function canChoose(state: GameState, talent: Talent): boolean {
-  if (hasTalent(state, talent.id) || (talent.step > 1 && !chosenAt(state, talent.step - 1))) return false;
-  const other = chosenAt(state, talent.step);
+  const { branch, step } = talent;
+  if (hasTalent(state, talent.id) || !branchOpen(state, branch) || (step > 1 && !chosenAt(state, branch, step - 1))) return false;
+  const other = chosenAt(state, branch, step);
   return pointsLeft(state) + (other ? talentCost(other) : 0) >= talentCost(talent);
 }
 
 /** Is there a talent to choose without giving up another? */
-export function talentWaiting(state: GameState): boolean {
-  return TALENTS.some((t) => !chosenAt(state, t.step) && canChoose(state, t));
+export function talentWaiting(state: GameState, branches: readonly Branch[] = BRANCHES): boolean {
+  return TALENTS.some((t) => branches.includes(t.branch) && !chosenAt(state, t.branch, t.step) && canChoose(state, t));
 }
 
 /** Choose a talent, or take a chosen one back, together with the steps after it. Always free. */
@@ -59,16 +79,20 @@ export function toggleTalent(state: GameState, id: TalentId): boolean {
   const talent = TALENTS.find((t) => t.id === id)!;
   const chosen = hasTalent(state, id);
   if (!chosen && !canChoose(state, talent)) return false;
-  state.talents = TALENTS.filter((t) => (chosen ? t.step < talent.step : t.step !== talent.step) && hasTalent(state, t.id)).map((t) => t.id);
+  const stays = (t: Talent) => t.branch !== talent.branch || (chosen ? t.step < talent.step : t.step !== talent.step);
+  state.talents = state.talents.filter((other) => stays(TALENTS.find((t) => t.id === other)!));
   if (!chosen) state.talents.push(id);
   return true;
 }
 
-/** Choose these again one by one, so that only what is allowed now is left. */
+/** Choose these again one by one, in this order, so that only what is allowed now is left. */
 export function setTalents(state: GameState, ids: unknown): void {
   state.talents = [];
   if (!Array.isArray(ids)) return;
-  for (const t of TALENTS) if (ids.includes(t.id) && !chosenAt(state, t.step)) toggleTalent(state, t.id);
+  for (const id of ids) {
+    const talent = TALENTS.find((t) => t.id === id);
+    if (talent && !chosenAt(state, talent.branch, talent.step) && canChoose(state, talent)) state.talents.push(talent.id);
+  }
 }
 
 /** How fast normal balls are because of each other. */

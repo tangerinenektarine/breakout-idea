@@ -1,6 +1,6 @@
 /** Draws the room. Reads the game state but never changes it. */
-import { COLLECTOR, HEAVY, ROOM_H, ROOM_W, wallHealth } from '../game/balance.ts';
-import { kindOfBall } from '../game/kinds.ts';
+import { COLLECTOR, ROOM_H, ROOM_W, wallHealth } from '../game/balance.ts';
+import { isHeavy, kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { type Ball, ballSpeed, type GameEvent, sideLength } from '../game/sim.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
@@ -103,9 +103,10 @@ export class Renderer {
       if (e.type === 'hit') {
         const drained = drain(view.bricks, e.at / sideLength(e.side), e.share);
         if (!calm) for (const i of drained) view.flash[i] = 1;
+        if (e.special && e.paid > 0) this.popup(e.side, e.at, `+${format(e.paid)}`); // a Jackpot
         if (!calm) {
           this.walls[e.bounced]!.kick = 1;
-          if (e.power) this.burst(e.side, e.at, 4, BALL, 6);
+          if (e.special) this.burst(e.side, e.at, 4, e.paid > 0 ? COIN : BALL, 6);
           this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state.walls[e.side].layer), 4);
         }
         continue;
@@ -460,7 +461,7 @@ export class Renderer {
         const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
         const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
         const len = Math.max(0, Math.min(tail, backX, backY));
-        ctx.strokeStyle = kind === HEAVY ? '#9aa3b2' : kind === COLLECTOR ? COIN : BALL;
+        ctx.strokeStyle = isHeavy(kind) ? '#9aa3b2' : kind === COLLECTOR ? COIN : BALL;
         ctx.lineWidth = r * 1.5;
         ctx.beginPath();
         ctx.moveTo(b.x, b.y);
@@ -472,12 +473,13 @@ export class Renderer {
     for (const [i, b] of balls.entries()) {
       const kind = kindOfBall(state, i);
       ctx.fillStyle = BALL;
-      if (kind === HEAVY) {
+      if (isHeavy(kind)) {
         // Polished steel: light from the upper left.
         ctx.save();
         ctx.translate(b.x, b.y);
-        ctx.fillStyle = this.steel ??= steel(ctx, kind.radius);
-        circle(ctx, 0, 0, kind.radius);
+        ctx.scale(kind.radius, kind.radius);
+        ctx.fillStyle = this.steel ??= steel(ctx, 1);
+        circle(ctx, 0, 0, 1);
         ctx.restore();
         continue;
       }
