@@ -282,13 +282,15 @@ test('the away mix takes over by itself, after a running boost, and the playing 
 });
 
 test('changing kinds in the middle of play keeps every ball inside the room', () => {
-  const s = withLevels(30, 29, 25, 100);
+  const s = withLevels(30, 29, 25, 170);
   const balls: Ball[] = [];
   syncBalls(balls, s);
   for (let i = 0; i < 3000; i++) {
     setKind(s, 'heavy', (i * 7) % 31);
     if (i % 3 === 0) setKind(s, 'collector', (i * 5) % 31);
-    assert.ok(normalBalls(s) >= 0 && s.heavy + s.collector <= 30);
+    if (i % 4 === 0) setKind(s, 'splitter', (i * 11) % 31);
+    if (i % 50 === 0) s.split = 0.3;
+    assert.ok(normalBalls(s) >= 0 && s.heavy + s.collector + s.splitter <= 30);
     step(s, balls, 1 / 60);
     balls.forEach((b, n) => {
       const r = kindOfBall(s, n).radius;

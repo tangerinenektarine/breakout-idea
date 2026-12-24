@@ -1,6 +1,6 @@
 /** The window where you choose your kinds of balls. */
 import { ballCountAt } from '../game/balance.ts';
-import { isUnlocked, normalBalls, setKind, type Special } from '../game/kinds.ts';
+import { isUnlocked, normalBalls, setKind, SPECIALS, type Special } from '../game/kinds.ts';
 import { format, formatDuration } from '../game/numbers.ts';
 import { incomePerSecond, secondsPerRoom } from '../game/sim.ts';
 import { pointsLeft, talentWaiting } from '../game/talents.ts';
@@ -8,7 +8,6 @@ import { $, setText } from './dom.ts';
 import { chooseMix, drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
 
-const SPECIALS: Special[] = ['heavy', 'collector'];
 const slider = (id: Special) => $<HTMLInputElement>(id);
 const drawChoice = () => {
   const { state } = game;
@@ -34,6 +33,7 @@ const openBalls = () => {
   const { state } = game;
   if (isUnlocked(state, 'heavy')) state.heavySeen = true;
   if (isUnlocked(state, 'collector')) state.collectorSeen = true;
+  if (isUnlocked(state, 'splitter')) state.splitterSeen = true;
   drawChoice();
   drawHud();
   $<HTMLDialogElement>('balls').showModal();

@@ -1,5 +1,5 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
-import { BALL_R, ballCountAt, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, STEEL_DAMAGE } from './balance.ts';
+import { BALL_R, ballCountAt, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, SPLITTER, STEEL_DAMAGE } from './balance.ts';
 import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
 export interface Kind {
@@ -13,13 +13,15 @@ export interface Kind {
   /** The part of its damage it does to a steel wall. */
   steel: number;
 }
-export type Special = 'heavy' | 'collector';
+export type Special = 'heavy' | 'collector' | 'splitter';
+export const SPECIALS: readonly Special[] = ['heavy', 'collector', 'splitter'];
 
 export const NORMAL: Kind = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0, steel: STEEL_DAMAGE };
-export const SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
+export const SPECIAL = { heavy: HEAVY, collector: COLLECTOR, splitter: SPLITTER };
 /** The one huge heavy ball of the talent Giant. */
 export const GIANT: Kind = { ...HEAVY, radius: GIANT_RADIUS, damage: HEAVY.damage * GIANT_DAMAGE };
-export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR, GIANT];
+export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR, GIANT, SPLITTER];
+export const SPLIT_KIND = KIND_LIST.indexOf(SPLITTER);
 export const isHeavy = (kind: Kind): boolean => kind === HEAVY || kind === GIANT;
 
 /** Special kinds come with clearing a milestone room, and stay after a new run. */
@@ -28,32 +30,33 @@ export function isUnlocked(state: GameState, id: Special): boolean {
 }
 
 export function normalBalls(state: GameState): number {
-  return ballCountAt(state.levels.balls) - state.heavy - state.collector;
+  return ballCountAt(state.levels.balls) - state.heavy - state.collector - state.splitter;
 }
 
-/** Choose how many balls are of a kind in the mix in use. Takes normal balls first, then the other kind. */
+/** Choose how many balls are of a kind in the mix in use. Takes normal balls first, then the other kinds. */
 export function setKind(state: GameState, id: Special, count: number): void {
   if (!isUnlocked(state, id)) return;
   const balls = ballCountAt(state.levels.balls);
-  const other = id === 'heavy' ? 'collector' : 'heavy';
   state[id] = Math.min(balls, Math.max(0, Math.floor(count) || 0));
-  state[other] = Math.min(state[other], balls - state[id]);
+  for (const other of SPECIALS) if (other !== id) state[other] += Math.min(0, Math.max(-state[other], normalBalls(state)));
   if (state.mix === 'playing') state.refill = 0; // a new choice: from here on, bought balls are normal
-  state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls };
+  state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls, splitter: state.splitter / balls };
 }
 
 /** Until the player sets the away mix: half of each kind that needs no boost. */
 function suggestedAway(state: GameState): Mix {
-  return isUnlocked(state, 'collector') ? { heavy: 0.5, collector: 0.5 } : { heavy: 1, collector: 0 };
+  return isUnlocked(state, 'collector') ? { heavy: 0.5, collector: 0.5, splitter: 0 } : { heavy: 1, collector: 0, splitter: 0 };
 }
 
 /** Bring the balls in line with the mix in use. */
 function applyMix(state: GameState): void {
   const mix = state.mixes[state.mix] ?? suggestedAway(state);
   const balls = ballCountAt(state.levels.balls);
-  state.heavy = isUnlocked(state, 'heavy') ? Math.min(balls, Math.round(mix.heavy * balls)) : 0;
-  state.collector = isUnlocked(state, 'collector')
-    ? Math.min(balls - state.heavy, Math.round(mix.collector * balls)) : 0;
+  let left = balls;
+  for (const id of SPECIALS) {
+    state[id] = isUnlocked(state, id) ? Math.min(left, Math.round(mix[id] * balls)) : 0;
+    left -= state[id];
+  }
 }
 
 /**
@@ -71,8 +74,7 @@ export function addNormalBall(state: GameState): void {
     return;
   }
   const { playing } = state.mixes;
-  playing.heavy *= (balls - 1) / balls;
-  playing.collector *= (balls - 1) / balls;
+  for (const id of SPECIALS) playing[id] *= (balls - 1) / balls;
 }
 
 export function useMix(state: GameState, id: MixId): void {
@@ -81,8 +83,15 @@ export function useMix(state: GameState, id: MixId): void {
   applyMix(state);
 }
 
-/** Heavy balls come first, collectors last, normal ones in between. */
+/** Heavy balls come first, then splitters, normal ones and collectors. After those come the extra halves of splitters. */
 export function kindOfBall(state: GameState, index: number): Kind {
+  const balls = ballCountAt(state.levels.balls);
   if (index < state.heavy) return index === 0 && state.talents.includes('giant') ? GIANT : HEAVY;
-  return index >= ballCountAt(state.levels.balls) - state.collector ? COLLECTOR : NORMAL;
+  if (index < state.heavy + state.splitter || index >= balls) return SPLITTER;
+  return index >= balls - state.collector ? COLLECTOR : NORMAL;
+}
+
+/** How many extra balls there are now because of splitters. */
+export function extraBalls(state: GameState): number {
+  return state.split > 0 ? state.splitter : 0;
 }

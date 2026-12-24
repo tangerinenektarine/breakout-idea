@@ -77,6 +77,14 @@ test('stars help, for breakers or for tokens, but nobody needs them', () => {
   assert.ok(Math.abs(normal[1]! / normal[2]! - 1) < 0.06, `both are worth buying: ${text}`);
 });
 
+test('splitters are worth using early on, and never the only good choice', () => {
+  const rooms = (mix: (state: GameState) => void) => play(6 * H, [H, 6 * H], { style: 'cheapest', mix }).marks.map((m) => roomOf(m.state));
+  const splitters = rooms((s) => (isSteel(roomOf(s)) ? mixOf(0.5, 0.5) : mixOf(0, 0, 1))(s));
+  const normal = rooms(switchForSteel);
+  assert.ok(splitters[0]! > normal[0]! * 0.99 && splitters[0]! < normal[0]! * 1.1, `after 1 h: ${splitters[0]} with splitters, ${normal[0]} with normal balls`);
+  assert.ok(splitters[1]! > normal[1]! * 0.88 && splitters[1]! < normal[1]!, `after 6 h: ${splitters[1]} with splitters, ${normal[1]} with normal balls`);
+});
+
 test('surprises help a little, and nobody needs them', () => {
   const rooms = (surprises: boolean) => roomOf(play(6 * H, [], { style: 'cheapest', mix: switchForSteel, surprises }).state);
   const [without, opened] = [rooms(false), rooms(true)];

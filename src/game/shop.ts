@@ -30,7 +30,7 @@ export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
 
 /** Tokens per second with normal balls and without steel: changing balls or waiting for a moment changes nothing. */
 export function plainIncome(state: GameState): number {
-  return incomePerSecond({ ...state, heavy: 0, collector: 0, breaker: Infinity });
+  return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity });
 }
 
 export function currentBoostCost(state: GameState): number {
