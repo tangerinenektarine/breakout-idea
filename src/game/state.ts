@@ -1,4 +1,4 @@
-import { ballCountAt, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, runBonus, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { clamp } from './numbers.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
@@ -31,6 +31,15 @@ export interface GameState {
   /** Has the player opened the choice of balls since each kind unlocked? */
   heavySeen: boolean;
   collectorSeen: boolean;
+  /** All tokens earned are multiplied by this. 1 until the first new run. */
+  bonus: number;
+  /** New runs so far, and the furthest room before the latest one, numbered from 0. */
+  runs: number;
+  furthest: number;
+  /** Has the player opened New run since it unlocked? */
+  newRunSeen: boolean;
+  /** After a new run, bought balls follow the playing mix up to this many balls. */
+  refill: number;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
   /** Clock time (ms) up to which progress has been counted. */
@@ -50,6 +59,11 @@ export function newGame(now: number): GameState {
     mix: 'playing',
     heavySeen: false,
     collectorSeen: false,
+    bonus: 1,
+    runs: 0,
+    furthest: 0,
+    newRunSeen: false,
+    refill: 0,
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
     countedTo: now,
@@ -59,6 +73,11 @@ export function newGame(now: number): GameState {
 /** The room you are in: the lowest layer still standing on any side. */
 export function roomOf(state: GameState): number {
   return Math.min(...state.walls.map((w) => w.layer));
+}
+
+/** The furthest room ever, also from before a new run. What it unlocked stays unlocked. */
+export function furthestRoom(state: GameState): number {
+  return Math.max(state.furthest, roomOf(state));
 }
 
 /** A wall that is already a room ahead takes no damage until the others catch up. */
@@ -101,6 +120,12 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.mix = r.mix === 'away' ? 'away' : 'playing';
   s.heavySeen = r.heavySeen === true;
   s.collectorSeen = r.collectorSeen === true;
+  // Saves from before New run have no bonus.
+  s.furthest = int(r.furthest, MAX_LAYER);
+  s.runs = int(r.runs, MAX_LAYER);
+  s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
+  s.newRunSeen = r.newRunSeen === true;
+  s.refill = int(r.refill, ballCountAt(upgradeDef('balls').maxLevel));
   for (const side of SIDES) {
     const w = (r.walls[side] ?? {}) as Record<string, unknown>;
     const layer = int(w.layer, MAX_LAYER);

@@ -4,6 +4,7 @@ import {
 } from '../game/balance.ts';
 import { isUnlocked, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
+import { canStartNewRun } from '../game/runs.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { type MixId, roomOf } from '../game/state.ts';
@@ -113,7 +114,7 @@ export function drawHud(): void {
   setText($('room'), `Room ${formatCount(roomOf(state) + 1)}`);
   setText($('walls'), `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? 'wall' : 'walls'} broken`);
   $('back').hidden = !renderer.zoomedOut;
-  $('hint').hidden = renderer.zoomedOut || Object.values(state.levels).some((n) => n > 0);
+  $('hint').hidden = renderer.zoomedOut || state.runs > 0 || Object.values(state.levels).some((n) => n > 0);
 
   for (const { id, ui } of upgradeButtons) {
     const level = state.levels[id];
@@ -132,6 +133,7 @@ export function drawHud(): void {
     : unlocked && !state.heavySeen ? 'New: heavy balls' : '';
   if (news) setText($('new-balls'), news);
   $('new-balls').hidden = !news || renderer.zoomedOut;
+  $('new-run').hidden = Boolean(news) || state.newRunSeen || !canStartNewRun(state) || renderer.zoomedOut;
 
   const left = Math.ceil(state.boostSeconds);
   const normal = normalBalls(state);

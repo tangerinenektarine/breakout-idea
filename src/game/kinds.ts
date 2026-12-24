@@ -1,6 +1,6 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
 import { BALL_R, ballCountAt, COLLECTOR, HEAVY } from './balance.ts';
-import { type GameState, type Mix, type MixId, roomOf } from './state.ts';
+import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
 export interface Kind {
   speed: number;
@@ -17,9 +17,9 @@ export const NORMAL: Kind = { speed: 1, damage: 1, boosts: true, radius: BALL_R,
 export const SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
 export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR];
 
-/** Special kinds come with clearing a milestone room. */
+/** Special kinds come with clearing a milestone room, and stay after a new run. */
 export function isUnlocked(state: GameState, id: Special): boolean {
-  return roomOf(state) >= SPECIAL[id].unlockRoom;
+  return furthestRoom(state) >= SPECIAL[id].unlockRoom;
 }
 
 export function normalBalls(state: GameState): number {
@@ -33,6 +33,7 @@ export function setKind(state: GameState, id: Special, count: number): void {
   const other = id === 'heavy' ? 'collector' : 'heavy';
   state[id] = Math.min(balls, Math.max(0, Math.floor(count) || 0));
   state[other] = Math.min(state[other], balls - state[id]);
+  if (state.mix === 'playing') state.refill = 0; // a new choice: from here on, bought balls are normal
   state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls };
 }
 
@@ -54,9 +55,16 @@ function applyMix(state: GameState): void {
  * A bought ball is always normal, whichever mix is in use. The playing mix keeps its
  * numbers of special balls. The away mix keeps its proportions, and takes the new
  * ball in the next time it starts.
+ *
+ * After a new run, bought balls first bring back the playing mix from before, until
+ * there are as many balls as then or the player changes the mix.
  */
 export function addNormalBall(state: GameState): void {
   const balls = ballCountAt(state.levels.balls);
+  if (balls <= state.refill) {
+    if (state.mix === 'playing') applyMix(state);
+    return;
+  }
   const { playing } = state.mixes;
   playing.heavy *= (balls - 1) / balls;
   playing.collector *= (balls - 1) / balls;

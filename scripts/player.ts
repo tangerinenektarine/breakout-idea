@@ -1,6 +1,7 @@
 /** A simple pretend player, used by the pacing report and the tests. */
 import { ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { setKind, useMix } from '../src/game/kinds.ts';
+import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
 import { buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
@@ -26,6 +27,8 @@ export interface Options {
   mix?: (state: GameState) => void;
   /** Does the away mix take over when the player leaves, as in the real game? */
   autoAway?: boolean;
+  /** Called whenever the player is there and could start a new run. */
+  newRun?: (state: GameState) => boolean;
   /** Is the game open? Default: whenever the player is there. */
   open?: boolean;
   /** Is the player there at this moment? Default: always. */
@@ -47,6 +50,8 @@ export interface Purchase {
 export interface Run {
   state: GameState;
   purchases: Purchase[];
+  /** When each new run started. */
+  newRuns: number[];
   marks: { t: number; state: GameState }[];
 }
 
@@ -56,7 +61,7 @@ const tick = 0.5;
 export function play(seconds: number, marks: number[], o: Options): Run {
   const state = newGame(0);
   const balls: Ball[] = [];
-  const run: Run = { state, purchases: [], marks: [] };
+  const run: Run = { state, purchases: [], newRuns: [], marks: [] };
   const pending = [...marks];
   let boostsDue = 0;
   for (let t = tick; t <= seconds; t += tick) {
@@ -69,6 +74,12 @@ export function play(seconds: number, marks: number[], o: Options): Run {
       if (typeof o.boosts === 'number') {
         if (t % o.boosts === 0) boostsDue = 2;
         while (boostsDue > 0 && buyBoost(state)) boostsDue -= 1;
+      }
+      if (o.newRun && canStartNewRun(state) && o.newRun(state)) {
+        startNewRun(state);
+        balls.length = 0;
+        run.newRuns.push(t);
+        syncBalls(balls, state);
       }
       o.mix?.(state);
       for (;;) {

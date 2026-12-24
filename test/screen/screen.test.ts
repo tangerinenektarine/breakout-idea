@@ -114,20 +114,66 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#mix-switch b'), 'Playing mix');
   }));
 
-  test('starting over takes two taps', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap }) => {
+  test('erasing everything takes two taps', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap }) => {
     await tap('#menu-open');
     assert.match(await text('#menu-walls'), /^\d+ walls broken so far\.$/);
     await tap('#restart');
-    assert.equal(await text('#restart'), 'Tap again to erase all progress');
+    assert.equal(await text('#restart'), 'Tap again to erase everything');
     await tap('#menu-close');
     assert.match(await text('#room'), /^Room 6\d$/);
     await tap('#menu-open');
-    assert.equal(await text('#restart'), 'Start over', 'closing the menu takes the first tap back');
+    assert.equal(await text('#restart'), 'Erase all progress', 'closing the menu takes the first tap back');
     await tap('#restart');
     await tap('#restart');
     assert.equal(await text('#room'), 'Room 1');
     await page.reload();
     assert.equal(await text('#room'), 'Room 1');
+  }));
+
+  test('before room 300 there is no new run', () => withPhone({ save: gameAt(250) }, async ({ page, tap }) => {
+    assert.ok(!(await page.isVisible('#new-run')));
+    await tap('#menu-open');
+    assert.ok(!(await page.isVisible('#run-open')));
+  }));
+
+  test('a new run is announced, explained and takes two taps', () => withPhone({
+    save: gameAt(312, { heavySeen: true, collectorSeen: true, tokens: 1e15 }),
+  }, async ({ page, text, tap, saved }) => {
+    assert.equal(await text('#new-run'), 'New: start a new run');
+    await tap('#new-run');
+    assert.equal(await text('#run-bonus'), '×3 tokens');
+    assert.match(await text('#run-terms'), /You lose your tokens, your upgrades.*You keep the bonus, your furthest room \(31\d\)/s);
+    assert.ok(!(await page.isVisible('#run-hint')));
+    await tap('#run-start');
+    assert.match(await text('#run-start'), /^Tap again/);
+    assert.match(await text('#room'), /^Room 31\d$/, 'nothing changes before the second tap');
+    await tap('#run-close');
+    assert.ok(!(await page.isVisible('#new-run')), 'announced only once');
+
+    await tap('#menu-open');
+    await tap('#run-open');
+    assert.equal(await text('#run-start'), 'Start a new run', 'closing the window takes the first tap back');
+    await tap('#run-start');
+    await tap('#run-start');
+    assert.equal(await text('#room'), 'Room 1');
+    assert.equal(await text('#buy-balls .what'), '1 → 2');
+    assert.ok(await page.isVisible('#balls-open'), 'the kinds of balls stay unlocked');
+    assert.equal((await saved()).bonus, 3);
+    await page.reload();
+    await tap('#menu-open');
+    assert.match(await text('#menu-run'), /^Run 2, with ×3 tokens\. Furthest room: 31\d\.$/);
+    await tap('#run-open');
+    assert.match(await text('#run-what'), /Clear room 3\d\d to make it bigger/);
+    assert.ok(!(await page.isVisible('#run-start')));
+  }));
+
+  test('a new run for a small step says that waiting is better', () => withPhone({
+    save: gameAt(401, { bonus: 3, runs: 1, furthest: 300, newRunSeen: true }),
+  }, async ({ page, text, tap }) => {
+    await tap('#menu-open');
+    await tap('#run-open');
+    assert.match(await text('#run-what'), /earn ×3\.4 from then on instead of ×3\./);
+    assert.ok(await page.isVisible('#run-hint'));
   }));
 
   test('progress can be copied and restored', async () => {
@@ -251,7 +297,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [430, 932]] as const) for (const wide of [false, true]) {
     test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
-      save: gameAt(4321, { tokens: 1.23e145 }), width, height,
+      save: gameAt(4321, { tokens: 1.23e145, bonus: 12.3, runs: 11, furthest: 5000 }), width, height,
     }, async ({ page, tap }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });
@@ -296,6 +342,10 @@ describe('on a phone', { concurrency: 3 }, () => {
         assert.deepEqual(await outside(dialog), []);
         await tap(close);
       }
+      await tap('#menu-open');
+      await tap('#run-open');
+      assert.deepEqual(await outside('#run'), []);
+      await tap('#run-close');
       await tap('#menu-open');
       await tap('#backup-open');
       assert.deepEqual(await outside('#backup'), []);

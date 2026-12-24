@@ -29,8 +29,8 @@ header{display:flex;align-items:center;gap:10px}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
-#back,#new-balls{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
-#new-balls{background:var(--boost);color:var(--boost-text)}
+#back,#new-balls,#new-run{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#new-balls,#new-run{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:#25272c;color:var(--text);font-size:16px}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
-dialog p{margin:0 0 12px}
+dialog p{margin:0 0 12px}#run .big{margin-bottom:10px;font-size:32px;white-space:nowrap}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:4px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--coin);border-radius:8px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
 dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
@@ -82,7 +82,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-run" type="button" hidden>New: start a new run</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -96,14 +96,32 @@ dialog button.quiet{background:none;color:#ff8a80}
 <dialog id="menu" aria-labelledby="menu-title">
 <h2 id="menu-title">Wall after wall</h2>
 <p id="menu-walls"></p>
+<p id="menu-run" hidden></p>
+<details>
+<summary>How to play</summary>
 <p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
-<p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser, so keep a copy now and then.</p>
-<button id="menu-close" type="button">Back to the game</button>
+<p>Hold an upgrade to buy it repeatedly.</p>
+</details>
+<p>Progress is stored only in this browser, so keep a copy now and then.</p>
+<button id="menu-close" type="button" autofocus>Back to the game</button>
+<button id="run-open" type="button" class="plain" hidden>New run</button>
 <button id="backup-open" type="button" class="plain">Copy or restore progress</button>
-<button id="restart" class="quiet" type="button">Start over</button>
+<button id="restart" class="quiet" type="button">Erase all progress</button>
+</dialog>
+<dialog id="run" aria-labelledby="run-title">
+<h2 id="run-title">New run</h2>
+<div class="big"><span class="coin"></span><span id="run-bonus"></span></div>
+<p id="run-what"></p>
+<div id="run-terms">
+<p><b>You lose</b> your tokens, your upgrades and the rooms you cleared.</p>
+<p><b>You keep</b> the bonus, your furthest room (<span id="run-furthest"></span>), both mixes and the balls you unlocked.</p>
+</div>
+<p id="run-hint">This is only a small step up. Play further first, and a new run gives you much more.</p>
+<button id="run-start" type="button">Start a new run</button>
+<button id="run-close" type="button" class="plain">Not now</button>
 </dialog>
 <dialog id="backup" aria-labelledby="backup-title">
 <h2 id="backup-title">Your progress</h2>
@@ -263,6 +281,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (!isMilestone(room)) return 0;
     return clamp(MILESTONE_ROOMS * (4 * wallReward(room, payoutLevel) + roomBonus(room, payoutLevel)));
   }
+  var NEW_RUN_ROOM = 300;
+  var RUN_BONUS_START = 2;
+  var RUN_BONUS_CURVE = 0.7;
+  function runBonus(rooms) {
+    return Math.floor(10 * (1 + RUN_BONUS_START * (rooms / NEW_RUN_ROOM) ** RUN_BONUS_CURVE) + 1e-9) / 10;
+  }
   function boostCost(incomePerSecond2) {
     const raw = Math.max(10, incomePerSecond2 * BOOST_PRICE_SECONDS);
     return clamp(Number(raw.toPrecision(2)));
@@ -283,6 +307,11 @@ dialog button.quiet{background:none;color:#ff8a80}
       mix: "playing",
       heavySeen: false,
       collectorSeen: false,
+      bonus: 1,
+      runs: 0,
+      furthest: 0,
+      newRunSeen: false,
+      refill: 0,
       walls: [wall(), wall(), wall(), wall()],
       boostSeconds: 0,
       countedTo: now
@@ -290,6 +319,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function roomOf(state) {
     return Math.min(...state.walls.map((w) => w.layer));
+  }
+  function furthestRoom(state) {
+    return Math.max(state.furthest, roomOf(state));
   }
   function isWaiting(state, side) {
     return state.walls[side].layer > roomOf(state);
@@ -321,6 +353,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.mix = r.mix === "away" ? "away" : "playing";
     s.heavySeen = r.heavySeen === true;
     s.collectorSeen = r.collectorSeen === true;
+    s.furthest = int(r.furthest, MAX_LAYER);
+    s.runs = int(r.runs, MAX_LAYER);
+    s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
+    s.newRunSeen = r.newRunSeen === true;
+    s.refill = int(r.refill, ballCountAt(upgradeDef("balls").maxLevel));
     for (const side of SIDES) {
       const w = r.walls[side] ?? {};
       const layer = int(w.layer, MAX_LAYER);
@@ -338,7 +375,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
   var KIND_LIST = [NORMAL, HEAVY, COLLECTOR];
   function isUnlocked(state, id) {
-    return roomOf(state) >= SPECIAL[id].unlockRoom;
+    return furthestRoom(state) >= SPECIAL[id].unlockRoom;
   }
   function normalBalls(state) {
     return ballCountAt(state.levels.balls) - state.heavy - state.collector;
@@ -349,6 +386,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const other = id === "heavy" ? "collector" : "heavy";
     state[id] = Math.min(balls, Math.max(0, Math.floor(count) || 0));
     state[other] = Math.min(state[other], balls - state[id]);
+    if (state.mix === "playing") state.refill = 0;
     state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls };
   }
   function suggestedAway(state) {
@@ -362,6 +400,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function addNormalBall(state) {
     const balls = ballCountAt(state.levels.balls);
+    if (balls <= state.refill) {
+      if (state.mix === "playing") applyMix(state);
+      return;
+    }
     const { playing } = state.mixes;
     playing.heavy *= (balls - 1) / balls;
     playing.collector *= (balls - 1) / balls;
@@ -377,8 +419,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/game/tokens.ts
-  function grantTokens(state, amount, _source) {
-    const granted = clamp(amount);
+  var EARNED = /* @__PURE__ */ new Set(["wall", "room", "milestone", "hit"]);
+  function grantTokens(state, amount, source) {
+    const granted = clamp(EARNED.has(source) ? Math.round(amount * state.bonus) : amount);
     state.tokens = clamp(state.tokens + granted);
     return granted;
   }
@@ -527,7 +570,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const { bounty } = state.levels;
     const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
     const fromHits = sum(hitRates(state, boosted).map((rate, i) => rate * hitPay(state, KIND_LIST[i], room)));
-    return clamp(pay * openPay(state, open) / secondsPerRoom(state, boosted) + fromHits);
+    return clamp((pay * openPay(state, open) / secondsPerRoom(state, boosted) + fromHits) * state.bonus);
   }
   function fastForward(state, seconds) {
     const wallsBefore = state.wallsBroken;
@@ -693,6 +736,38 @@ dialog button.quiet{background:none;color:#ff8a80}
     } catch {
       return { problem: "damaged" };
     }
+  }
+
+  // src/game/runs.ts
+  function nextBonus(state) {
+    return Math.max(state.bonus, runBonus(roomOf(state)));
+  }
+  function canStartNewRun(state) {
+    return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
+  }
+  function roomForMoreThan(bonus) {
+    let room = NEW_RUN_ROOM;
+    while (runBonus(room) <= bonus) room += 1;
+    return room;
+  }
+  function startNewRun(state) {
+    if (!canStartNewRun(state)) return false;
+    const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, countedTo } = state;
+    const kept = {
+      wallsBroken,
+      mixes,
+      heavySeen,
+      collectorSeen,
+      countedTo,
+      bonus: nextBonus(state),
+      furthest: furthestRoom(state),
+      runs: state.runs + 1,
+      newRunSeen: true,
+      refill: Math.max(state.refill, ballCountAt(state.levels.balls))
+    };
+    Object.assign(state, newGame(countedTo), kept);
+    useMix(state, "playing");
+    return true;
   }
 
   // src/game/shop.ts
@@ -1328,7 +1403,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("room"), `Room ${formatCount(roomOf(state) + 1)}`);
     setText($("walls"), `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? "wall" : "walls"} broken`);
     $("back").hidden = !renderer.zoomedOut;
-    $("hint").hidden = renderer.zoomedOut || Object.values(state.levels).some((n) => n > 0);
+    $("hint").hidden = renderer.zoomedOut || state.runs > 0 || Object.values(state.levels).some((n) => n > 0);
     for (const { id, ui } of upgradeButtons) {
       const level = state.levels[id];
       const maxed = isMaxed(state, id);
@@ -1345,6 +1420,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const news = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : "";
     if (news) setText($("new-balls"), news);
     $("new-balls").hidden = !news || renderer.zoomedOut;
+    $("new-run").hidden = Boolean(news) || state.newRunSeen || !canStartNewRun(state) || renderer.zoomedOut;
     const left = Math.ceil(state.boostSeconds);
     const normal = normalBalls(state);
     const canBoost = normal > 0;
@@ -1416,7 +1492,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         return;
       }
       found = result.state;
-      const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens`);
+      const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens${s.bonus > 1 ? ` and a ×${s.bonus} bonus` : ""}`);
       say(`The text holds ${then}. It replaces what you have now: ${now}.`);
       setText($("restore"), "Tap again to replace");
     });
@@ -1506,6 +1582,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/menu.ts
+  var ERASE = "Erase all progress";
   function startOver() {
     replaceGame(newGame(Date.now()));
     refresh();
@@ -1514,18 +1591,67 @@ dialog button.quiet{background:none;color:#ff8a80}
     const menu = $("menu");
     const restart = $("restart");
     $("menu-open").addEventListener("click", () => {
-      restart.textContent = "Start over";
+      restart.textContent = ERASE;
       setText($("menu-walls"), $("walls").textContent + " so far.");
+      const { state } = game;
+      $("run-open").hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
+      $("menu-run").hidden = state.runs === 0;
+      setText($("menu-run"), `Run ${state.runs + 1}, with ×${state.bonus} tokens. Furthest room: ${formatCount(furthestRoom(state) + 1)}.`);
       menu.showModal();
     });
     $("menu-close").addEventListener("click", () => menu.close());
     restart.addEventListener("click", () => {
-      if (restart.textContent === "Start over") {
-        restart.textContent = "Tap again to erase all progress";
+      if (restart.textContent === ERASE) {
+        restart.textContent = "Tap again to erase everything";
         return;
       }
       startOver();
       menu.close();
+    });
+  }
+
+  // src/ui/run-window.ts
+  var SMALL_STEP = 1.5;
+  var sure = false;
+  function draw() {
+    const { state } = game;
+    const can = canStartNewRun(state);
+    const bonus = nextBonus(state);
+    setText($("run-bonus"), `×${bonus} tokens`);
+    setText($("run-what"), !can ? `This is your bonus on all tokens you earn. Clear room ${formatCount(roomForMoreThan(state.bonus))} to make it bigger with a new run.` : state.runs === 0 ? `Go back to room 1, and earn ${bonus} times the tokens from then on. For good.` : `Go back to room 1, and earn ×${bonus} from then on instead of ×${state.bonus}. For good.`);
+    $("run-terms").hidden = !can;
+    setText($("run-furthest"), formatCount(furthestRoom(state) + 1));
+    $("run-hint").hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
+    $("run-start").hidden = !can;
+    setText($("run-start"), sure ? "Tap again. This can’t be undone" : "Start a new run");
+    setText($("run-close"), can ? "Not now" : "Back to the game");
+  }
+  function setUpRun() {
+    const dialog = $("run");
+    const open = () => {
+      $("menu").close();
+      sure = false;
+      if (furthestRoom(game.state) >= NEW_RUN_ROOM) game.state.newRunSeen = true;
+      draw();
+      drawHud();
+      dialog.showModal();
+      const timer = window.setInterval(draw, 250);
+      dialog.addEventListener("close", () => window.clearInterval(timer), { once: true });
+    };
+    $("run-open").addEventListener("click", open);
+    $("new-run").addEventListener("click", open);
+    $("run-close").addEventListener("click", () => dialog.close());
+    $("run-start").addEventListener("click", () => {
+      if (!sure) {
+        sure = true;
+        draw();
+        return;
+      }
+      if (startNewRun(game.state)) {
+        replaceGame(game.state);
+        refresh();
+      }
+      dialog.close();
     });
   }
 
@@ -1540,6 +1666,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.mix = "playing";
     state.heavySeen = false;
     state.collectorSeen = false;
+    state.newRunSeen = false;
+    state.refill = 0;
     state.wallsBroken = layer * 4;
     state.tokens = 0;
     state.boostSeconds = 0;
@@ -1601,6 +1729,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   setUpMenu();
   setUpBalls();
   setUpBackup();
+  setUpRun();
   if (testMode) setUpTestMode(comeBack);
   window.addEventListener("hashchange", () => {
     if (location.hash === "#test" !== testMode) location.reload();
