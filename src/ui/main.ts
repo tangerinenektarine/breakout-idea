@@ -3,10 +3,10 @@ import {
 } from '../game/balance.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { giveTokens, jumpToRoom, pretendAway } from '../game/cheats.ts';
-import { heavyUnlocked, normalBalls, setHeavy } from '../game/kinds.ts';
+import { boostableBalls, isUnlocked, normalBalls, setKind, type Special } from '../game/kinds.ts';
 import { deviceStore, GAME_KEY, load, save, TEST_KEY } from '../game/save.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
-import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, step, syncBalls } from '../game/sim.ts';
+import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, secondsPerRoom, step, syncBalls } from '../game/sim.ts';
 import { newGame, roomOf } from '../game/state.ts';
 import { watchZoom } from './gestures.ts';
 import { Renderer } from './renderer.ts';
@@ -126,21 +126,24 @@ function drawHud(): void {
     const maxed = isMaxed(state, id);
     drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
   }
-  const unlocked = heavyUnlocked(state);
+  const unlocked = isUnlocked(state, 'heavy');
   $('balls-open').hidden = !unlocked;
   $('walls').hidden = unlocked; // makes room for the button; the count is also in the menu
-  $('new-balls').hidden = !unlocked || state.heavySeen || renderer.zoomedOut;
+  const news = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
+    : unlocked && !state.heavySeen ? 'New: heavy balls' : '';
+  if (news) setText($('new-balls'), news);
+  $('new-balls').hidden = !news || renderer.zoomedOut;
 
   const left = Math.ceil(state.boostSeconds);
-  const normal = normalBalls(state);
+  const canBoost = boostableBalls(state) > 0;
   boostButton.root.classList.toggle('on', boosting);
   drawButton(
     boostButton,
-    boostFits(state) && normal > 0 ? currentBoostCost(state) : null,
-    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : normal === 0 ? 'Does not work on heavy balls'
-      : `${state.heavy > 0 ? 'Normal' : 'All'} balls, for ${BOOST_SECONDS} seconds`,
+    boostFits(state) && canBoost ? currentBoostCost(state) : null,
+    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : !canBoost ? 'Does not work on heavy balls'
+      : `${state.heavy > 0 ? 'All but heavy' : 'All'} balls, for ${BOOST_SECONDS} seconds`,
     boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,
-    normal > 0 ? 'Max' : '–',
+    canBoost ? 'Max' : '–',
   );
 }
 
@@ -194,27 +197,37 @@ restart.addEventListener('click', () => {
 
 // ---- Kinds of balls ----
 
-const slider = $<HTMLInputElement>('heavy');
-const drawBallCounts = () => {
+const SPECIALS: Special[] = ['heavy', 'collector'];
+const slider = (id: Special) => $<HTMLInputElement>(id);
+const drawChoice = () => {
   setText($('normal-count'), String(normalBalls(state)));
-  setText($('heavy-count'), String(state.heavy));
-  slider.setAttribute('aria-valuetext', `${state.heavy} heavy, ${normalBalls(state)} normal`);
+  for (const id of SPECIALS) {
+    $(`${id}-row`).hidden = !isUnlocked(state, id);
+    slider(id).max = String(ballCountAt(state.levels.balls));
+    slider(id).value = String(state[id]);
+    setText($(`${id}-count`), String(state[id]));
+  }
+  const roomTime = secondsPerRoom(state);
+  const income = incomePerSecond(state);
+  setText($('mix-income'), income < 10 ? income.toFixed(1) : format(income));
+  setText($('mix-room'), roomTime < 86400 ? formatDuration(Math.max(1, roomTime)) : 'over a day');
 };
 const openBalls = () => {
-  state.heavySeen = true;
-  slider.max = String(ballCountAt(state.levels.balls));
-  slider.value = String(state.heavy);
-  drawBallCounts();
+  if (isUnlocked(state, 'heavy')) state.heavySeen = true;
+  if (isUnlocked(state, 'collector')) state.collectorSeen = true;
+  drawChoice();
   drawHud();
   $<HTMLDialogElement>('balls').showModal();
 };
 $('balls-open').addEventListener('click', openBalls);
 $('new-balls').addEventListener('click', openBalls);
-slider.addEventListener('input', () => {
-  setHeavy(state, Number(slider.value));
-  drawBallCounts();
-  drawHud();
-});
+for (const id of SPECIALS) {
+  slider(id).addEventListener('input', () => {
+    setKind(state, id, Number(slider(id).value));
+    drawChoice();
+    drawHud();
+  });
+}
 $('balls-close').addEventListener('click', () => $<HTMLDialogElement>('balls').close());
 $('balls').addEventListener('close', () => persist());
 

@@ -15,10 +15,12 @@ export interface GameState {
   tokens: number;
   wallsBroken: number;
   levels: Record<UpgradeId, number>;
-  /** How many of the balls are heavy; the rest are normal. */
+  /** How many of the balls are of each special kind; the rest are normal. */
   heavy: number;
-  /** Has the player opened the choice of balls since heavy ones unlocked? */
+  collector: number;
+  /** Has the player opened the choice of balls since each kind unlocked? */
   heavySeen: boolean;
+  collectorSeen: boolean;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
   /** Clock time (ms) up to which progress has been counted. */
@@ -33,7 +35,9 @@ export function newGame(now: number): GameState {
     wallsBroken: 0,
     levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
     heavy: 0,
+    collector: 0,
     heavySeen: false,
+    collectorSeen: false,
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
     countedTo: now,
@@ -67,9 +71,11 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.wallsBroken = clamp(Math.floor(num(r.wallsBroken, 0)));
   const levels = (r.levels ?? {}) as Record<string, unknown>;
   for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
-  // Older saves have no heavy balls: all of theirs are normal.
+  // Older saves have no special kinds: all of their balls are normal.
   s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
+  s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
   s.heavySeen = r.heavySeen === true;
+  s.collectorSeen = r.collectorSeen === true;
   for (const side of SIDES) {
     const w = (r.walls[side] ?? {}) as Record<string, unknown>;
     const layer = int(w.layer, MAX_LAYER);

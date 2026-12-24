@@ -7,6 +7,7 @@
 import {
   ballCountAt,
   BOOST_MULTIPLIER,
+  COLLECTOR_CURVE,
   damageAt,
   milestoneBonus,
   OFFLINE_CAP_SECONDS,
@@ -33,8 +34,8 @@ export interface Ball {
 
 export type GameEvent =
   /** `side` is the wall that took the damage, `bounced` the wall the ball touched. */
-  | { type: 'hit'; side: Side; bounced: Side; at: number; /** Part of the wall's full health lost. */ share: number }
-  | { type: 'break'; side: Side; at: number; layer: number; reward: number }
+  | { type: 'hit'; side: Side; bounced: Side; at: number; /** Part of the wall's full health lost. */ share: number; /** Tokens a collector got for the hit, else 0. */ paid: number }
+  | { type: 'break'; side: Side; at: number; layer: number; reward: number; paid: number }
   | { type: 'room'; side: Side; at: number; room: number; bonus: number; /** Extra pay if the cleared room was a milestone, else 0. */ milestone: number };
 
 /** Diagonal, with a small fixed tilt per ball so they do not share one track. */
@@ -82,14 +83,22 @@ export function hitDamage(state: GameState, kind: Kind): number {
   return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage));
 }
 
+/** What one hit pays by itself, on top of what breaking the wall pays. */
+export function hitPay(state: GameState, kind: Kind, layer: number): number {
+  if (kind.pay === 0) return 0;
+  const part = Math.min(1, damageAt(state.levels.power) / wallHealth(layer));
+  return Math.max(1, Math.round(kind.pay * part ** COLLECTOR_CURVE * wallReward(layer, state.levels.bounty)));
+}
+
 function hitWall(state: GameState, kind: Kind, bounced: Side, where: number, events: GameEvent[]): void {
   const side = damagedSide(state, bounced);
   const at = (where / sideLength(bounced)) * sideLength(side);
   const wall = state.walls[side];
   const damage = hitDamage(state, kind);
+  const paid = grantTokens(state, hitPay(state, kind, wall.layer), 'hit');
   wall.hp -= damage;
   if (wall.hp > 0) {
-    events.push({ type: 'hit', side, bounced, at, share: damage / wallHealth(wall.layer) });
+    events.push({ type: 'hit', side, bounced, at, share: damage / wallHealth(wall.layer), paid });
     return;
   }
   const roomBefore = roomOf(state);
@@ -98,7 +107,7 @@ function hitWall(state: GameState, kind: Kind, bounced: Side, where: number, eve
   wall.layer += 1;
   wall.hp = wallHealth(wall.layer);
   state.wallsBroken += 1;
-  events.push({ type: 'break', side, at, layer, reward });
+  events.push({ type: 'break', side, at, layer, reward, paid });
   if (roomOf(state) > roomBefore) {
     const bonus = grantTokens(state, roomBonus(roomBefore, state.levels.bounty), 'room');
     const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), 'milestone');
@@ -190,7 +199,8 @@ export function incomePerSecond(state: GameState, boosted = false): number {
   const room = roomOf(state);
   const { bounty } = state.levels;
   const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
-  return clamp(pay / secondsPerRoom(state, boosted));
+  const fromHits = sum(hitRates(state, boosted).map((rate, i) => rate * hitPay(state, KIND_LIST[i]!, room)));
+  return clamp(pay / secondsPerRoom(state, boosted) + fromHits);
 }
 
 export interface Progress {
@@ -217,6 +227,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
   const damage = KIND_LIST.map((kind) => hitDamage(state, kind));
   const turn = KIND_LIST.map(() => 0);
   let room = roomBefore;
+  let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
   let tokens = 0;
   let next = 0;
 
@@ -231,6 +242,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
     // The walls take turns; those that are done for this room pass theirs on.
     while (state.walls[next % 4]!.layer > room) next++;
     const wall = state.walls[next++ % 4]!;
+    if (pay[k]! > 0) tokens += grantTokens(state, pay[k]!, 'hit');
     wall.hp -= damage[k]!;
     if (wall.hp > 0) continue;
 
@@ -238,7 +250,10 @@ export function fastForward(state: GameState, seconds: number): Progress {
     wall.layer += 1;
     wall.hp = wallHealth(wall.layer);
     state.wallsBroken += 1;
-    room = roomOf(state);
+    if (roomOf(state) > room) {
+      room = roomOf(state);
+      pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
+    }
   }
   const roomAfter = roomOf(state);
   const milestones: number[] = [];

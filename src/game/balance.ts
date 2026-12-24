@@ -11,7 +11,16 @@ export const BALL_R = 3;
  * Heavy balls, relative to a normal one. They do 1.3 times the damage per second,
  * but Double speed does not work on them, so neither kind is always best.
  */
-export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 4.2 };
+export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0 };
+
+/**
+ * Collectors, relative to a normal ball. Every hit pays by itself, but does little
+ * damage, so rooms take much longer. `pay` is a part of the wall's reward, times the
+ * part of the wall a normal hit would break. With a COLLECTOR_CURVE below 1, that is
+ * worth slowly more as walls get tougher.
+ */
+export const COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: true, radius: 3, pay: 0.7 };
+export const COLLECTOR_CURVE = 0.8;
 
 export const OFFLINE_CAP_SECONDS = 8 * 3600;
 

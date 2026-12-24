@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { play } from '../scripts/player.ts';
-import { ballCountAt } from '../src/game/balance.ts';
-import { setHeavy } from '../src/game/kinds.ts';
+import { mixOf, play } from '../scripts/player.ts';
+import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
 import { roomOf } from '../src/game/state.ts';
 
 const H = 3600;
@@ -30,11 +29,31 @@ for (const style of ['cheapest', 'value'] as const) {
   });
 }
 
-test('neither kind of ball is always best', () => {
-  const room = (part: number, boosts: boolean) => roomOf(play(6 * H, [], {
-    style: 'cheapest', boosts, mix: (s) => setHeavy(s, Math.round(ballCountAt(s.levels.balls) * part)),
-  }).state);
-  const [normal, heavy] = [room(0, false), room(1, false)];
-  assert.ok(heavy > normal * 1.05 && heavy < normal * 1.35, `not boosting: ${normal} normal, ${heavy} heavy`);
-  assert.ok(room(0, true) > room(1, true) && room(0, true) > room(0.5, true));
+test('no kind or mix of balls is always best, and none stalls or runs away', () => {
+  const mixes = { normal: [0, 0], heavy: [1, 0], collector: [0, 1], normalMix: [0, 0.5], heavyMix: [0.7, 0.3] } as const;
+  const best = new Set<string>();
+  for (const boosts of [false, true]) {
+    const rooms = Object.entries(mixes).map(([name, [h, c]]) => ({
+      name, at: play(6 * H, [H, 6 * H], { style: 'cheapest', boosts, mix: mixOf(h, c) }).marks.map((m) => roomOf(m.state)),
+    }));
+    for (const i of [0, 1]) {
+      const sorted = [...rooms].sort((a, b) => b.at[i]! - a.at[i]!);
+      best.add(sorted[0]!.name);
+      assert.ok(sorted[0]!.at[i]! < sorted.at(-1)!.at[i]! * 3, JSON.stringify(rooms));
+    }
+  }
+  // Which one wins depends on how you play and how far you are, and mixing pays off.
+  assert.ok(best.size >= 2, [...best].join());
+  assert.ok(best.has('normalMix') || best.has('heavyMix'));
+});
+
+test('collectors are worth choosing from the start: more tokens than normal balls, but slower rooms', () => {
+  for (const { state } of play(8 * H, [1200, 2 * H, 8 * H], { style: 'cheapest' }).marks) {
+    const collectors = structuredClone(state);
+    mixOf(0, 1)(collectors);
+    assert.ok(collectors.collector > 0);
+    const more = incomePerSecond(collectors) / incomePerSecond(state);
+    assert.ok(more > 1.1 && more < 2.5, `${more} times the income in room ${roomOf(state) + 1}`);
+    assert.ok(secondsPerRoom(collectors) > 3 * secondsPerRoom(state));
+  }
 });

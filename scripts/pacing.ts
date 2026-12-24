@@ -1,10 +1,8 @@
 /** Prints how fast a simple player progresses. Run with: npm run pacing */
-import { ballCountAt } from '../src/game/balance.ts';
-import { setHeavy } from '../src/game/kinds.ts';
 import { format, formatDuration } from '../src/game/numbers.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
 import { roomOf } from '../src/game/state.ts';
-import { describe, type Options, play } from './player.ts';
+import { describe, mixOf, type Options, play } from './player.ts';
 
 const H = 3600;
 const marks = [60, 300, 900, 1800, H, 2 * H, 4 * H, 8 * H, 24 * H, 72 * H, 168 * H];
@@ -28,16 +26,15 @@ report('Buys the cheapest, always there', 24 * H, { style: 'cheapest' });
 report('Buys the best deal, always there, with boosts', 72 * H, { style: 'value', boosts: true });
 report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', present: (t) => t % (4 * H) < 300 });
 
-console.log('\nRoom reached, by part of the balls that are heavy');
-console.log('           boosting whenever possible    never boosting    5 min every 4 h');
-console.log('                   2 h     6 h           2 h     6 h            24 h');
-for (const part of [0, 0.5, 1]) {
-  const rooms = (seconds: number, at: number[], o: Partial<Options>) =>
-    play(seconds, at, {
-      style: 'cheapest',
-      mix: (state) => setHeavy(state, Math.round(ballCountAt(state.levels.balls) * part)),
-      ...o,
-    }).marks.map((m) => String(roomOf(m.state) + 1).padStart(8)).join('');
-  console.log(`  ${`${part * 100}%`.padStart(5)}        ${rooms(6 * H, [2 * H, 6 * H], { boosts: true })}      ${rooms(6 * H, [2 * H, 6 * H], {})}        ${
-    rooms(24 * H, [24 * H], { present: (t) => t % (4 * H) < 300 })}`);
+const mixes: [string, number, number][] = [
+  ['all normal', 0, 0], ['all heavy', 1, 0], ['all collector', 0, 1],
+  ['half normal, half collector', 0, 0.5], ['half heavy, half collector', 0.5, 0.5], ['70% heavy, 30% collector', 0.7, 0.3],
+];
+console.log('\nRoom reached with each mix         boosting: 1 h, 2 h, 6 h   never: 1 h, 2 h, 6 h   5 min every 4 h: 1 and 3 days');
+for (const [name, heavy, collector] of mixes) {
+  const rooms = (at: number[], o: Partial<Options>) =>
+    play(at.at(-1)!, at, { style: 'cheapest', mix: mixOf(heavy, collector), ...o }).marks
+      .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
+  console.log(`  ${name.padEnd(32)} ${rooms([H, 2 * H, 6 * H], { boosts: true })}       ${rooms([H, 2 * H, 6 * H], {})}       ${
+    rooms([24 * H, 72 * H], { present: (t) => t % (4 * H) < 300 })}`);
 }

@@ -31,8 +31,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
 #back,#new-balls{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #new-balls{background:var(--boost);color:var(--boost-text)}
-.kinds{display:flex;justify-content:space-between;gap:16px;margin-bottom:4px}.kinds div:last-child{text-align:right}.kinds b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.kinds span{color:var(--card-text);font-size:14px}
-#heavy{display:block;width:100%;height:44px;margin:0;accent-color:var(--can);touch-action:none}
+.kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span:nth-child(3):not(#mix *),.kind input{grid-column:1/-1}
+#mix span{white-space:nowrap}#mix{background:var(--ground);border-radius:14px;padding:10px 14px}
+.kind input{display:block;width:100%;height:44px;margin:0;accent-color:var(--can);touch-action:none}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
@@ -74,7 +75,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
 <header>
 <div class="purse"><div id="tokens"><span class="coin"></span><span id="token-count">0</span></div><div id="rate"></div></div>
 <div class="where"><div id="room">Room 1</div><div id="walls"></div></div>
-<button id="balls-open" type="button" aria-label="Choose balls" hidden><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><circle cx="5" cy="14" r="4" fill="currentColor"/><path d="M14 2h6l4 4v6l-4 4h-6l-4-4V6z" fill="currentColor"/><circle cx="17" cy="9" r="3" fill="#212327"/></svg></button>
+<button id="balls-open" type="button" aria-label="Choose balls" hidden><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><circle cx="5" cy="14" r="4" fill="currentColor"/><circle cx="17.5" cy="9" r="7.5" fill="#8f99a9"/><circle cx="15" cy="6.5" r="2" fill="#fff"/></svg></button>
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
@@ -102,9 +103,11 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
 </dialog>
 <dialog id="balls" aria-labelledby="balls-title">
 <h2 id="balls-title">Your balls</h2>
-<div class="kinds"><div><b id="normal-count"></b>Normal<br><span>Quick. Double speed works on them.</span></div><div><b id="heavy-count"></b>Heavy<br><span>Slow, but hit much harder. No double speed.</span></div></div>
-<input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy">
-<p>Change it whenever you like, for free. Heavy balls do more while you are away.</p>
+<div class="kind"><b>Normal</b><b id="normal-count"></b><span>Quick, and best with double speed.</span></div>
+<div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder. No double speed.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
+<div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but every hit pays. Rooms take longer.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
+<div class="kind" id="mix"><span>Tokens per second</span><b id="mix-income"></b><span>Time per room</span><b id="mix-room"></b></div>
+<p>Without double speed. Change it whenever you like, for free.</p>
 <button id="balls-close" type="button">Done</button>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">
@@ -175,7 +178,9 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
   var ROOM_W = 100;
   var ROOM_H = 116;
   var BALL_R = 3;
-  var HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 4.2 };
+  var HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0 };
+  var COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: true, radius: 3, pay: 0.7 };
+  var COLLECTOR_CURVE = 0.8;
   var OFFLINE_CAP_SECONDS = 8 * 3600;
   var BOOST_MULTIPLIER = 2;
   var BOOST_SECONDS = 60;
@@ -255,7 +260,9 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
       wallsBroken: 0,
       levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
       heavy: 0,
+      collector: 0,
       heavySeen: false,
+      collectorSeen: false,
       walls: [wall(), wall(), wall(), wall()],
       boostSeconds: 0,
       countedTo: now
@@ -280,7 +287,9 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     const levels = r.levels ?? {};
     for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
     s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
+    s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
     s.heavySeen = r.heavySeen === true;
+    s.collectorSeen = r.collectorSeen === true;
     for (const side of SIDES) {
       const w = r.walls[side] ?? {};
       const layer = int(w.layer, MAX_LAYER);
@@ -294,21 +303,28 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
   }
 
   // src/game/kinds.ts
-  var NORMAL = { speed: 1, damage: 1, boosts: true, radius: BALL_R };
-  var HEAVY_KIND = HEAVY;
-  var KIND_LIST = [NORMAL, HEAVY_KIND];
-  function heavyUnlocked(state2) {
-    return roomOf(state2) >= HEAVY.unlockRoom;
+  var NORMAL = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0 };
+  var SPECIAL = { heavy: HEAVY, collector: COLLECTOR };
+  var KIND_LIST = [NORMAL, HEAVY, COLLECTOR];
+  function isUnlocked(state2, id) {
+    return roomOf(state2) >= SPECIAL[id].unlockRoom;
   }
   function normalBalls(state2) {
+    return ballCountAt(state2.levels.balls) - state2.heavy - state2.collector;
+  }
+  function boostableBalls(state2) {
     return ballCountAt(state2.levels.balls) - state2.heavy;
   }
-  function setHeavy(state2, count) {
-    if (!heavyUnlocked(state2)) return;
-    state2.heavy = Math.min(ballCountAt(state2.levels.balls), Math.max(0, Math.floor(count) || 0));
+  function setKind(state2, id, count) {
+    if (!isUnlocked(state2, id)) return;
+    const balls2 = ballCountAt(state2.levels.balls);
+    const other = id === "heavy" ? "collector" : "heavy";
+    state2[id] = Math.min(balls2, Math.max(0, Math.floor(count) || 0));
+    state2[other] = Math.min(state2[other], balls2 - state2[id]);
   }
   function kindOfBall(state2, index) {
-    return index < state2.heavy ? HEAVY_KIND : NORMAL;
+    if (index < state2.heavy) return HEAVY;
+    return index >= ballCountAt(state2.levels.balls) - state2.collector ? COLLECTOR : NORMAL;
   }
 
   // src/game/tokens.ts
@@ -357,14 +373,20 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
   function hitDamage(state2, kind) {
     return Math.max(1, Math.round(damageAt(state2.levels.power) * kind.damage));
   }
+  function hitPay(state2, kind, layer) {
+    if (kind.pay === 0) return 0;
+    const part = Math.min(1, damageAt(state2.levels.power) / wallHealth(layer));
+    return Math.max(1, Math.round(kind.pay * part ** COLLECTOR_CURVE * wallReward(layer, state2.levels.bounty)));
+  }
   function hitWall(state2, kind, bounced, where, events) {
     const side = damagedSide(state2, bounced);
     const at = where / sideLength(bounced) * sideLength(side);
     const wall = state2.walls[side];
     const damage = hitDamage(state2, kind);
+    const paid = grantTokens(state2, hitPay(state2, kind, wall.layer), "hit");
     wall.hp -= damage;
     if (wall.hp > 0) {
-      events.push({ type: "hit", side, bounced, at, share: damage / wallHealth(wall.layer) });
+      events.push({ type: "hit", side, bounced, at, share: damage / wallHealth(wall.layer), paid });
       return;
     }
     const roomBefore = roomOf(state2);
@@ -373,7 +395,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     wall.layer += 1;
     wall.hp = wallHealth(wall.layer);
     state2.wallsBroken += 1;
-    events.push({ type: "break", side, at, layer, reward });
+    events.push({ type: "break", side, at, layer, reward, paid });
     if (roomOf(state2) > roomBefore) {
       const bonus = grantTokens(state2, roomBonus(roomBefore, state2.levels.bounty), "room");
       const milestone = grantTokens(state2, milestoneBonus(roomBefore, state2.levels.bounty), "milestone");
@@ -451,7 +473,8 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     const room = roomOf(state2);
     const { bounty } = state2.levels;
     const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
-    return clamp(pay / secondsPerRoom(state2, boosted));
+    const fromHits = sum(hitRates(state2, boosted).map((rate, i) => rate * hitPay(state2, KIND_LIST[i], room)));
+    return clamp(pay / secondsPerRoom(state2, boosted) + fromHits);
   }
   function fastForward(state2, seconds) {
     const wallsBefore = state2.wallsBroken;
@@ -464,6 +487,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     const damage = KIND_LIST.map((kind) => hitDamage(state2, kind));
     const turn = KIND_LIST.map(() => 0);
     let room = roomBefore;
+    let pay = KIND_LIST.map((kind) => hitPay(state2, kind, room));
     let tokens = 0;
     let next = 0;
     for (let n = 0; n < total; n++) {
@@ -475,13 +499,17 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
       turn[k] -= total;
       while (state2.walls[next % 4].layer > room) next++;
       const wall = state2.walls[next++ % 4];
+      if (pay[k] > 0) tokens += grantTokens(state2, pay[k], "hit");
       wall.hp -= damage[k];
       if (wall.hp > 0) continue;
       tokens += grantTokens(state2, wallReward(wall.layer, state2.levels.bounty), "wall");
       wall.layer += 1;
       wall.hp = wallHealth(wall.layer);
       state2.wallsBroken += 1;
-      room = roomOf(state2);
+      if (roomOf(state2) > room) {
+        room = roomOf(state2);
+        pay = KIND_LIST.map((kind) => hitPay(state2, kind, room));
+      }
     }
     const roomAfter = roomOf(state2);
     const milestones = [];
@@ -514,7 +542,9 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     for (const side of SIDES) state2.walls[side] = { layer, hp: wallHealth(layer) };
     state2.levels = expectedLevels(layer);
     state2.heavy = 0;
+    state2.collector = 0;
     state2.heavySeen = false;
+    state2.collectorSeen = false;
     state2.wallsBroken = layer * 4;
     state2.tokens = 0;
     state2.boostSeconds = 0;
@@ -574,7 +604,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     return state2.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
   }
   function buyBoost(state2) {
-    if (!boostFits(state2) || normalBalls(state2) < 1 || !spendTokens(state2, currentBoostCost(state2))) return false;
+    if (!boostFits(state2) || boostableBalls(state2) < 1 || !spendTokens(state2, currentBoostCost(state2))) return false;
     state2.boostSeconds += BOOST_SECONDS;
     return true;
   }
@@ -676,6 +706,8 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
   var FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
   var SLIDE_TIME = 0.42;
   var WIPE_TIME = 0.6;
+  var COIN = "#f5c542";
+  var COIN_DARK = "#7a5406";
   var MAX_CHUNKS = 140;
   var MAX_POPUPS = 10;
   var Renderer = class {
@@ -736,7 +768,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
           if (!calm) for (const i of drained) view.flash[i] = 1;
           if (!calm) {
             this.walls[e.bounced].kick = 1;
-            this.burst(e.side, e.at, 2, state2.walls[e.side].layer, 4);
+            this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state2.walls[e.side].layer), 4);
           }
           continue;
         }
@@ -747,7 +779,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
           if (!calm) {
             view.slide = SLIDE_TIME;
             this.shake = Math.max(this.shake, 0.6);
-            this.burst(e.side, e.at, 20, e.layer, sideLength(e.side) * 0.8);
+            this.burst(e.side, e.at, 20, wallColor(e.layer), sideLength(e.side) * 0.8);
           }
           continue;
         }
@@ -764,8 +796,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
         }
       }
     }
-    burst(side, at, count, layer, spread) {
-      const color = wallColor(layer);
+    burst(side, at, count, color, spread) {
       for (let i = 0; i < count && this.chunks.length < MAX_CHUNKS; i++) {
         const big = count > 4;
         const along = Math.min(sideLength(side), Math.max(0, at + (Math.random() - 0.5) * spread));
@@ -1022,7 +1053,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
           const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
           const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
           const len = Math.max(0, Math.min(tail, backX, backY));
-          ctx.strokeStyle = BALL;
+          ctx.strokeStyle = kind === HEAVY ? "#9aa3b2" : kind === COLLECTOR ? COIN : BALL;
           ctx.lineWidth = r * 1.5;
           ctx.beginPath();
           ctx.moveTo(b.x, b.y);
@@ -1034,19 +1065,22 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
       for (const [i, b] of balls2.entries()) {
         const kind = kindOfBall(state2, i);
         ctx.fillStyle = BALL;
-        if (kind === NORMAL) {
-          circle(ctx, b.x, b.y, kind.radius);
+        if (kind === HEAVY) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.fillStyle = this.steel ?? (this.steel = steel(ctx, kind.radius));
+          circle(ctx, 0, 0, kind.radius);
+          ctx.restore();
           continue;
         }
-        ctx.beginPath();
-        for (let k = 0; k < 8; k++) {
-          const a = (k + 0.5) * Math.PI / 4;
-          ctx.lineTo(b.x + Math.cos(a) * kind.radius, b.y + Math.sin(a) * kind.radius);
+        if (kind === COLLECTOR) {
+          ctx.fillStyle = COIN;
+          circle(ctx, b.x, b.y, kind.radius);
+          ctx.fillStyle = COIN_DARK;
+          ctx.fillRect(b.x - 0.55, b.y - 1.6, 1.1, 3.2);
+          continue;
         }
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "#3b3e46";
-        circle(ctx, b.x, b.y, kind.radius * 0.45);
+        circle(ctx, b.x, b.y, kind.radius);
       }
     }
     drawChunks() {
@@ -1069,6 +1103,15 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
       this.ctx.globalAlpha = 1;
     }
   };
+  function steel(ctx, r) {
+    const g = ctx.createRadialGradient(-r * 0.4, -r * 0.45, 0, 0, 0, r);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.25, "#d3d9e3");
+    g.addColorStop(0.7, "#8791a1");
+    g.addColorStop(0.9, "#59616f");
+    g.addColorStop(1, "#aeb7c5");
+    return g;
+  }
   function circle(ctx, x, y, r) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1192,19 +1235,21 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
       const maxed = isMaxed(state, id);
       drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
     }
-    const unlocked = heavyUnlocked(state);
+    const unlocked = isUnlocked(state, "heavy");
     $("balls-open").hidden = !unlocked;
     $("walls").hidden = unlocked;
-    $("new-balls").hidden = !unlocked || state.heavySeen || renderer.zoomedOut;
+    const news = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : "";
+    if (news) setText($("new-balls"), news);
+    $("new-balls").hidden = !news || renderer.zoomedOut;
     const left = Math.ceil(state.boostSeconds);
-    const normal = normalBalls(state);
+    const canBoost = boostableBalls(state) > 0;
     boostButton.root.classList.toggle("on", boosting);
     drawButton(
       boostButton,
-      boostFits(state) && normal > 0 ? currentBoostCost(state) : null,
-      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : normal === 0 ? "Does not work on heavy balls" : `${state.heavy > 0 ? "Normal" : "All"} balls, for ${BOOST_SECONDS} seconds`,
+      boostFits(state) && canBoost ? currentBoostCost(state) : null,
+      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : !canBoost ? "Does not work on heavy balls" : `${state.heavy > 0 ? "All but heavy" : "All"} balls, for ${BOOST_SECONDS} seconds`,
       boosting ? state.boostSeconds / BOOST_MAX_SECONDS : void 0,
-      normal > 0 ? "Max" : "–"
+      canBoost ? "Max" : "–"
     );
   }
   function showAway(r) {
@@ -1246,27 +1291,37 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     startOver();
     menu.close();
   });
-  var slider = $("heavy");
-  var drawBallCounts = () => {
+  var SPECIALS = ["heavy", "collector"];
+  var slider = (id) => $(id);
+  var drawChoice = () => {
     setText($("normal-count"), String(normalBalls(state)));
-    setText($("heavy-count"), String(state.heavy));
-    slider.setAttribute("aria-valuetext", `${state.heavy} heavy, ${normalBalls(state)} normal`);
+    for (const id of SPECIALS) {
+      $(`${id}-row`).hidden = !isUnlocked(state, id);
+      slider(id).max = String(ballCountAt(state.levels.balls));
+      slider(id).value = String(state[id]);
+      setText($(`${id}-count`), String(state[id]));
+    }
+    const roomTime = secondsPerRoom(state);
+    const income = incomePerSecond(state);
+    setText($("mix-income"), income < 10 ? income.toFixed(1) : format(income));
+    setText($("mix-room"), roomTime < 86400 ? formatDuration(Math.max(1, roomTime)) : "over a day");
   };
   var openBalls = () => {
-    state.heavySeen = true;
-    slider.max = String(ballCountAt(state.levels.balls));
-    slider.value = String(state.heavy);
-    drawBallCounts();
+    if (isUnlocked(state, "heavy")) state.heavySeen = true;
+    if (isUnlocked(state, "collector")) state.collectorSeen = true;
+    drawChoice();
     drawHud();
     $("balls").showModal();
   };
   $("balls-open").addEventListener("click", openBalls);
   $("new-balls").addEventListener("click", openBalls);
-  slider.addEventListener("input", () => {
-    setHeavy(state, Number(slider.value));
-    drawBallCounts();
-    drawHud();
-  });
+  for (const id of SPECIALS) {
+    slider(id).addEventListener("input", () => {
+      setKind(state, id, Number(slider(id).value));
+      drawChoice();
+      drawHud();
+    });
+  }
   $("balls-close").addEventListener("click", () => $("balls").close());
   $("balls").addEventListener("close", () => persist());
   function persist() {
