@@ -9,6 +9,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   const layer = Math.min(MAX_LAYER, Math.max(0, Math.floor(room) - 1 || 0));
   for (const side of SIDES) state.walls[side] = { layer, hp: wallHealth(layer) };
   state.levels = expectedLevels(layer);
+  state.heavy = 0;
+  state.heavySeen = false;
   state.wallsBroken = layer * 4;
   state.tokens = 0;
   state.boostSeconds = 0;

@@ -5,7 +5,6 @@
  * fastForward() works out the same thing from hit rates and is used for time away.
  */
 import {
-  BALL_R,
   ballCountAt,
   BOOST_MULTIPLIER,
   damageAt,
@@ -18,6 +17,7 @@ import {
   wallHealth,
   wallReward,
 } from './balance.ts';
+import { type Kind, KIND_LIST, kindOfBall } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from './state.ts';
 import { grantTokens } from './tokens.ts';
@@ -63,8 +63,8 @@ export function syncBalls(balls: Ball[], state: GameState): void {
 /** Spread the balls out, for picking up a game that was already running. */
 export function scatterBalls(balls: Ball[], random: () => number): void {
   for (const ball of balls) {
-    ball.x = BALL_R + random() * (ROOM_W - 2 * BALL_R);
-    ball.y = BALL_R + random() * (ROOM_H - 2 * BALL_R);
+    ball.x = random() * ROOM_W;
+    ball.y = random() * ROOM_H;
   }
 }
 
@@ -78,13 +78,18 @@ export function damagedSide(state: GameState, side: Side): Side {
     .reduce((a, b) => (state.walls[b].hp > state.walls[a].hp ? b : a));
 }
 
-function hitWall(state: GameState, bounced: Side, where: number, events: GameEvent[]): void {
+export function hitDamage(state: GameState, kind: Kind): number {
+  return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage));
+}
+
+function hitWall(state: GameState, kind: Kind, bounced: Side, where: number, events: GameEvent[]): void {
   const side = damagedSide(state, bounced);
   const at = (where / sideLength(bounced)) * sideLength(side);
   const wall = state.walls[side];
-  wall.hp -= damageAt(state.levels.power);
+  const damage = hitDamage(state, kind);
+  wall.hp -= damage;
   if (wall.hp > 0) {
-    events.push({ type: 'hit', side, bounced, at, share: damageAt(state.levels.power) / wallHealth(wall.layer) });
+    events.push({ type: 'hit', side, bounced, at, share: damage / wallHealth(wall.layer) });
     return;
   }
   const roomBefore = roomOf(state);
@@ -101,6 +106,11 @@ function hitWall(state: GameState, bounced: Side, where: number, events: GameEve
   }
 }
 
+/** World units per second. */
+export function ballSpeed(state: GameState, kind: Kind, boosted: boolean): number {
+  return speedAt(state.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1);
+}
+
 /** Move every ball for `seconds`. The path is folded at the walls, so no speed can pass one. */
 export function step(state: GameState, balls: Ball[], seconds: number): GameEvent[] {
   const events: GameEvent[] = [];
@@ -108,19 +118,23 @@ export function step(state: GameState, balls: Ball[], seconds: number): GameEven
   while (left > 0) {
     const boosted = state.boostSeconds > 0;
     const dt = boosted ? Math.min(left, state.boostSeconds) : left;
-    const distance = speedAt(state.levels.speed) * (boosted ? BOOST_MULTIPLIER : 1) * dt;
-    for (const ball of balls) moveBall(state, ball, distance, events);
+    balls.forEach((ball, i) => {
+      const kind = kindOfBall(state, i);
+      moveBall(state, kind, ball, ballSpeed(state, kind, boosted) * dt, events);
+    });
     if (boosted) state.boostSeconds = Math.max(0, state.boostSeconds - dt);
     left -= dt;
   }
   return events;
 }
 
-const MIN = BALL_R;
-const MAX_X = ROOM_W - BALL_R;
-const MAX_Y = ROOM_H - BALL_R;
-
-function moveBall(state: GameState, ball: Ball, distance: number, events: GameEvent[]): void {
+function moveBall(state: GameState, kind: Kind, ball: Ball, distance: number, events: GameEvent[]): void {
+  const MIN = kind.radius;
+  const MAX_X = ROOM_W - MIN;
+  const MAX_Y = ROOM_H - MIN;
+  // A ball that just became heavy, and so bigger, may be too close to a wall.
+  ball.x = Math.min(MAX_X, Math.max(MIN, ball.x));
+  ball.y = Math.min(MAX_Y, Math.max(MIN, ball.y));
   let left = distance;
   for (;;) {
     const toX = (ball.dx > 0 ? MAX_X - ball.x : ball.x - MIN) / Math.abs(ball.dx);
@@ -138,39 +152,45 @@ function moveBall(state: GameState, ball: Ball, distance: number, events: GameEv
       ball.x = ball.dx > 0 ? MAX_X : MIN;
       const side: Side = ball.dx > 0 ? 1 : 3;
       ball.dx = -ball.dx;
-      hitWall(state, side, ball.y, events);
+      hitWall(state, kind, side, ball.y, events);
     } else {
       ball.y = ball.dy > 0 ? MAX_Y : MIN;
       const side: Side = ball.dy > 0 ? 2 : 0;
       ball.dy = -ball.dy;
-      hitWall(state, side, ball.x, events);
+      hitWall(state, kind, side, ball.x, events);
     }
   }
 }
 
-/** Average hits per second on one side, without boost. */
-export function hitsPerSecond(state: GameState, side: Side): number {
-  const vertical = side === 0 || side === 2;
-  let sum = 0;
+/** Average hits per second on all walls together, for each kind of ball in KIND_LIST. */
+function hitRates(state: GameState, boosted: boolean): number[] {
+  const rates = KIND_LIST.map(() => 0);
   for (let i = 0; i < ballCountAt(state.levels.balls); i++) {
+    const kind = kindOfBall(state, i);
     const a = ballAngle(i);
-    sum += vertical ? Math.sin(a) : Math.cos(a);
+    // A ball hits two facing walls once each per round trip.
+    const perUnit = Math.cos(a) / (ROOM_W - 2 * kind.radius) + Math.sin(a) / (ROOM_H - 2 * kind.radius);
+    rates[KIND_LIST.indexOf(kind)]! += perUnit * ballSpeed(state, kind, boosted);
   }
-  // A ball meets each of two facing walls once per round trip.
-  const roundTrip = 2 * ((vertical ? ROOM_H : ROOM_W) - 2 * BALL_R);
-  return (sum * speedAt(state.levels.speed)) / roundTrip;
+  return rates;
 }
 
-const allHitsPerSecond = (state: GameState): number =>
-  SIDES.reduce<number>((sum, side) => sum + hitsPerSecond(state, side), 0);
+const sum = (list: number[]): number => list.reduce((a, b) => a + b, 0);
 
-/** Estimated tokens per second right now, without boost. */
-export function incomePerSecond(state: GameState): number {
+/** Estimated seconds for the current room, starting from full walls. */
+export function secondsPerRoom(state: GameState, boosted = false): number {
+  const rates = hitRates(state, boosted);
+  const all = sum(rates);
+  const averageDamage = sum(rates.map((rate, i) => rate * hitDamage(state, KIND_LIST[i]!))) / all;
+  return (4 * Math.max(1, Math.ceil(wallHealth(roomOf(state)) / averageDamage))) / all;
+}
+
+/** Estimated tokens per second right now. */
+export function incomePerSecond(state: GameState, boosted = false): number {
   const room = roomOf(state);
-  const { bounty, power } = state.levels;
-  const hits = 4 * Math.max(1, Math.ceil(wallHealth(room) / damageAt(power)));
+  const { bounty } = state.levels;
   const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
-  return clamp((pay * allHitsPerSecond(state)) / hits);
+  return clamp(pay / secondsPerRoom(state, boosted));
 }
 
 export interface Progress {
@@ -182,45 +202,43 @@ export interface Progress {
   tokens: number;
 }
 
-/** Same result as step() on average, without moving balls. */
+/**
+ * Same result as step() on average, without moving balls. Goes through the hits
+ * one by one, evenly mixed between the kinds: at most a million or two.
+ */
 export function fastForward(state: GameState, seconds: number): Progress {
   const wallsBefore = state.wallsBroken;
   const roomBefore = roomOf(state);
-  const damage = damageAt(state.levels.power);
   const boosted = Math.min(seconds, state.boostSeconds);
-  const effective = seconds + boosted * (BOOST_MULTIPLIER - 1);
+  const normalRates = hitRates(state, false);
+  const boostRates = hitRates(state, true);
+  const hits = normalRates.map((rate, i) => Math.round(rate * (seconds - boosted) + boostRates[i]! * boosted));
+  const total = sum(hits);
+  const damage = KIND_LIST.map((kind) => hitDamage(state, kind));
+  const turn = KIND_LIST.map(() => 0);
+  let room = roomBefore;
   let tokens = 0;
+  let next = 0;
 
-  // No hit is ever wasted, so only the total matters until the last, unfinished room.
-  let hits = Math.round(allHitsPerSecond(state) * effective);
-  const needed = (side: Side) => Math.ceil(state.walls[side].hp / damage);
-  const breakWall = (side: Side) => {
-    const wall = state.walls[side];
-    hits -= needed(side);
+  for (let n = 0; n < total; n++) {
+    let k = 0;
+    for (let i = 0; i < turn.length; i++) {
+      turn[i]! += hits[i]!;
+      if (turn[i]! > turn[k]!) k = i;
+    }
+    turn[k]! -= total;
+
+    // The walls take turns; those that are done for this room pass theirs on.
+    while (state.walls[next % 4]!.layer > room) next++;
+    const wall = state.walls[next++ % 4]!;
+    wall.hp -= damage[k]!;
+    if (wall.hp > 0) continue;
+
     tokens += grantTokens(state, wallReward(wall.layer, state.levels.bounty), 'wall');
     wall.layer += 1;
     wall.hp = wallHealth(wall.layer);
     state.wallsBroken += 1;
-  };
-  for (;;) {
-    const open = SIDES.filter((side) => !isWaiting(state, side));
-    if (hits < open.reduce<number>((sum, side) => sum + needed(side), 0)) break;
-    open.forEach(breakWall);
-  }
-  // Share out what is left evenly; walls that this finishes pass the rest on.
-  while (hits > 0) {
-    const open = SIDES.filter((side) => !isWaiting(state, side));
-    const share = Math.floor(hits / open.length);
-    const finished = open.filter((side) => needed(side) <= share);
-    if (finished.length > 0) {
-      finished.forEach(breakWall);
-      continue;
-    }
-    open.forEach((side, i) => {
-      const own = Math.min(needed(side) - 1, share + (i < hits % open.length ? 1 : 0));
-      state.walls[side].hp -= own * damage;
-    });
-    break;
+    room = roomOf(state);
   }
   const roomAfter = roomOf(state);
   const milestones: number[] = [];

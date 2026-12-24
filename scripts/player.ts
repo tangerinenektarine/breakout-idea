@@ -20,6 +20,8 @@ export interface Options {
   /** cheapest: buys whatever it can afford first. value: saves for the best deal. */
   style: 'cheapest' | 'value';
   boosts?: boolean;
+  /** Called whenever the player is there, to choose how many balls are heavy. */
+  mix?: (state: GameState) => void;
   /** Is the player there at this moment? Default: always. */
   present?: (t: number) => boolean;
 }
@@ -48,6 +50,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
     step(state, balls, tick);
 
     if (o.present?.(t) ?? true) {
+      o.mix?.(state);
       for (;;) {
         const open = UPGRADES.map((u) => u.id).filter((id) => !isMaxed(state, id));
         const pick = open.sort((a, b) =>

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   BALL_R, BOOST_SECONDS, damageAt, milestoneBonus, OFFLINE_CAP_SECONDS, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
+import { heavyUnlocked, kindOfBall, normalBalls, setHeavy } from '../src/game/kinds.ts';
 import { format, MAX } from '../src/game/numbers.ts';
 import { buyBoost, buyUpgrade } from '../src/game/shop.ts';
 import { type Ball, catchUp, damagedSide, fastForward, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
@@ -68,6 +69,53 @@ test('time away earns what the same time on screen earns', () => {
     assert.equal(b.boostSeconds, a.boostSeconds);
     assert.ok(Math.abs(b.wallsBroken - a.wallsBroken) <= Math.max(4, a.wallsBroken * 0.03), `${a.wallsBroken} vs ${b.wallsBroken}`);
     assert.ok(Math.abs(b.tokens / a.tokens - 1) < 0.12, `${a.tokens} vs ${b.tokens}`);
+  }
+});
+
+test('heavy balls earn the same away as on screen, in every mix', () => {
+  for (const [heavy, boost, seconds] of [[10, 0, 3600], [5, 0, 3600], [1, 0, 3600], [5, 300, 600], [10, 300, 600]] as const) {
+    const a = withLevels(84, 9, 14, 97);
+    setHeavy(a, heavy);
+    assert.equal(a.heavy, heavy);
+    a.boostSeconds = boost;
+    const b = structuredClone(a);
+    const rate = incomePerSecond(a, boost > 0);
+    run(a, seconds, 0.5);
+    fastForward(b, seconds);
+    assert.ok(rate > 0 && Number.isFinite(rate));
+    assert.ok(Math.abs(b.wallsBroken - a.wallsBroken) <= Math.max(4, a.wallsBroken * 0.03), `${a.wallsBroken} vs ${b.wallsBroken}`);
+    assert.ok(Math.abs(b.tokens / a.tokens - 1) < 0.12, `${a.tokens} vs ${b.tokens}`);
+  }
+});
+
+test('heavy balls unlock when room 25 is cleared, and double speed is only sold with a normal ball', () => {
+  const s = withLevels(30, 3, 0, 24);
+  setHeavy(s, 2);
+  assert.equal(heavyUnlocked(s), false);
+  assert.equal(s.heavy, 0);
+  for (const w of s.walls) w.layer = 25;
+  setHeavy(s, 99);
+  assert.equal(s.heavy, 4);
+  assert.equal(normalBalls(s), 0);
+  s.tokens = 1e9;
+  assert.equal(buyBoost(s), false);
+  assert.equal(s.tokens, 1e9);
+  setHeavy(s, NaN);
+  assert.equal(s.heavy, 0);
+  assert.equal(buyBoost(s), true);
+});
+
+test('changing kinds in the middle of play keeps every ball inside the room', () => {
+  const s = withLevels(30, 29, 25, 100);
+  const balls: Ball[] = [];
+  syncBalls(balls, s);
+  for (let i = 0; i < 3000; i++) {
+    setHeavy(s, (i * 7) % 31);
+    step(s, balls, 1 / 60);
+    balls.forEach((b, n) => {
+      const r = kindOfBall(s, n).radius;
+      assert.ok(b.x >= r && b.x <= ROOM_W - r && b.y >= r && b.y <= ROOM_H - r);
+    });
   }
 });
 

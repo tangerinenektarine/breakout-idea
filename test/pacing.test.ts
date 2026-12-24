@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { play } from '../scripts/player.ts';
+import { ballCountAt } from '../src/game/balance.ts';
+import { setHeavy } from '../src/game/kinds.ts';
 import { roomOf } from '../src/game/state.ts';
 
 const H = 3600;
@@ -27,3 +29,12 @@ for (const style of ['cheapest', 'value'] as const) {
     assert.ok((r8 - r4) / 4 < (r4 - r1) / 3 && (r4 - r1) / 3 < r1);
   });
 }
+
+test('neither kind of ball is always best', () => {
+  const room = (part: number, boosts: boolean) => roomOf(play(6 * H, [], {
+    style: 'cheapest', boosts, mix: (s) => setHeavy(s, Math.round(ballCountAt(s.levels.balls) * part)),
+  }).state);
+  const [normal, heavy] = [room(0, false), room(1, false)];
+  assert.ok(heavy > normal * 1.05 && heavy < normal * 1.35, `not boosting: ${normal} normal, ${heavy} heavy`);
+  assert.ok(room(0, true) > room(1, true) && room(0, true) > room(0.5, true));
+});

@@ -1,4 +1,4 @@
-import { type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { clamp } from './numbers.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
@@ -15,6 +15,10 @@ export interface GameState {
   tokens: number;
   wallsBroken: number;
   levels: Record<UpgradeId, number>;
+  /** How many of the balls are heavy; the rest are normal. */
+  heavy: number;
+  /** Has the player opened the choice of balls since heavy ones unlocked? */
+  heavySeen: boolean;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
   /** Clock time (ms) up to which progress has been counted. */
@@ -28,6 +32,8 @@ export function newGame(now: number): GameState {
     tokens: 0,
     wallsBroken: 0,
     levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
+    heavy: 0,
+    heavySeen: false,
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
     countedTo: now,
@@ -61,6 +67,9 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.wallsBroken = clamp(Math.floor(num(r.wallsBroken, 0)));
   const levels = (r.levels ?? {}) as Record<string, unknown>;
   for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
+  // Older saves have no heavy balls: all of theirs are normal.
+  s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
+  s.heavySeen = r.heavySeen === true;
   for (const side of SIDES) {
     const w = (r.walls[side] ?? {}) as Record<string, unknown>;
     const layer = int(w.layer, MAX_LAYER);

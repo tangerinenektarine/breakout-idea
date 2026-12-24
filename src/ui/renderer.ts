@@ -1,7 +1,8 @@
 /** Draws the room. Reads the game state but never changes it. */
-import { BALL_R, BOOST_MULTIPLIER, ROOM_H, ROOM_W, speedAt, wallHealth } from '../game/balance.ts';
+import { ROOM_H, ROOM_W, wallHealth } from '../game/balance.ts';
+import { kindOfBall, NORMAL } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import { type Ball, type GameEvent, sideLength } from '../game/sim.ts';
+import { type Ball, ballSpeed, type GameEvent, sideLength } from '../game/sim.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
 import { isMilestone, milestoneRoom, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
@@ -398,17 +399,18 @@ export class Renderer {
     const { ctx } = this;
     const boosted = state.boostSeconds > 0;
     if (!this.reducedMotion) {
-      const speed = speedAt(state.levels.speed) * (boosted ? BOOST_MULTIPLIER : 1);
-      const tail = Math.min(34, speed * 0.085);
       ctx.lineCap = 'round';
-      ctx.globalAlpha = boosted ? 0.5 : 0.28;
-      for (const b of balls) {
+      for (const [i, b] of balls.entries()) {
+        const kind = kindOfBall(state, i);
+        const r = kind.radius;
+        const tail = Math.min(34, ballSpeed(state, kind, boosted) * 0.085);
+        ctx.globalAlpha = boosted && kind.boosts ? 0.5 : 0.28;
         // Only back to the last bounce, so a tail never sticks through a wall.
-        const backX = (b.dx > 0 ? b.x - BALL_R : ROOM_W - BALL_R - b.x) / Math.abs(b.dx);
-        const backY = (b.dy > 0 ? b.y - BALL_R : ROOM_H - BALL_R - b.y) / Math.abs(b.dy);
+        const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
+        const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
         const len = Math.max(0, Math.min(tail, backX, backY));
         ctx.strokeStyle = BALL;
-        ctx.lineWidth = BALL_R * 1.5;
+        ctx.lineWidth = r * 1.5;
         ctx.beginPath();
         ctx.moveTo(b.x, b.y);
         ctx.lineTo(b.x - b.dx * len, b.y - b.dy * len);
@@ -416,9 +418,23 @@ export class Renderer {
       }
       ctx.globalAlpha = 1;
     }
-    for (const b of balls) {
+    for (const [i, b] of balls.entries()) {
+      const kind = kindOfBall(state, i);
       ctx.fillStyle = BALL;
-      circle(ctx, b.x, b.y, BALL_R);
+      if (kind === NORMAL) {
+        circle(ctx, b.x, b.y, kind.radius);
+        continue;
+      }
+      // Heavy: a big eight-sided weight with a hole.
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = ((k + 0.5) * Math.PI) / 4;
+        ctx.lineTo(b.x + Math.cos(a) * kind.radius, b.y + Math.sin(a) * kind.radius);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#3b3e46';
+      circle(ctx, b.x, b.y, kind.radius * 0.45);
     }
   }
 

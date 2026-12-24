@@ -1,8 +1,9 @@
 import {
-  BOOST_MAX_SECONDS, BOOST_MULTIPLIER, BOOST_SECONDS, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
+  BOOST_MAX_SECONDS, BOOST_SECONDS, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { giveTokens, jumpToRoom, pretendAway } from '../game/cheats.ts';
+import { heavyUnlocked, normalBalls, setHeavy } from '../game/kinds.ts';
 import { deviceStore, GAME_KEY, load, save, TEST_KEY } from '../game/save.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, step, syncBalls } from '../game/sim.ts';
@@ -88,11 +89,11 @@ function makeButton(id: string, name: string, buy: () => boolean): BuyButton {
 const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(state, u.id)) }));
 const boostButton = makeButton('boost', 'Double speed', () => buyBoost(state));
 
-function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: number): void {
+function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: number, noCost = 'Max'): void {
   const can = cost !== null && state.tokens >= cost;
   ui.root.classList.toggle('can', can);
   ui.root.setAttribute('aria-disabled', String(!can));
-  const text = cost === null ? 'Max' : format(cost);
+  const text = cost === null ? noCost : format(cost);
   if (ui.cost.dataset.text !== text) {
     ui.cost.dataset.text = text;
     ui.cost.textContent = text;
@@ -109,9 +110,11 @@ function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: num
 // ---- Numbers around the room ----
 
 function drawHud(): void {
-  setText($('token-count'), format(state.tokens));
+  const tokens = format(state.tokens);
+  setText($('token-count'), tokens);
+  $('tokens').classList.toggle('long', tokens.length > 6);
   const boosting = state.boostSeconds > 0;
-  const income = incomePerSecond(state) * (boosting ? BOOST_MULTIPLIER : 1);
+  const income = incomePerSecond(state, boosting);
   setText($('rate'), `about ${income < 10 ? income.toFixed(1) : format(income)} / sec`);
   setText($('room'), `Room ${formatCount(roomOf(state) + 1)}`);
   setText($('walls'), `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? 'wall' : 'walls'} broken`);
@@ -123,13 +126,21 @@ function drawHud(): void {
     const maxed = isMaxed(state, id);
     drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
   }
+  const unlocked = heavyUnlocked(state);
+  $('balls-open').hidden = !unlocked;
+  $('walls').hidden = unlocked; // makes room for the button; the count is also in the menu
+  $('new-balls').hidden = !unlocked || state.heavySeen || renderer.zoomedOut;
+
   const left = Math.ceil(state.boostSeconds);
+  const normal = normalBalls(state);
   boostButton.root.classList.toggle('on', boosting);
   drawButton(
     boostButton,
-    boostFits(state) ? currentBoostCost(state) : null,
-    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : `All balls, for ${BOOST_SECONDS} seconds`,
+    boostFits(state) && normal > 0 ? currentBoostCost(state) : null,
+    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : normal === 0 ? 'Does not work on heavy balls'
+      : `${state.heavy > 0 ? 'Normal' : 'All'} balls, for ${BOOST_SECONDS} seconds`,
     boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,
+    normal > 0 ? 'Max' : '–',
   );
 }
 
@@ -168,6 +179,7 @@ const menu = $<HTMLDialogElement>('menu');
 const restart = $('restart');
 $('menu-open').addEventListener('click', () => {
   restart.textContent = 'Start over';
+  setText($('menu-walls'), $('walls').textContent! + ' so far.');
   menu.showModal();
 });
 $('menu-close').addEventListener('click', () => menu.close());
@@ -179,6 +191,32 @@ restart.addEventListener('click', () => {
   startOver();
   menu.close();
 });
+
+// ---- Kinds of balls ----
+
+const slider = $<HTMLInputElement>('heavy');
+const drawBallCounts = () => {
+  setText($('normal-count'), String(normalBalls(state)));
+  setText($('heavy-count'), String(state.heavy));
+  slider.setAttribute('aria-valuetext', `${state.heavy} heavy, ${normalBalls(state)} normal`);
+};
+const openBalls = () => {
+  state.heavySeen = true;
+  slider.max = String(ballCountAt(state.levels.balls));
+  slider.value = String(state.heavy);
+  drawBallCounts();
+  drawHud();
+  $<HTMLDialogElement>('balls').showModal();
+};
+$('balls-open').addEventListener('click', openBalls);
+$('new-balls').addEventListener('click', openBalls);
+slider.addEventListener('input', () => {
+  setHeavy(state, Number(slider.value));
+  drawBallCounts();
+  drawHud();
+});
+$('balls-close').addEventListener('click', () => $<HTMLDialogElement>('balls').close());
+$('balls').addEventListener('close', () => persist());
 
 // ---- Saving ----
 
