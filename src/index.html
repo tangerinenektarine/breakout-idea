@@ -53,15 +53,20 @@ dialog p{margin:0 0 12px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
 dialog button.quiet{background:none;color:#ff8a80}
+#test-open{min-height:44px;border-radius:12px;background:#d6409f;color:#fff;font-weight:800}
+#test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
+#test-room{flex:1;width:0;height:48px;border:1px solid #5b606b;border-radius:14px;background:var(--ground);color:var(--text);font:inherit;padding:0 12px}
+.pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:359px),(orientation:landscape) and (max-width:700px){
 #tokens{font-size:25px}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){
-#app{max-width:900px;display:grid;grid-template:auto auto 1fr/1.1fr 1fr;gap:8px 14px}
-#stage{grid-area:1/1/4/2}#warning{grid-column:2}#shop{align-content:start}}
+#app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
+#stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
 </style>
 </head>
 <body>
 <main id="app">
+<button id="test-open" type="button" hidden>Test mode</button>
 <header>
 <div class="purse"><div id="tokens"><span class="coin"></span><span id="token-count">0</span></div><div id="rate"></div></div>
 <div class="where"><div id="room">Room 1</div><div id="walls"></div></div>
@@ -88,6 +93,17 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser.</p>
 <button id="menu-close" type="button">Back to the game</button>
 <button id="restart" class="quiet" type="button">Start over</button>
+</dialog>
+<dialog id="test" aria-labelledby="test-title">
+<h2 id="test-title">Test mode</h2>
+<p>This is a separate game. Your real progress is not touched.</p>
+<form id="test-jump"><label for="test-room">Room</label><input id="test-room" type="number" inputmode="numeric" min="1" max="1000000" value="24" required><button type="submit">Go</button></form>
+<button id="test-tokens" type="button">Get an hour of tokens</button>
+<div class="pair"><button id="test-away-1" type="button">1 hour away</button><button id="test-away-8" type="button">8 hours away</button></div>
+<button id="test-speed" type="button">Run 10 times faster</button>
+<button id="test-restart" type="button">Start test game over</button>
+<button id="test-leave" type="button" class="quiet">Leave test mode</button>
+<button id="test-close" type="button" class="quiet">Close</button>
 </dialog>
 <script>/*SCRIPT*/</script>
 </body>

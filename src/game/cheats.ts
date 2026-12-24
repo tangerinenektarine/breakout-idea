@@ -1,0 +1,25 @@
+/** Shortcuts for test mode. The normal game never uses these. */
+import { expectedLevels, wallHealth } from './balance.ts';
+import { incomePerSecond } from './sim.ts';
+import { type GameState, MAX_LAYER, SIDES } from './state.ts';
+import { grantTokens } from './tokens.ts';
+
+/** Go to the start of a room, with about the upgrades a normal player has by then. */
+export function jumpToRoom(state: GameState, room: number): void {
+  const layer = Math.min(MAX_LAYER, Math.max(0, Math.floor(room) - 1 || 0));
+  for (const side of SIDES) state.walls[side] = { layer, hp: wallHealth(layer) };
+  state.levels = expectedLevels(layer);
+  state.wallsBroken = layer * 4;
+  state.tokens = 0;
+  state.boostSeconds = 0;
+}
+
+/** Tokens worth an hour of play, so it is useful in every room. */
+export function giveTokens(state: GameState): void {
+  grantTokens(state, Math.max(1000, incomePerSecond(state) * 3600), 'test');
+}
+
+/** Move the clock back, so the normal time-away code counts the hours. */
+export function pretendAway(state: GameState, hours: number): void {
+  state.countedTo -= hours * 3600_000;
+}

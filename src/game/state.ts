@@ -44,7 +44,7 @@ export function isWaiting(state: GameState, side: Side): boolean {
   return state.walls[side].layer > roomOf(state);
 }
 
-const MAX_LAYER = 1_000_000;
+export const MAX_LAYER = 1_000_000;
 
 const num = (x: unknown, fallback: number): number =>
   typeof x === 'number' && Number.isFinite(x) ? x : fallback;

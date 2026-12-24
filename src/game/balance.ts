@@ -87,6 +87,16 @@ export function wallHealth(layer: number): number {
   return clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown));
 }
 
+/** About the upgrades a steady player has when reaching a layer. Used by test mode. */
+export function expectedLevels(layer: number): Record<UpgradeId, number> {
+  const level = (id: UpgradeId, extra = 0) =>
+    Math.min(upgradeDef(id).maxLevel, Math.round(layer / roomsPerLevel[id] + extra));
+  const bounty = level('bounty');
+  // A higher payout buys power sooner.
+  const sooner = Math.log(payoutAt(bounty)) / Math.log(upgradeDef('power').costGrowth);
+  return { power: level('power', sooner), balls: level('balls'), speed: level('speed'), bounty };
+}
+
 export function wallReward(layer: number, payoutLevel: number): number {
   return clamp(Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)));
 }

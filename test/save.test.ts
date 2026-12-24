@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { wallHealth } from '../src/game/balance.ts';
-import { load, save, type Store } from '../src/game/save.ts';
+import { GAME_KEY, load, save, type Store, TEST_KEY } from '../src/game/save.ts';
 import { newGame } from '../src/game/state.ts';
 
 function memory(initial: string | null = null): Store & { text: string | null } {
@@ -47,4 +47,17 @@ test('broken saves are repaired or replaced', () => {
   assert.deepEqual(odd.walls[1], { layer: 0, hp: wallHealth(0) });
   assert.equal(odd.boostSeconds, 300);
   assert.equal(odd.countedTo, 5);
+});
+
+test('test mode never touches the real save', () => {
+  const saved = new Map<string, string>();
+  const store: Store = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => void saved.set(k, v) };
+  const real = newGame(1);
+  real.tokens = 50;
+  save(store, real, GAME_KEY);
+  const cheat = newGame(1);
+  cheat.tokens = 1e9;
+  save(store, cheat, TEST_KEY);
+  assert.equal(load(store, 1).state.tokens, 50);
+  assert.equal(load(store, 1, TEST_KEY).state.tokens, 1e9);
 });
