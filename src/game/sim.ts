@@ -18,7 +18,7 @@ import {
   wallHealth,
   wallReward,
 } from './balance.ts';
-import { type Kind, KIND_LIST, kindOfBall } from './kinds.ts';
+import { isUnlocked, type Kind, KIND_LIST, kindOfBall, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from './state.ts';
 import { grantTokens } from './tokens.ts';
@@ -276,12 +276,32 @@ export function fastForward(state: GameState, seconds: number): Progress {
 
 export interface AwayReport extends Progress {
   capped: boolean;
+  /** Did the away mix take over? */
+  awayMix: boolean;
 }
 
-/** Count the time between the last counted moment and now. Never negative, never above the cap. */
+/**
+ * Count the time between the last counted moment and now. Never negative, never above the cap.
+ * The balls on screen first finish a running boost. Then the away mix takes over by itself.
+ */
 export function catchUp(state: GameState, now: number): AwayReport {
   const away = Math.max(0, (now - state.countedTo) / 1000);
   const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
   state.countedTo = now;
-  return { ...fastForward(state, seconds), capped: away > OFFLINE_CAP_SECONDS };
+  const boosted = Math.min(seconds, state.boostSeconds);
+  const first = fastForward(state, boosted);
+  const { mix, heavy, collector } = state;
+  const awayMix = isUnlocked(state, 'heavy') && seconds > boosted;
+  if (awayMix) useMix(state, 'away');
+  const rest = fastForward(state, seconds - boosted);
+  Object.assign(state, { mix, heavy, collector });
+  return {
+    seconds,
+    walls: first.walls + rest.walls,
+    rooms: first.rooms + rest.rooms,
+    milestones: [...first.milestones, ...rest.milestones],
+    tokens: clamp(first.tokens + rest.tokens),
+    capped: away > OFFLINE_CAP_SECONDS,
+    awayMix,
+  };
 }

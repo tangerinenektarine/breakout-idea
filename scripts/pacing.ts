@@ -24,7 +24,7 @@ function report(title: string, seconds: number, o: Options): void {
 
 report('Buys the cheapest, always there', 24 * H, { style: 'cheapest' });
 report('Buys the best deal, always there, with boosts', 72 * H, { style: 'value', boosts: true });
-report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', present: (t) => t % (4 * H) < 300 });
+report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', autoAway: true, present: (t) => t % (4 * H) < 300 });
 
 const mixes: [string, number, number][] = [
   ['all normal', 0, 0], ['all heavy', 1, 0], ['all collector', 0, 1],

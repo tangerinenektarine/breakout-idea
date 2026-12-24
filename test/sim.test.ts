@@ -127,7 +127,7 @@ test('collectors unlock when room 50 is cleared and are paid for every hit', () 
   assert.equal(s.tokens, paid);
 });
 
-test('two mixes are kept apart and grow with the number of balls', () => {
+test('two mixes are kept apart, and a bought ball is always normal', () => {
   const s = withLevels(60, 9, 0, 30);
   s.tokens = 1e30;
   useMix(s, 'away');
@@ -139,14 +139,52 @@ test('two mixes are kept apart and grow with the number of balls', () => {
   assert.deepEqual([s.heavy, s.collector], [5, 5]);
   setKind(s, 'collector', 3);
   setKind(s, 'heavy', 7);
+  assert.equal(buyUpgrade(s, 'balls'), true);
+  assert.deepEqual([s.heavy, s.collector, normalBalls(s)], [7, 3, 1]);
   useMix(s, 'playing');
   setKind(s, 'collector', 2);
-  for (let i = 0; i < 10; i++) assert.equal(buyUpgrade(s, 'balls'), true);
-  assert.deepEqual([s.heavy, s.collector, normalBalls(s)], [0, 4, 16]);
+  setKind(s, 'heavy', 3);
+  for (let i = 0; i < 9; i++) {
+    const normal = normalBalls(s);
+    assert.equal(buyUpgrade(s, 'balls'), true);
+    assert.deepEqual([s.heavy, s.collector, normalBalls(s)], [3, 2, normal + 1]);
+  }
+  // The away mix takes the new balls in by proportion; the playing mix comes back unchanged.
   useMix(s, 'away');
   assert.deepEqual([s.heavy, s.collector, normalBalls(s)], [14, 6, 0]);
+  useMix(s, 'playing');
+  assert.deepEqual([s.heavy, s.collector, normalBalls(s)], [3, 2, 15]);
   const early = withLevels(0, 3, 0, 3);
   useMix(early, 'away');
+  assert.deepEqual([early.mix, early.heavy], ['playing', 0]);
+});
+
+test('the away mix takes over by itself, after a running boost, and the playing mix is back afterwards', () => {
+  const start = () => { const s = withLevels(84, 9, 14, 97); s.countedTo = 1e12; return s; };
+  const hour = 3600_000;
+  const a = start();
+  const report = catchUp(a, 1e12 + hour);
+  assert.equal(report.awayMix, true);
+  assert.deepEqual([a.mix, a.heavy, a.collector], ['playing', 0, 0]);
+  const b = start();
+  useMix(b, 'away');
+  assert.equal(report.tokens, fastForward(b, 3600).tokens);
+  assert.ok(report.tokens > fastForward(start(), 3600).tokens);
+
+  // Left with 300 s of boost: the normal balls use it up first.
+  const c = start();
+  c.boostSeconds = 300;
+  const boosted = catchUp(c, 1e12 + 200_000);
+  const d = start();
+  d.boostSeconds = 300;
+  assert.equal(boosted.awayMix, false);
+  assert.equal(boosted.tokens, fastForward(d, 200).tokens);
+  assert.equal(Math.round(c.boostSeconds), 100);
+
+  // Before heavy balls there is no away mix.
+  const early = withLevels(5, 1, 0, 3);
+  early.countedTo = 1e12;
+  assert.equal(catchUp(early, 1e12 + hour).awayMix, false);
   assert.deepEqual([early.mix, early.heavy], ['playing', 0]);
 });
 

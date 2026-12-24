@@ -1,6 +1,6 @@
 /** A simple pretend player, used by the pacing report and the tests. */
 import { ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
-import { setKind } from '../src/game/kinds.ts';
+import { setKind, useMix } from '../src/game/kinds.ts';
 import { buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
@@ -23,6 +23,8 @@ export interface Options {
   boosts?: boolean;
   /** Called whenever the player is there, to choose the kinds of balls. */
   mix?: (state: GameState) => void;
+  /** Does the away mix take over when the player leaves, as in the real game? */
+  autoAway?: boolean;
   /** Is the player there at this moment? Default: always. */
   present?: (t: number) => boolean;
 }
@@ -57,7 +59,9 @@ export function play(seconds: number, marks: number[], o: Options): Run {
     syncBalls(balls, state);
     step(state, balls, tick);
 
-    if (o.present?.(t) ?? true) {
+    const here = o.present?.(t) ?? true;
+    if (o.autoAway && here !== (state.mix === 'playing')) useMix(state, here ? 'playing' : 'away');
+    if (here) {
       o.mix?.(state);
       for (;;) {
         const open = UPGRADES.map((u) => u.id).filter((id) => !isMaxed(state, id));

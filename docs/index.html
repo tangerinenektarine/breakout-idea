@@ -109,7 +109,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but every hit pays. Rooms take longer.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
 <table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
-<p>Both mixes are saved. Extra balls join them in the same proportions.</p>
+<p>The away mix takes over by itself when you leave the game. New balls start as normal.</p>
 <button id="balls-close" type="button">Done</button>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">
@@ -344,6 +344,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     state2.heavy = isUnlocked(state2, "heavy") ? Math.min(balls2, Math.round(mix.heavy * balls2)) : 0;
     state2.collector = isUnlocked(state2, "collector") ? Math.min(balls2 - state2.heavy, Math.round(mix.collector * balls2)) : 0;
   }
+  function addNormalBall(state2) {
+    const balls2 = ballCountAt(state2.levels.balls);
+    const { playing } = state2.mixes;
+    playing.heavy *= (balls2 - 1) / balls2;
+    playing.collector *= (balls2 - 1) / balls2;
+  }
   function useMix(state2, id) {
     if (!isUnlocked(state2, "heavy")) return;
     state2.mix = id;
@@ -560,7 +566,22 @@ dialog button.quiet{background:none;color:#ff8a80}
     const away = Math.max(0, (now - state2.countedTo) / 1e3);
     const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
     state2.countedTo = now;
-    return { ...fastForward(state2, seconds), capped: away > OFFLINE_CAP_SECONDS };
+    const boosted = Math.min(seconds, state2.boostSeconds);
+    const first = fastForward(state2, boosted);
+    const { mix, heavy, collector } = state2;
+    const awayMix = isUnlocked(state2, "heavy") && seconds > boosted;
+    if (awayMix) useMix(state2, "away");
+    const rest = fastForward(state2, seconds - boosted);
+    Object.assign(state2, { mix, heavy, collector });
+    return {
+      seconds,
+      walls: first.walls + rest.walls,
+      rooms: first.rooms + rest.rooms,
+      milestones: [...first.milestones, ...rest.milestones],
+      tokens: clamp(first.tokens + rest.tokens),
+      capped: away > OFFLINE_CAP_SECONDS,
+      awayMix
+    };
   }
 
   // src/game/cheats.ts
@@ -624,7 +645,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function buyUpgrade(state2, id) {
     if (isMaxed(state2, id) || !spendTokens(state2, nextCost(state2, id))) return false;
     state2.levels[id] += 1;
-    if (id === "balls") applyMix(state2);
+    if (id === "balls") addNormalBall(state2);
     return true;
   }
   function currentBoostCost(state2) {
@@ -1308,7 +1329,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const passed = r.milestones.map(formatCount);
     $("away-milestones").hidden = passed.length === 0;
     setText($("away-milestones"), passed.length > 4 ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.` : `${passed.length === 1 ? "Milestone" : "Milestones"} cleared: ${passed.join(", ")}.`);
-    setText($("away-time"), r.capped ? `Counted ${formatDuration(r.seconds)}, the most for one absence.` : `Counted ${formatDuration(r.seconds)}.`);
+    setText($("away-time"), `Counted ${formatDuration(r.seconds)}${r.awayMix ? " with your away mix" : ""}${r.capped ? ", the most for one absence" : ""}.`);
     const dialog = $("away");
     if (!dialog.open) dialog.showModal();
   }
