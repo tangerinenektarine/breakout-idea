@@ -5,7 +5,7 @@
 import { clamp } from './numbers.ts';
 import type { GameState } from './state.ts';
 
-export type TokenSource = 'wall' | 'room';
+export type TokenSource = 'wall' | 'room' | 'milestone';
 
 export function grantTokens(state: GameState, amount: number, _source: TokenSource): number {
   const granted = clamp(amount);

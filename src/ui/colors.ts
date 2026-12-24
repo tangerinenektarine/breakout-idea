@@ -1,3 +1,5 @@
+import { isMilestone, zoneOf, zoneStart } from '../game/zones.ts';
+
 /** Colours used on the canvas. The page's own colours are at the top of src/index.html. */
 export const GROUND = '#121316';
 export const FLOOR = '#1b1c20';
@@ -5,8 +7,39 @@ export const BALL = '#ffffff';
 export const TEXT = '#ffffff';
 export const ROOM_NUMBER = 'rgba(255,255,255,0.055)';
 
-const WALLS = ['#f25f5c', '#f7934c', '#f5c542', '#4fc47f', '#45aef0', '#9b7bf5'];
+/**
+ * One colour family per zone. The first shade is the colour of the whole zone seen
+ * from far away. The order alternates so that neighbouring walls differ clearly.
+ */
+const FAMILIES = [
+  ['#ee4b55', '#b02a45', '#ff938f', '#c93420'],
+  ['#f58a3c', '#c25a1a', '#ffc27d', '#d66a10'],
+  ['#f5c542', '#bd8f17', '#ffe894', '#cfa02a'],
+  ['#4fc47f', '#278a5c', '#9be8ad', '#35a04e'],
+  ['#45aef0', '#2872bd', '#9ad8ff', '#2a7cd4'],
+  ['#9b7bf5', '#6b48c9', '#c9b4ff', '#7a50d8'],
+] as const;
+
+export function zoneColor(zone: number): string {
+  return FAMILIES[zone % FAMILIES.length]![0];
+}
+
+/** Walls of milestone rooms, in every zone. */
+export const MILESTONE = '#fff6d6';
 
 export function wallColor(layer: number): string {
-  return WALLS[layer % WALLS.length]!;
+  if (isMilestone(layer)) return MILESTONE;
+  const zone = zoneOf(layer);
+  const shades = FAMILIES[zone % FAMILIES.length]!;
+  return shades[(layer - zoneStart(zone)) % shades.length]!;
+}
+
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** A wall seen from further away: 1 is its own shade, 0 the colour of its whole zone. */
+export function distantWallColor(layer: number, detail: number): string {
+  if (detail >= 1 || isMilestone(layer)) return wallColor(layer);
+  const own = channels(wallColor(layer));
+  const zone = channels(zoneColor(zoneOf(layer)));
+  return `rgb(${own.map((c, i) => Math.round(zone[i]! + (c - zone[i]!) * detail)).join()})`;
 }
