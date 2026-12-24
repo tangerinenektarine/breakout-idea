@@ -29,3 +29,13 @@ export function wallColor(layer: number): string {
   const shades = FAMILIES[zone % FAMILIES.length]!;
   return shades[(layer - zoneStart(zone)) % shades.length]!;
 }
+
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** A wall seen from further away: 1 is its own shade, 0 the colour of its whole zone. */
+export function distantWallColor(layer: number, detail: number): string {
+  if (detail >= 1) return wallColor(layer);
+  const own = channels(wallColor(layer));
+  const zone = channels(zoneColor(zoneOf(layer)));
+  return `rgb(${own.map((c, i) => Math.round(zone[i]! + (c - zone[i]!) * detail)).join()})`;
+}

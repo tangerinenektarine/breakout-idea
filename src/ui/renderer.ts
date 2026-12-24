@@ -3,15 +3,19 @@ import { BALL_R, BOOST_MULTIPLIER, ROOM_H, ROOM_W, speedAt, wallHealth } from '.
 import { format, formatCount } from '../game/numbers.ts';
 import type { Ball, GameEvent } from '../game/sim.ts';
 import { type GameState, roomOf, type Side, SIDES } from '../game/state.ts';
+import { zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
-import { BALL, FLOOR, GROUND, ROOM_NUMBER, TEXT, wallColor } from './colors.ts';
+import { BALL, FLOOR, GROUND, distantWallColor, ROOM_NUMBER, TEXT, wallColor, zoneColor } from './colors.ts';
 
 /** Front wall, then two more layers peeking out behind it. Distances outward from the room. */
 const EDGES = [0, 7, 9.6, 11.4];
-const BEHIND = [7, 9.6, 11.4, 11.4];
 const MARGIN = 11.4;
 const VIEW_W = ROOM_W + 2 * MARGIN;
 const VIEW_H = ROOM_H + 2 * MARGIN;
+
+/** Zoomed out, every wall ahead is equally thick, and about this many fit on the screen. */
+const RING = 7;
+const ROOMS_AHEAD = 1000;
 
 const FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
 
@@ -36,12 +40,13 @@ export class Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private scale = 1;
-  private originX = 0;
-  private originY = 0;
   private walls: WallView[] = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [] }));
   private chunks: Chunk[] = [];
   private popups: Popup[] = [];
   private shake = 0;
+  private roomSlide = 0; // seconds left until the walls ahead have moved in by one room
+  private zoom = 1;
+  private zoomTarget = 1;
   private wipe = { x: 0, y: 0, from: 0, left: 0 };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -54,8 +59,21 @@ export class Renderer {
     this.canvas.width = Math.max(1, Math.round(cssWidth * dpr));
     this.canvas.height = Math.max(1, Math.round(cssHeight * dpr));
     this.scale = Math.min(this.canvas.width / VIEW_W, this.canvas.height / VIEW_H);
-    this.originX = this.canvas.width / 2 - (ROOM_W / 2) * this.scale;
-    this.originY = this.canvas.height / 2 - (ROOM_H / 2) * this.scale;
+    this.zoomBy(1);
+  }
+
+  /** 1 is the normal view. Smaller shows more of the walls ahead. */
+  zoomBy(factor: number): void {
+    const furthest = this.canvas.width / 2 / ((ROOM_W / 2 + ROOMS_AHEAD * RING) * this.scale);
+    this.zoomTarget = Math.min(1, Math.max(furthest, this.zoomTarget * factor));
+  }
+
+  resetZoom(): void {
+    this.zoomTarget = 1;
+  }
+
+  get zoomedOut(): boolean {
+    return this.zoomTarget < 0.97;
   }
 
   /** Forget running effects and match the state, after loading or time away. */
@@ -64,6 +82,7 @@ export class Renderer {
     this.popups = [];
     this.shake = 0;
     this.wipe.left = 0;
+    this.roomSlide = 0;
     for (const side of SIDES) {
       this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [] };
       // Where the earlier hits landed is not saved, so spread the damage around.
@@ -99,6 +118,7 @@ export class Renderer {
         if (this.wipe.left <= 0) this.wipe.from = e.room - 1;
         this.wipe = { ...this.wipe, x, y, left: WIPE_TIME };
         this.shake = 1;
+        this.roomSlide = SLIDE_TIME;
       }
     }
   }
@@ -134,8 +154,9 @@ export class Renderer {
   }
 
   draw(state: GameState, balls: Ball[], dt: number): void {
-    const { ctx, scale } = this;
+    const { ctx } = this;
     this.advance(dt);
+    const scale = this.scale * this.zoom;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = GROUND;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -143,9 +164,10 @@ export class Renderer {
     const jolt = this.shake ** 2 * 1.6;
     const sx = (Math.random() - 0.5) * 2 * jolt;
     const sy = (Math.random() - 0.5) * 2 * jolt;
-    ctx.setTransform(scale, 0, 0, scale, this.originX + sx * scale, this.originY + sy * scale);
+    ctx.setTransform(scale, 0, 0, scale,
+      this.canvas.width / 2 + (sx - ROOM_W / 2) * scale, this.canvas.height / 2 + (sy - ROOM_H / 2) * scale);
 
-    for (const side of SIDES) this.drawWall(state, side);
+    for (const side of SIDES) this.drawWall(state, side, scale);
     this.drawFloor(state);
     this.drawBalls(state, balls);
     this.drawChunks();
@@ -153,6 +175,10 @@ export class Renderer {
   }
 
   private advance(dt: number): void {
+    // Zoom in even steps of "twice as far", so it feels the same at every distance.
+    this.zoom *= (this.zoomTarget / this.zoom) ** (this.reducedMotion ? 1 : 1 - Math.exp(-12 * dt));
+    if (Math.abs(this.zoomTarget / this.zoom - 1) < 0.001) this.zoom = this.zoomTarget;
+    this.roomSlide = Math.max(0, this.roomSlide - dt);
     this.shake = Math.max(0, this.shake - dt * 3.2);
     this.wipe.left = Math.max(0, this.wipe.left - dt);
     for (const w of this.walls) {
@@ -177,15 +203,28 @@ export class Renderer {
     this.popups = this.popups.filter((p) => p.life > 0);
   }
 
-  private drawWall(state: GameState, side: Side): void {
+  private drawWall(state: GameState, side: Side, scale: number): void {
     const { ctx } = this;
     const view = this.walls[side]!;
     const { layer, hp } = state.walls[side];
     const length = sideLength(side);
-    const t = 1 - view.slide / SLIDE_TIME;
-    const ease = 1 - (1 - t) ** 3 * (1 - 1.6 * t); // slight overshoot as the next wall slams in
-    const edge = EDGES.map((e, i) => BEHIND[i]! + (e - BEHIND[i]!) * ease);
-    edge[0]! += view.kick * 0.7;
+    // Where this wall and the room are in the stack of layers; whole numbers when nothing moves.
+    const front = layer - 1 + settle(view.slide);
+    const room = roomOf(state) - 1 + settle(this.roomSlide);
+    const lead = Math.max(0, front - room);
+    const open = smooth((1 - this.zoom) / 0.25);
+
+    /** Distance from the room to the inner edge of a layer. */
+    const edge = (l: number) => {
+      const steps = l - front;
+      const near = steps <= 0 ? steps * EDGES[1]! : closedEdge(steps);
+      if (open === 0) return near;
+      // A side that is ahead of the others falls back in line over the next layers,
+      // so that far away all four sides show the same room as one frame.
+      const outOfLine = Math.min(1, Math.max(0, 1 - (steps - 1) / Math.max(20, lead * 4)));
+      const far = RING * (l - room - lead * outOfLine);
+      return near + (far - near) * open;
+    };
 
     ctx.save();
     // Local axes: x runs along the wall, y points out of the room.
@@ -205,14 +244,9 @@ export class Renderer {
       ctx.closePath();
       ctx.fill();
     };
-    for (let i = 2; i >= 1; i--) {
-      if (edge[i + 1]! - edge[i]! < 0.1) continue;
-      ctx.fillStyle = wallColor(layer + i);
-      ctx.globalAlpha = i === 1 ? 0.45 : 0.2;
-      slab(edge[i]! + 0.5, edge[i + 1]!);
-    }
-    const a = edge[0]!;
-    const b = edge[1]!;
+    this.drawAhead(layer, edge, slab, open, scale);
+    const a = edge(layer) + view.kick * 0.7;
+    const b = edge(layer + 1);
     for (let i = 0; i < BRICKS; i++) {
       const health = view.bricks[i]!;
       const flash = view.flash[i] ?? 0;
@@ -229,12 +263,44 @@ export class Renderer {
     ctx.globalAlpha = 1;
     ctx.restore();
 
+    if (this.zoom < 0.6) return; // too small to read
     const [x, y] = place(side, length / 2, (a + b) / 2);
     ctx.save();
+    ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2);
     ctx.translate(x, y);
     if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
     this.label(format(Math.ceil(hp)), 0, 0.3, 4.6);
     ctx.restore();
+  }
+
+  /** The walls behind the front one: two normally, about a thousand when zoomed out. */
+  private drawAhead(
+    layer: number, edge: (l: number) => number, slab: (a: number, b: number) => void, open: number, scale: number,
+  ): void {
+    const { ctx } = this;
+    const reach = Math.max(this.canvas.width, this.canvas.height) / 2 / scale;
+    const end = open === 0 ? layer + 3 : layer + Math.ceil(reach / RING) + 1;
+    // How thick a wall is on screen decides how much of its own shade is left.
+    const thickness = (RING * scale) / Math.min(window.devicePixelRatio || 1, 2);
+    const detail = open === 0 ? 1 : smooth((thickness - 1.5) / 4);
+    const strength = 0.8 * open;
+    if (detail === 0) {
+      ctx.globalAlpha = strength;
+      for (let zone = zoneOf(layer + 1); zoneStart(zone) < end; zone++) {
+        ctx.fillStyle = zoneColor(zone);
+        slab(edge(Math.max(layer + 1, zoneStart(zone))), edge(zoneStart(zone + 1)));
+      }
+      return;
+    }
+    for (let l = layer + 1; l < end; l++) {
+      const closed = l === layer + 1 ? 0.45 : l === layer + 2 ? 0.2 : 0;
+      const a = edge(l);
+      const b = edge(l + 1);
+      if (b - a < 0.1) continue;
+      ctx.globalAlpha = closed * (1 - open) + strength;
+      ctx.fillStyle = distantWallColor(l, detail);
+      slab(a + 0.5 * detail, b);
+    }
   }
 
   private label(text: string, x: number, y: number, size: number): void {
@@ -346,4 +412,22 @@ function place(side: Side, along: number, out: number): [number, number] {
   if (side === 1) return [ROOM_W + out, along];
   if (side === 2) return [along, ROOM_H + out];
   return [-out, along];
+}
+
+const smooth = (t: number) => {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+};
+
+/** 0 to 1 while a slide runs out, slightly overshooting as the next wall slams in. */
+function settle(secondsLeft: number): number {
+  const left = secondsLeft / SLIDE_TIME;
+  return 1 - left ** 3 * (1 - 1.6 * (1 - left));
+}
+
+/** Normal view: distance to the wall `steps` behind the front one. */
+function closedEdge(steps: number): number {
+  const i = Math.min(EDGES.length - 1, Math.floor(steps));
+  const from = EDGES[i]!;
+  return from + ((EDGES[i + 1] ?? from) - from) * (steps - i);
 }

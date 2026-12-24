@@ -10,9 +10,9 @@
 <style>
 :root{color-scheme:dark;--ground:#121316;--text:#f2f3f5;--soft:#9a9ea8;--card:#212327;--card-text:#b4b8c1;--fill:#30333a;--can:#45aef0;--can-text:#0b1722;--boost:#f5c542;--boost-text:#241b02;--boost-off:#3a3320;--coin:#f5c542;--coin-edge:#c98d14}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;touch-action:pan-y}
 body{margin:0;background:var(--ground);color:var(--text);font:500 15px/1.3 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
-button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
 #app{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 header{display:flex;align-items:center;gap:10px}
@@ -24,9 +24,11 @@ header{display:flex;align-items:center;gap:10px}
 #room{font-size:18px;font-weight:800}
 #walls{color:var(--soft);font-size:14px}
 #menu-open{width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center}
-#stage{flex:1;position:relative;min-height:0}
+[hidden]{display:none!important}
+#stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
+#back{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .buy{position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
@@ -66,7 +68,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -80,6 +82,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="menu-title">Wall after wall</h2>
 <p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
+<p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser.</p>
 <button id="menu-close" type="button">Back to the game</button>
 <button id="restart" class="quiet" type="button">Start over</button>

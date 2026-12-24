@@ -6,6 +6,7 @@ import { deviceStore, load, save } from '../game/save.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, step, syncBalls } from '../game/sim.ts';
 import { newGame, roomOf } from '../game/state.ts';
+import { watchZoom } from './gestures.ts';
 import { Renderer } from './renderer.ts';
 
 const AWAY_GAP_SECONDS = 2; // a longer gap between frames counts as time away
@@ -108,7 +109,8 @@ function drawHud(): void {
   setText($('rate'), `about ${income < 10 ? income.toFixed(1) : format(income)} / sec`);
   setText($('room'), `Room ${formatCount(roomOf(state) + 1)}`);
   setText($('walls'), `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? 'wall' : 'walls'} broken`);
-  $('hint').hidden = Object.values(state.levels).some((n) => n > 0);
+  $('back').hidden = !renderer.zoomedOut;
+  $('hint').hidden = renderer.zoomedOut || Object.values(state.levels).some((n) => n > 0);
 
   for (const { id, ui } of upgradeButtons) {
     const level = state.levels[id];
@@ -186,6 +188,11 @@ new ResizeObserver(() => {
   fit();
   renderer.draw(state, balls, 0);
 }).observe($('stage'));
+
+watchZoom($('stage'), (factor) => {
+  if (!document.querySelector('dialog[open]')) renderer.zoomBy(factor);
+});
+$('back').addEventListener('click', () => renderer.resetZoom());
 
 let lastFrame = 0;
 let lastHud = 0;
