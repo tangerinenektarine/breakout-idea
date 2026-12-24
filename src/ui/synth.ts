@@ -1,6 +1,6 @@
 /** Makes the sounds: soft and round, like marbles on wood. Only numbers here, nothing is played. */
 
-export type SoundId = 'normal' | 'heavy' | 'coin' | 'jackpot' | 'break' | 'room' | 'milestone' | 'buy' | 'boost';
+export type SoundId = 'normal' | 'heavy' | 'coin' | 'jackpot' | 'break' | 'room' | 'milestone' | 'buy' | 'boost' | 'surprise';
 
 interface Note {
   /** Seconds after the start of the sound. */
@@ -38,6 +38,7 @@ const SOUNDS: Record<SoundId, readonly Note[]> = {
   ],
   room: tune([392, 523, 659], 0.085, 0.38, 0.35),
   milestone: tune([392, 523, 659, 784, 1047], 0.11, 0.38, 0.8),
+  surprise: [659, 880, 1175, 1760].map((pitch, i) => ({ at: i * 0.075, pitch, loud: 0.26, ring: 0.45, body: SOFT })),
   buy: tune([440, 659], 0.05, 0.36, 0.13),
   boost: [
     { at: 0, pitch: 220, to: 660, loud: 0.4, ring: 0.5, body: SOFT },

@@ -100,7 +100,7 @@ export function hear(events: readonly GameEvent[]): void {
 }
 
 /** The sound of something the player did. */
-export function hearTap(id: 'buy' | 'boost'): void {
+export function hearTap(id: 'buy' | 'boost' | 'surprise'): void {
   if (!on || !audio) return;
   if (audio.context.state === 'running') play({ id, loud: 1, pitch: 1 });
   else early = { id, at: performance.now() };

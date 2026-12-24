@@ -6,6 +6,7 @@ import { breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, currentBoostCost, ha
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type TreatId, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
+import { openSurprise, playOn } from '../src/game/surprises.ts';
 import { setTalents, type TalentId } from '../src/game/talents.ts';
 import { isSteel } from '../src/game/zones.ts';
 
@@ -32,6 +33,8 @@ export interface Options {
   breaker?: boolean;
   /** Uses stars for this as soon as it can. */
   stars?: TreatId;
+  /** Opens every surprise at once. Without this there are none. */
+  surprises?: boolean;
   /** Talents to choose as soon as there are points for them. */
   talents?: TalentId[];
   /** Does the away mix take over when the player leaves, as in the real game? */
@@ -77,6 +80,8 @@ export function play(seconds: number, marks: number[], o: Options): Run {
   const run: Run = { state, purchases: [], newRuns: [], marks: [] };
   const pending = [...marks];
   let boostsDue = 0;
+  let seed = 11;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let t = tick; t <= seconds; t += tick) {
     const here = o.present?.(t) ?? true;
     syncBalls(balls, state);
@@ -96,6 +101,10 @@ export function play(seconds: number, marks: number[], o: Options): Run {
       }
       if (o.talents) setTalents(state, o.talents);
       o.mix?.(state);
+      if (o.surprises) {
+        playOn(state, tick, random);
+        openSurprise(state);
+      }
       if (o.stars) useStars(state, o.stars);
       if (o.breaker && breakerUnlocked(state) && !hasBreaker(state) && isSteel(roomOf(state) + 2) && !buyBreaker(state)) continue;
       for (;;) {

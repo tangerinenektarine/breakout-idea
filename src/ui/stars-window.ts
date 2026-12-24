@@ -1,10 +1,10 @@
 /** Stars, the rare tokens: the button that shows how many there are, and the window to use them. */
 import { STAR_COST, STAR_HOURS } from '../game/balance.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import { hasBreaker } from '../game/shop.ts';
+import { breakerUnlocked, hasBreaker } from '../game/shop.ts';
 import { canUseStars, starsEarned, starsLeft, type TreatId, TREATS, treatIncome, useStars } from '../game/stars.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
-import { nextSteel, steelEnd } from '../game/zones.ts';
+import { nextSteel, STEEL_AFTER, steelEnd } from '../game/zones.ts';
 import { $, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
@@ -17,7 +17,7 @@ let sure: TreatId | null = null;
 export const starCount = (n: number): string => `${formatCount(n)} ${n === 1 ? 'star' : 'stars'}`;
 
 const about: Record<TreatId, (state: GameState) => string> = {
-  breaker: (s) => (hasBreaker(s) ? 'You already have one.'
+  breaker: (s) => (!breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? 'You already have one.'
     : `All your balls hit steel fully in rooms ${formatCount(nextSteel(roomOf(s)) + 1)} to ${formatCount(steelEnd(roomOf(s)))}.`),
   income: (s) => `${format(treatIncome(s))} tokens at once. The further you are, the more you get.`,
 };

@@ -1,5 +1,5 @@
 /** The hidden test tools. Remove before any app store release. */
-import { giveTokens, jumpToRoom, pretendAway } from '../game/cheats.ts';
+import { giveTokens, jumpToRoom, makeSurprise, pretendAway } from '../game/cheats.ts';
 import { $ } from './dom.ts';
 import { refresh } from './hud.ts';
 import { startOver } from './menu.ts';
@@ -17,6 +17,7 @@ export function setUpTestMode(comeBack: () => void): void {
   $('test-open').addEventListener('click', () => dialog.showModal());
   tool('test-close', () => {});
   tool('test-tokens', () => { giveTokens(game.state); refresh(); });
+  tool('test-surprise', () => { makeSurprise(game.state, Math.random); refresh(); });
   tool('test-away-1', () => { pretendAway(game.state, 1); comeBack(); });
   tool('test-away-8', () => { pretendAway(game.state, 8); comeBack(); });
   tool('test-restart', startOver);

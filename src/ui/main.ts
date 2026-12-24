@@ -1,4 +1,5 @@
 /** Starts the game and runs it frame by frame. */
+import { playOn } from '../game/surprises.ts';
 import { catchUp, step, syncBalls } from '../game/sim.ts';
 import { setUpAway, showAway } from './away.ts';
 import { setUpBreaker } from './breaker-window.ts';
@@ -13,6 +14,7 @@ import { hear, setUpSound } from './sound.ts';
 import { setUpSteel } from './steel-window.ts';
 import { setUpStars } from './stars-window.ts';
 import { game, persist, placeBalls, renderer, testMode } from './session.ts';
+import { setUpSurprise } from './surprise.ts';
 import { setUpTalents } from './talents-window.ts';
 import { setUpTestMode } from './test-mode.ts';
 
@@ -28,6 +30,7 @@ setUpRun();
 setUpSteel();
 setUpBreaker();
 setUpStars();
+setUpSurprise();
 setUpTalents();
 setUpSound();
 if (testMode) setUpTestMode(comeBack);
@@ -96,6 +99,7 @@ function frame(time: number): void {
     const events = step(game.state, game.balls, dt * game.speed);
     renderer.handle(events, game.state);
     hear(events);
+    playOn(game.state, dt * game.speed, Math.random);
   }
   renderer.draw(game.state, game.balls, dt);
   if (time - lastHud >= HUD_EVERY_MS) {
