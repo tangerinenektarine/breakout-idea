@@ -190,6 +190,38 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
+  test('talents are announced with the first kind of balls, chosen with a tap, and kept', async () => {
+    await withPhone({ save: gameAt(20) }, async ({ page }) => {
+      assert.ok(!(await page.isVisible('#new-talents')));
+      assert.ok(!(await page.isVisible('#balls-open')));
+    });
+    await withPhone({ save: gameAt(201, { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true }) }, async ({ page, text, tap, saved }) => {
+      const chosen = (id: string) => page.getAttribute(`#talent-${id}`, 'aria-pressed');
+      const dot = () => page.$eval('#balls-open', (e) => e.classList.contains('dot'));
+      assert.equal(await dot(), true);
+      await tap('#new-talents');
+      assert.equal(await text('#talent-points'), '6 points to spend');
+      assert.equal(await text('#talent-next'), 'Clear room 300 for the next point.');
+      await page.dispatchEvent('#talent-breakthrough', 'click'); // not open yet
+      assert.equal(await chosen('breakthrough'), 'false');
+      for (const id of ['powerHit', 'breakthrough', 'longBoost']) await tap(`#talent-${id}`);
+      assert.equal(await text('#talent-points'), '0 points to spend');
+      await tap('#talents-close');
+      assert.match(await text('#boost .what'), /120 s$/);
+      assert.ok(!(await page.isVisible('#new-talents')));
+      assert.equal(await dot(), false);
+      await page.reload();
+      await tap('#balls-open');
+      await tap('#talents-open');
+      assert.equal(await chosen('longBoost'), 'true');
+      await tap('#talent-company');
+      assert.deepEqual([await chosen('longBoost'), await chosen('company')], ['false', 'true']);
+      assert.deepEqual((await saved()).talents, ['powerHit', 'breakthrough', 'company']);
+      await tap('#talent-powerHit');
+      assert.equal(await text('#talent-points'), '6 points to spend');
+    });
+  });
+
   test('steel is drawn differently from bricks, near and far', async () => {
     const dark = (room: number, keys: number) => {
       let count = 0;
@@ -437,6 +469,13 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#breaker-buy');
       assert.deepEqual(await outside('#breaker'), []);
       await tap('#breaker-close');
+      assert.deepEqual(await outside('#app'), []);
+      await tap('#balls-open');
+      await tap('#talents-open');
+      assert.deepEqual(await outside('#talents'), []);
+      for (const id of ['powerHit', 'breakthrough', 'longBoost']) await tap(`#talent-${id}`);
+      assert.deepEqual(await outside('#talents'), []);
+      await tap('#talents-close');
       assert.deepEqual(await outside('#app'), []);
       await tap('#menu-open');
       await tap('#run-open');

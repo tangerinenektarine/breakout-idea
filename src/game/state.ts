@@ -1,5 +1,6 @@
 import { ballCountAt, runBonus, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { clamp } from './numbers.ts';
+import { setTalents, type TalentId } from './talents.ts';
 import { steelEnd } from './zones.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
@@ -50,6 +51,9 @@ export interface GameState {
   newRunSeen: boolean;
   /** After a new run, bought balls follow the playing mix up to this many balls. */
   refill: number;
+  talents: TalentId[];
+  /** Has the player opened the talents since they unlocked? */
+  talentsSeen: boolean;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
   /** Clock time (ms) up to which progress has been counted. */
@@ -77,6 +81,8 @@ export function newGame(now: number): GameState {
     furthest: 0,
     newRunSeen: false,
     refill: 0,
+    talents: [],
+    talentsSeen: false,
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
     countedTo: now,
@@ -148,6 +154,8 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
     const hp = num(w.hp, full);
     s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
   }
+  s.talentsSeen = r.talentsSeen === true;
+  setTalents(s, r.talents); // needs the furthest room and the walls
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEnd(roomOf(s)));
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
   s.countedTo = num(r.countedTo, now);

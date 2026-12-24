@@ -6,6 +6,7 @@ import { format, formatDuration } from '../src/game/numbers.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
 import { nextBonus } from '../src/game/runs.ts';
 import { furthestRoom, type GameState, roomOf } from '../src/game/state.ts';
+import type { TalentId } from '../src/game/talents.ts';
 import { describe, mixOf, type Options, play, switchForSteel } from './player.ts';
 
 const H = 3600;
@@ -44,6 +45,15 @@ if (only !== 'runs') {
         .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
     console.log(`  ${name.padEnd(32)} ${rooms([H, 2 * H, 6 * H], { boosts: 900 })}                  ${rooms([H, 2 * H, 6 * H], {})}       ${
       rooms([24 * H, 72 * H], { present: (t) => t % (4 * H) < 300 })}`);
+  }
+}
+
+if (only !== 'runs') {
+  console.log('\nRoom with talents, normal balls that switch for steel   2 boosts per 15 min: 2 h, 6 h   never: 2 h, 6 h');
+  for (const [name, talents] of [['none', []], ['Long boost', ['powerHit', 'breakthrough', 'longBoost']], ['Good company', ['powerHit', 'breakthrough', 'company']]] as [string, TalentId[]][]) {
+    const rooms = (o: Partial<Options>) => play(6 * H, [2 * H, 6 * H], { style: 'cheapest', mix: switchForSteel, talents, ...o }).marks
+      .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
+    console.log(`  ${name.padEnd(54)} ${rooms({ boosts: 900 })}                 ${rooms({})}`);
   }
 }
 

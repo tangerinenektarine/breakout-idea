@@ -5,6 +5,7 @@ import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
 import { breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, currentBoostCost, hasBreaker, isMaxed, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
+import { setTalents, type TalentId } from '../src/game/talents.ts';
 import { isSteel } from '../src/game/zones.ts';
 
 /** Fractional income gained per token spent. */
@@ -28,6 +29,8 @@ export interface Options {
   mix?: (state: GameState) => void;
   /** Saves up for a steel breaker when steel is near, and buys it. */
   breaker?: boolean;
+  /** Talents to choose as soon as there are points for them. */
+  talents?: TalentId[];
   /** Does the away mix take over when the player leaves, as in the real game? */
   autoAway?: boolean;
   /** Called whenever the player is there and could start a new run. */
@@ -88,6 +91,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         run.newRuns.push(t);
         syncBalls(balls, state);
       }
+      if (o.talents) setTalents(state, o.talents);
       o.mix?.(state);
       if (o.breaker && breakerUnlocked(state) && !hasBreaker(state) && isSteel(roomOf(state) + 2) && !buyBreaker(state)) continue;
       for (;;) {

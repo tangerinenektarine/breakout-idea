@@ -2,6 +2,7 @@
 import { expectedLevels, wallHealth } from './balance.ts';
 import { incomePerSecond } from './sim.ts';
 import { type GameState, MAX_LAYER, SIDES } from './state.ts';
+import { setTalents } from './talents.ts';
 import { grantTokens } from './tokens.ts';
 
 /** Go to the start of a room, with about the upgrades a normal player has by then. */
@@ -18,6 +19,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.steelSeen = false;
   state.breaker = 0;
   state.breakerSeen = false;
+  state.talentsSeen = false;
+  setTalents(state, state.talents); // a room further back may give fewer points
   state.newRunSeen = false;
   state.refill = 0;
   state.wallsBroken = layer * 4;

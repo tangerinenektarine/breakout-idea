@@ -187,3 +187,15 @@ export function steelBreakerCost(from: number, to: number): number {
   for (let layer = from; layer < to; layer++) pay += 4 * wallReward(layer, bounty) + roomBonus(layer, bounty);
   return clamp(Number((pay * BREAKER_PRICE).toPrecision(2)));
 }
+
+/** Points for a talent on the first, second and last step of a branch. */
+export const TALENT_COSTS = [1, 2, 3];
+/** Power hit: every so many hits of a normal ball, one is this many times as hard. */
+export const POWER_HIT_EVERY = 10;
+export const POWER_HIT = 2;
+/** Breakthrough: the part the next wall has already lost when a normal ball breaks one. */
+export const BREAKTHROUGH = 0.1;
+/** Long boost: triple speed lasts this many times as long. */
+export const LONG_BOOST = 2;
+/** Good company: how much faster every normal ball makes each of the others. */
+export const COMPANY_SPEED = 0.005;
