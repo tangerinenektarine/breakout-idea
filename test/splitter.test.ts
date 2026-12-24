@@ -59,6 +59,27 @@ test('when a wall breaks each becomes two, never more, for a fixed time after th
   assert.equal(ballCountAt(s.levels.balls), own);
 });
 
+test('the new half leaves in a clearly different direction, and not always the same one', () => {
+  const turns = new Set<string>();
+  for (let walls = 0; walls < 40; walls++) {
+    const s = at(200, { splitter: 6 });
+    s.wallsBroken += walls;
+    const balls: Ball[] = [];
+    syncBalls(balls, s);
+    const own = balls.length;
+    s.split = 5;
+    syncBalls(balls, s);
+    assert.equal(balls.length, own + 6);
+    balls.slice(own).forEach((b, i) => {
+      const from = balls[i]!;
+      assert.ok(Math.abs(Math.hypot(b.dx, b.dy) - 1) < 1e-9 && b.x === from.x && b.y === from.y);
+      assert.ok(b.dx * from.dx + b.dy * from.dy < 0.3, 'at least about 70 degrees apart');
+      turns.add(`${Math.sign(b.dx * from.dx)} ${Math.sign(b.dy * from.dy)}`);
+    });
+  }
+  assert.equal(turns.size, 3);
+});
+
 test('time away goes as fast as time on screen, and the estimate is close', () => {
   for (const [room, power, kinds] of [
     [160, 14, { splitter: 99 }], [330, 14, { splitter: 99 }], [330, 20, { splitter: 99 }], [330, 8, { heavy: 8, collector: 8, splitter: 8 }],
@@ -77,14 +98,15 @@ test('time away goes as fast as time on screen, and the estimate is close', () =
       for (; s.wallsBroken < goal; screen += 0.05 / 4) step(s, balls, 0.05, false);
       tokens += s.tokens / 4;
     }
-    const away = structuredClone(start);
-    let seconds = 0;
-    for (let jump = screen; jump > 0.01; jump /= 2) {
+    // Search for the moment the last of these walls breaks, and keep the game as it is then.
+    let [early, seconds, away] = [0, 2 * screen, start];
+    while (seconds - early > 0.02) {
+      const middle = (early + seconds) / 2;
       const s = structuredClone(start);
-      fastForward(s, seconds + jump);
-      if (s.wallsBroken < goal) seconds += jump;
+      fastForward(s, middle);
+      if (s.wallsBroken >= goal) [seconds, away] = [middle, s];
+      else early = middle;
     }
-    fastForward(away, seconds + 0.05); // just past the last wall
     assert.equal(away.wallsBroken, goal);
     assert.ok(Math.abs(seconds / screen - 1) < 0.03, `${about}: ${screen} s on screen, ${seconds} s away`);
     assert.ok(Math.abs(away.tokens / tokens - 1) < 0.03, `${about}: ${tokens} tokens on screen, ${away.tokens} away`);

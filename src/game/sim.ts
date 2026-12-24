@@ -75,14 +75,26 @@ export function makeBall(index: number): Ball {
   };
 }
 
+/**
+ * The other half of a splitter turns left, right or back, at a slope of its own, so that the two
+ * do not move in line. It looks random, but the same `seed` always gives the same direction.
+ */
+function otherHalf(half: Ball, seed: number): Ball {
+  const turn = Math.floor(((seed * 0.754878) % 1) * 3);
+  const angle = ((35 + 20 * ((seed * 0.618034) % 1)) * Math.PI) / 180;
+  return {
+    ...half,
+    dx: Math.cos(angle) * Math.sign(half.dx) * (turn === 0 ? 1 : -1),
+    dy: Math.sin(angle) * Math.sign(half.dy) * (turn === 1 ? 1 : -1),
+  };
+}
+
 export function syncBalls(balls: Ball[], state: GameState): void {
   const want = ballCountAt(state.levels.balls);
   while (balls.length < want) balls.push(makeBall(balls.length));
   const extra = extraBalls(state);
   while (balls.length < want + extra) {
-    // The other half leaves in another direction.
-    const half = balls[state.heavy + balls.length - want]!;
-    balls.push({ ...half, dy: -half.dy });
+    balls.push(otherHalf(balls[state.heavy + balls.length - want]!, balls.length + state.wallsBroken));
   }
   balls.length = want + extra;
 }

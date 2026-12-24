@@ -653,13 +653,21 @@ dialog button.quiet{background:none;color:#ff8a80}
       hits: index * 7 % JACKPOT_EVERY
     };
   }
+  function otherHalf(half, seed) {
+    const turn = Math.floor(seed * 0.754878 % 1 * 3);
+    const angle = (35 + 20 * (seed * 0.618034 % 1)) * Math.PI / 180;
+    return {
+      ...half,
+      dx: Math.cos(angle) * Math.sign(half.dx) * (turn === 0 ? 1 : -1),
+      dy: Math.sin(angle) * Math.sign(half.dy) * (turn === 1 ? 1 : -1)
+    };
+  }
   function syncBalls(balls, state) {
     const want = ballCountAt(state.levels.balls);
     while (balls.length < want) balls.push(makeBall(balls.length));
     const extra = extraBalls(state);
     while (balls.length < want + extra) {
-      const half = balls[state.heavy + balls.length - want];
-      balls.push({ ...half, dy: -half.dy });
+      balls.push(otherHalf(balls[state.heavy + balls.length - want], balls.length + state.wallsBroken));
     }
     balls.length = want + extra;
   }
