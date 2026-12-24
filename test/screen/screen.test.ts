@@ -1,0 +1,280 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
+import type { GameState } from '../../src/game/state.ts';
+import { gameAt, withPhone } from './phone.ts';
+
+const HOUR = 3_600_000;
+
+describe('on a phone', { concurrency: 3 }, () => {
+  test('a new player sees room 1 and a hint', () => withPhone({}, async ({ page, text }) => {
+    assert.equal(await text('#room'), 'Room 1');
+    assert.ok(await page.isVisible('#hint'));
+    assert.ok(!(await page.isVisible('#balls-open')));
+    assert.equal(await text('#token-count'), '0');
+    assert.match(await text('#buy-power .what'), /^10 → /);
+  }));
+
+  test('a broken wall pays tokens', () => withPhone({
+    save: gameAt(1, { walls: [0, 1, 2, 3].map(() => ({ layer: 0, hp: 1 })) as GameState['walls'] }),
+  }, async ({ text, until }) => {
+    await until('the first tokens', async () => (await text('#token-count')) !== '0');
+    assert.match(await text('#walls'), /^[1-4] walls? broken$/);
+  }));
+
+  test('a tap buys one upgrade, and holding buys more', () => withPhone({ save: gameAt(1, { tokens: 1e6 }) }, async ({ page, text, tap, until }) => {
+    const [before, after] = (await text('#buy-power .what')).split(' → ');
+    await tap('#buy-power');
+    assert.equal((await text('#buy-power .what')).split(' → ')[0], after);
+    assert.notEqual(before, after);
+    assert.ok(!(await page.isVisible('#hint')));
+
+    const box = (await page.locator('#buy-bounty').boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await page.mouse.down();
+    await until('several bought', async () => Number((await text('#buy-bounty .what')).split(' → ')[0]!.slice(1)) >= 4);
+    await page.mouse.up();
+    const held = await text('#buy-bounty .what');
+    await page.waitForTimeout(400);
+    assert.equal(await text('#buy-bounty .what'), held, 'letting go stops buying');
+  }));
+
+  test('an upgrade you cannot afford is not bought', () => withPhone({ save: gameAt(30, { tokens: 0 }) }, async ({ page, text }) => {
+    const before = await text('#buy-power .what');
+    assert.equal(await page.getAttribute('#buy-power', 'aria-disabled'), 'true');
+    // By place on the screen, because tap() waits for a button to be available.
+    const box = (await page.locator('#buy-power').boundingBox())!;
+    await page.touchscreen.tap(box.x + 20, box.y + 20);
+    assert.equal(await text('#buy-power .what'), before);
+  }));
+
+  test('Triple speed starts and counts down', () => withPhone({ save: gameAt(20, { tokens: 1e6 }) }, async ({ text, tap, until }) => {
+    await tap('#boost');
+    assert.match(await text('#boost .what'), /^(1:00|0:59) left$/);
+    await until('the countdown', async () => (await text('#boost .what')) === '0:58 left');
+  }));
+
+  test('progress is still there after a reload', () => withPhone({ save: gameAt(20, { tokens: 5e5 }) }, async ({ page, text, tap }) => {
+    await tap('#buy-power');
+    const bought = (await text('#buy-power .what')).split(' → ')[0];
+    await page.reload();
+    assert.equal((await text('#buy-power .what')).split(' → ')[0], bought);
+    assert.match(await text('#room'), /^Room 2\d$/);
+  }));
+
+  test('the game says so when the browser does not save', () => withPhone({
+    prepare: () => { Storage.prototype.setItem = () => { throw new Error('full'); }; },
+  }, async ({ page, text }) => {
+    assert.ok(await page.isVisible('#warning'));
+    assert.equal(await text('#room'), 'Room 1');
+  }));
+
+  test('time away is counted and shown', () => withPhone({ save: gameAt(60, { countedTo: Date.now() - 20 * HOUR }) }, async ({ page, text, tap }) => {
+    assert.ok(await page.isVisible('#away'));
+    assert.match(await text('#away-tokens'), /^\+\d/);
+    assert.match(await text('#away-walls'), /rooms further in/);
+    assert.match(await text('#away-milestones'), /cleared/);
+    assert.match(await text('#away-time'), /^Counted 8 h.* with your away mix, the most for one absence/);
+    await tap('#away-close');
+    assert.ok(!(await page.isVisible('#away')));
+    assert.equal(await text('#mix-switch b'), 'Playing mix');
+  }));
+
+  test('a short absence shows no window', () => withPhone({ save: gameAt(10, { countedTo: Date.now() - 20_000 }) }, async ({ page }) => {
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('dialog[open]').count(), 0);
+  }));
+
+  test('new balls are announced, chosen and remembered', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, until, saved }) => {
+    assert.equal(await text('#new-balls'), 'New: collector balls');
+    await tap('#new-balls');
+    const total = Number(await text('#normal-count'));
+    assert.ok(total >= 3);
+    await page.fill('#heavy', '1');
+    await page.fill('#collector', '1');
+    assert.equal(await text('#normal-count'), String(total - 2));
+    assert.notEqual(await text('#mix-income'), await text('#mix-income-boosted'));
+    await tap('#use-away');
+    assert.equal(await page.getAttribute('#use-away', 'aria-pressed'), 'true');
+    assert.equal(await text('#normal-count'), '0');
+    await tap('#use-playing');
+    assert.equal(await text('#normal-count'), String(total - 2));
+    await tap('#balls-close');
+    assert.ok(!(await page.isVisible('#new-balls')));
+    await until('the save', async () => (await saved()).collectorSeen);
+    assert.deepEqual([(await saved()).heavy, (await saved()).collector], [1, 1]);
+  }));
+
+  test('the mix button switches between playing and away', () => withPhone({ save: gameAt(60) }, async ({ text, tap }) => {
+    assert.equal(await text('#mix-switch b'), 'Playing mix');
+    await tap('#mix-switch');
+    assert.equal(await text('#mix-switch b'), 'Away mix');
+    assert.equal(await text('#boost .what'), 'Normal balls only');
+    await tap('#mix-switch');
+    assert.equal(await text('#mix-switch b'), 'Playing mix');
+  }));
+
+  test('starting over takes two taps', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap }) => {
+    await tap('#menu-open');
+    assert.match(await text('#menu-walls'), /^\d+ walls broken so far\.$/);
+    await tap('#restart');
+    assert.equal(await text('#restart'), 'Tap again to erase all progress');
+    await tap('#menu-close');
+    assert.match(await text('#room'), /^Room 6\d$/);
+    await tap('#menu-open');
+    assert.equal(await text('#restart'), 'Start over', 'closing the menu takes the first tap back');
+    await tap('#restart');
+    await tap('#restart');
+    assert.equal(await text('#room'), 'Room 1');
+    await page.reload();
+    assert.equal(await text('#room'), 'Room 1');
+  }));
+
+  test('progress can be copied and restored', async () => {
+    let copy = '';
+    await withPhone({ save: gameAt(108, { tokens: 5e6 }) }, async ({ page, text, tap, until }) => {
+      await tap('#menu-open');
+      await tap('#backup-open');
+      await tap('#copy');
+      await until('the message', async () => (await text('#backup-note')).startsWith('Copied. The text holds room 10'));
+      copy = await page.evaluate(() => navigator.clipboard.readText());
+    });
+    await withPhone({}, async ({ page, text, tap }) => {
+      await tap('#menu-open');
+      await tap('#backup-open');
+      await tap('#restore');
+      assert.equal(await text('#backup-note'), 'Paste your progress in the box first.');
+      await page.fill('#backup-text', copy.slice(0, 200));
+      await tap('#restore');
+      assert.match(await text('#backup-note'), /not a complete progress text/);
+      await page.fill('#backup-text', copy);
+      await tap('#restore');
+      assert.match(await text('#backup-note'), /^The text holds room 10\d with 5.*It replaces what you have now: room 1 /);
+      assert.equal(await text('#room'), 'Room 1', 'nothing changes before the second tap');
+      await tap('#restore');
+      assert.match(await text('#room'), /^Room 10\d$/);
+      await page.reload();
+      assert.match(await text('#room'), /^Room 1[01]\d$/);
+    });
+  });
+
+  test('when copying is refused, the text is shown and selected', () => withPhone({
+    save: gameAt(30), prepare: () => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); },
+  }, async ({ page, text, tap, until }) => {
+    await tap('#menu-open');
+    await tap('#backup-open');
+    await tap('#copy');
+    await until('the message', async () => (await text('#backup-note')).includes('did not allow copying'));
+    assert.ok(await page.$eval('#backup-text', (e) => {
+      const box = e as HTMLTextAreaElement;
+      return box.value.startsWith('WALL1.') && box.selectionEnd - box.selectionStart === box.value.length;
+    }));
+  }));
+
+  test('test mode has its own game', () => withPhone({ hash: '#test' }, async ({ page, text, tap, saved }) => {
+    const open = () => tap('#test-open');
+    await open();
+    await page.fill('#test-room', '60');
+    await tap('#test-jump button');
+    assert.match(await text('#room'), /^Room 6\d$/);
+    const before = await text('#token-count');
+    await open();
+    await tap('#test-tokens');
+    assert.notEqual(await text('#token-count'), before);
+    await open();
+    await tap('#test-speed');
+    assert.equal(await text('#test-open'), 'Test mode, 10 times faster');
+    await open();
+    await tap('#test-away-1');
+    assert.match(await text('#away-time'), /^Counted 1 h/);
+    await tap('#away-close');
+    // A copy of the real game is refused here.
+    await tap('#menu-open');
+    await tap('#backup-open');
+    await page.fill('#backup-text', toText(gameAt(5)));
+    await tap('#restore');
+    assert.match(await text('#backup-note'), /from the real game/);
+    await tap('#backup-close');
+    assert.ok((await saved(TEST_KEY)).wallsBroken > 200);
+    assert.equal(await page.evaluate((k) => localStorage.getItem(k), GAME_KEY), null);
+    await open();
+    await Promise.all([page.waitForEvent('load'), tap('#test-leave')]);
+    assert.equal(await text('#room'), 'Room 1');
+    assert.ok(!(await page.isVisible('#test-open')));
+  }));
+
+  test('zooming out shows the walls ahead, and the button goes back', () => withPhone({ save: gameAt(108) }, async ({ page, tap, until }) => {
+    assert.ok(!(await page.isVisible('#back')));
+    const box = (await page.locator('#stage').boundingBox())!;
+    const touch = await page.context().newCDPSession(page);
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const fingers = (gap: number) => [{ x: x - gap, y, id: 0 }, { x: x + gap, y, id: 1 }];
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(140) });
+    for (let gap = 130; gap >= 30; gap -= 10) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(gap) });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await until('the button', () => page.isVisible('#back'));
+    await tap('#back');
+    await until('the room again', async () => !(await page.isVisible('#back')));
+    // The same with a mouse wheel and with keys.
+    await page.$eval('#stage', (e) => { for (let i = 0; i < 5; i++) e.dispatchEvent(new WheelEvent('wheel', { deltaY: 150, cancelable: true })); });
+    await until('the button after scrolling', () => page.isVisible('#back'));
+    await tap('#back');
+    await until('the room again', async () => !(await page.isVisible('#back')));
+    for (let i = 0; i < 5; i++) await page.keyboard.press('-');
+    await until('the button after the keys', () => page.isVisible('#back'));
+  }));
+
+  for (const calm of [false, true]) {
+    test(`the room is drawn and moves${calm ? ', also with reduced motion' : ''}`, () => withPhone({
+      save: gameAt(108, { heavy: 3, collector: 3, boostSeconds: 200 }), calm,
+    }, async ({ page }) => {
+      const look = () => page.$eval('#view', (e) => {
+        const canvas = e as HTMLCanvasElement;
+        const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+        const colors = new Set<number>();
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const c = (data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!;
+          colors.add(c);
+          sum = (sum * 31 + c) | 0;
+        }
+        return { colors: colors.size, sum };
+      });
+      const first = await look();
+      assert.ok(first.colors > 20, `${first.colors} colours`);
+      await page.waitForTimeout(300);
+      assert.notEqual((await look()).sum, first.sum);
+    }));
+  }
+
+  for (const [width, height] of [[320, 568], [375, 667], [430, 932]] as const) {
+    test(`everything fits at ${width} by ${height}`, () => withPhone({
+      save: gameAt(4321, { tokens: 1.23e145 }), width, height,
+    }, async ({ page, tap }) => {
+      const outside = (within: string) => page.$eval(within, (root) => {
+        const bad: string[] = [];
+        for (const el of root.querySelectorAll<HTMLElement>('button, input, textarea, p, h2, b, span, td, th')) {
+          const box = el.getBoundingClientRect();
+          if (box.width === 0) continue;
+          const name = el.id || el.className || el.textContent!;
+          if (box.left < -0.5 || box.right > innerWidth + 0.5) bad.push(`${name} sticks out`);
+          if (el.matches('button') && box.height < 40) bad.push(`${name} is too small to tap`);
+          if (el.matches('.what, .cost, #token-count, #room') && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) bad.push(`${name} is cut off`);
+        }
+        if (document.documentElement.scrollWidth > innerWidth) bad.push('the page scrolls sideways');
+        return bad;
+      });
+      assert.deepEqual(await outside('#app'), []);
+      const bottom = await page.$eval('#shop', (e) => e.getBoundingClientRect().bottom);
+      assert.ok(bottom <= height, 'the shop is on the screen without scrolling');
+      for (const [open, dialog, close] of [['#menu-open', '#menu', '#menu-close'], ['#balls-open', '#balls', '#balls-close']] as const) {
+        await tap(open);
+        assert.deepEqual(await outside(dialog), []);
+        await tap(close);
+      }
+      await tap('#menu-open');
+      await tap('#backup-open');
+      assert.deepEqual(await outside('#backup'), []);
+    }));
+  }
+});
