@@ -57,3 +57,14 @@ test('collectors are worth choosing from the start: more tokens than normal ball
     assert.ok(secondsPerRoom(collectors) > 3 * secondsPerRoom(state));
   }
 });
+
+test('normal balls have their own use: the best choice for a player who keeps boosting', () => {
+  const room = (heavy: number, collector: number, boosts: boolean) =>
+    roomOf(play(6 * H, [], { style: 'cheapest', boosts, mix: mixOf(heavy, collector) }).state);
+  const normal = room(0, 0, true);
+  for (const [h, c] of [[1, 0], [0, 1], [0.5, 0.5], [0.7, 0.3]] as const) {
+    assert.ok(normal > room(h, c, true) && normal > room(h, c, false), `${h} heavy, ${c} collector`);
+  }
+  // Without boosting, the other kinds are better.
+  assert.ok(room(0, 0, false) < room(1, 0, false));
+});

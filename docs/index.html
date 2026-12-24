@@ -31,8 +31,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
 #back,#new-balls{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #new-balls{background:var(--boost);color:var(--boost-text)}
-.kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span:nth-child(3):not(#mix *),.kind input{grid-column:1/-1}
-#mix span{white-space:nowrap}#mix{background:var(--ground);border-radius:14px;padding:10px 14px}
+.kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
+#mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
 .kind input{display:block;width:100%;height:44px;margin:0;accent-color:var(--can);touch-action:none}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -63,7 +63,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 #test-room{flex:1;width:0;height:48px;border:1px solid #5b606b;border-radius:14px;background:var(--ground);color:var(--text);font:inherit;padding:0 12px}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:359px),(orientation:landscape) and (max-width:700px){
-header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
+#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -103,11 +103,11 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
 </dialog>
 <dialog id="balls" aria-labelledby="balls-title">
 <h2 id="balls-title">Your balls</h2>
-<div class="kind"><b>Normal</b><b id="normal-count"></b><span>Quick, and best with double speed.</span></div>
-<div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder. No double speed.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
+<div class="kind"><b>Normal</b><b id="normal-count"></b><span>Triple speed works only on these.</span></div>
+<div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but every hit pays. Rooms take longer.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
-<div class="kind" id="mix"><span>Tokens per second</span><b id="mix-income"></b><span>Time per room</span><b id="mix-room"></b></div>
-<p>Without double speed. Change it whenever you like, for free.</p>
+<table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
+<p>Change it whenever you like, for free.</p>
 <button id="balls-close" type="button">Done</button>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">
@@ -179,10 +179,10 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
   var ROOM_H = 116;
   var BALL_R = 3;
   var HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0 };
-  var COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: true, radius: 3, pay: 0.7 };
+  var COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7 };
   var COLLECTOR_CURVE = 0.8;
   var OFFLINE_CAP_SECONDS = 8 * 3600;
-  var BOOST_MULTIPLIER = 2;
+  var BOOST_MULTIPLIER = 3;
   var BOOST_SECONDS = 60;
   var BOOST_MAX_SECONDS = 300;
   var BOOST_PRICE_SECONDS = 25;
@@ -311,9 +311,6 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
   }
   function normalBalls(state2) {
     return ballCountAt(state2.levels.balls) - state2.heavy - state2.collector;
-  }
-  function boostableBalls(state2) {
-    return ballCountAt(state2.levels.balls) - state2.heavy;
   }
   function setKind(state2, id, count) {
     if (!isUnlocked(state2, id)) return;
@@ -598,13 +595,13 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     return true;
   }
   function currentBoostCost(state2) {
-    return boostCost(incomePerSecond(state2));
+    return boostCost(incomePerSecond({ ...state2, heavy: 0, collector: 0 }));
   }
   function boostFits(state2) {
     return state2.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
   }
   function buyBoost(state2) {
-    if (!boostFits(state2) || boostableBalls(state2) < 1 || !spendTokens(state2, currentBoostCost(state2))) return false;
+    if (!boostFits(state2) || normalBalls(state2) < 1 || !spendTokens(state2, currentBoostCost(state2))) return false;
     state2.boostSeconds += BOOST_SECONDS;
     return true;
   }
@@ -1201,7 +1198,7 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     return b;
   }
   var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(state, u.id)) }));
-  var boostButton = makeButton("boost", "Double speed", () => buyBoost(state));
+  var boostButton = makeButton("boost", "Triple speed", () => buyBoost(state));
   function drawButton(ui, cost, what, fill, noCost = "Max") {
     const can = cost !== null && state.tokens >= cost;
     ui.root.classList.toggle("can", can);
@@ -1242,12 +1239,13 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
     if (news) setText($("new-balls"), news);
     $("new-balls").hidden = !news || renderer.zoomedOut;
     const left = Math.ceil(state.boostSeconds);
-    const canBoost = boostableBalls(state) > 0;
+    const normal = normalBalls(state);
+    const canBoost = normal > 0;
     boostButton.root.classList.toggle("on", boosting);
     drawButton(
       boostButton,
       boostFits(state) && canBoost ? currentBoostCost(state) : null,
-      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : !canBoost ? "Does not work on heavy balls" : `${state.heavy > 0 ? "All but heavy" : "All"} balls, for ${BOOST_SECONDS} seconds`,
+      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : !canBoost ? "Works on normal balls only" : `${state.heavy + state.collector === 0 ? "All balls" : normal === 1 ? "Your normal ball" : `Your ${normal} normal balls`}, for ${BOOST_SECONDS} seconds`,
       boosting ? state.boostSeconds / BOOST_MAX_SECONDS : void 0,
       canBoost ? "Max" : "–"
     );
@@ -1301,10 +1299,13 @@ header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:17px}#room{
       slider(id).value = String(state[id]);
       setText($(`${id}-count`), String(state[id]));
     }
-    const roomTime = secondsPerRoom(state);
-    const income = incomePerSecond(state);
-    setText($("mix-income"), income < 10 ? income.toFixed(1) : format(income));
-    setText($("mix-room"), roomTime < 86400 ? formatDuration(Math.max(1, roomTime)) : "over a day");
+    for (const boosted of [false, true]) {
+      const end = boosted ? "-boosted" : "";
+      const time = secondsPerRoom(state, boosted);
+      const income = incomePerSecond(state, boosted);
+      setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
+      setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : "over a day");
+    }
   };
   var openBalls = () => {
     if (isUnlocked(state, "heavy")) state.heavySeen = true;

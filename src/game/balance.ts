@@ -9,7 +9,7 @@ export const BALL_R = 3;
 
 /**
  * Heavy balls, relative to a normal one. They do 1.3 times the damage per second,
- * but Double speed does not work on them, so neither kind is always best.
+ * but Triple speed does not work on them, so neither kind is always best.
  */
 export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0 };
 
@@ -19,15 +19,15 @@ export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, r
  * part of the wall a normal hit would break. With a COLLECTOR_CURVE below 1, that is
  * worth slowly more as walls get tougher.
  */
-export const COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: true, radius: 3, pay: 0.7 };
+export const COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7 };
 export const COLLECTOR_CURVE = 0.8;
 
 export const OFFLINE_CAP_SECONDS = 8 * 3600;
 
-export const BOOST_MULTIPLIER = 2;
+export const BOOST_MULTIPLIER = 3;
 export const BOOST_SECONDS = 60;
 export const BOOST_MAX_SECONDS = 300;
-/** A boost costs this many seconds of normal income, and earns back BOOST_SECONDS of it. */
+/** A boost costs this many seconds of what the balls would earn if all were normal. */
 const BOOST_PRICE_SECONDS = 25;
 
 export type UpgradeId = 'power' | 'speed' | 'balls' | 'bounty';
