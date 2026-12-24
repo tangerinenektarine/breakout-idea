@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { play } from '../scripts/player.ts';
+import { play, switchForSteel } from '../scripts/player.ts';
 import { nextBonus } from '../src/game/runs.ts';
 import { furthestRoom, type GameState, roomOf } from '../src/game/state.ts';
 
 const H = 3600;
 
 test('a new run now and then beats never, and beats one at every chance', () => {
-  const run = (newRun: (s: GameState) => boolean) => play(12 * H, Array.from({ length: 144 }, (_, i) => (i + 1) * 300), { style: 'cheapest', newRun });
+  const run = (newRun: (s: GameState) => boolean) => play(12 * H, Array.from({ length: 144 }, (_, i) => (i + 1) * 300), { style: 'cheapest', mix: switchForSteel, newRun });
   const far = (r: ReturnType<typeof run>) => furthestRoom(r.state);
   const never = run(() => false);
   const once = run((s) => s.runs === 0);

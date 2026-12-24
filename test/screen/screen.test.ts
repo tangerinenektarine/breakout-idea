@@ -130,6 +130,51 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#room'), 'Room 1');
   }));
 
+  test('steel walls are announced after room 100, explained once, and named in their rooms', async () => {
+    await withPhone({ save: gameAt(90, { heavySeen: true, collectorSeen: true }) }, async ({ page }) => {
+      assert.ok(!(await page.isVisible('#new-steel')));
+    });
+    await withPhone({ save: gameAt(101, { heavySeen: true, collectorSeen: true }) }, async ({ page, text, tap }) => {
+      assert.ok(!(await page.isVisible('#walls')));
+      await tap('#new-steel');
+      assert.equal(await text('#steel-rooms'), 'Rooms 111 to 120 are made of steel.');
+      await tap('#steel-close');
+      assert.ok(!(await page.isVisible('#new-steel')));
+      await page.reload();
+      assert.ok(!(await page.isVisible('#new-steel')));
+    });
+    await withPhone({ save: gameAt(213, { heavySeen: true, collectorSeen: true }) }, async ({ text, tap }) => {
+      assert.equal(await text('#walls'), 'Steel walls');
+      await tap('#new-steel');
+      assert.equal(await text('#steel-rooms'), 'Rooms 211 to 220 are made of steel.');
+      await tap('#steel-close');
+      await tap('#menu-open');
+      assert.match(await text('#menu-walls'), /^\d+ walls broken so far\.$/);
+    });
+  });
+
+  test('steel is drawn differently from bricks, near and far', async () => {
+    const dark = (room: number, keys: number) => {
+      let count = 0;
+      return withPhone({ save: gameAt(room, { levels: { power: 0, balls: 0, speed: 0, bounty: 0 } }), calm: true }, async ({ page }) => {
+        for (let i = 0; i < keys; i++) await page.keyboard.press('-');
+        await page.waitForTimeout(200);
+        // Rivets are the only things in this colour.
+        count = await page.$eval('#view', (e) => {
+          const canvas = e as HTMLCanvasElement;
+          const d = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+          let n = 0;
+          for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i]! - 0x44) < 14 && Math.abs(d[i + 1]! - 0x4c) < 14 && Math.abs(d[i + 2]! - 0x59) < 14) n++;
+          return n;
+        });
+      }).then(() => count);
+    };
+    const [steel, brick, far, farBefore, furthest] = await Promise.all([dark(113, 0), dark(103, 0), dark(104, 3), dark(60, 1), dark(104, 7)]);
+    assert.ok(steel > brick + 50, `${steel} ${brick}`);
+    assert.ok(far > farBefore + 50, `${far} ${farBefore}`);
+    assert.ok(furthest > farBefore + 50, `${furthest} ${farBefore}`);
+  });
+
   test('before room 300 there is no new run', () => withPhone({ save: gameAt(250) }, async ({ page, tap }) => {
     assert.ok(!(await page.isVisible('#new-run')));
     await tap('#menu-open');
@@ -137,7 +182,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('a new run is announced, explained and takes two taps', () => withPhone({
-    save: gameAt(312, { heavySeen: true, collectorSeen: true, tokens: 1e15 }),
+    save: gameAt(312, { heavySeen: true, collectorSeen: true, steelSeen: true, tokens: 1e15 }),
   }, async ({ page, text, tap, saved }) => {
     assert.equal(await text('#new-run'), 'New: start a new run');
     await tap('#new-run');
@@ -297,7 +342,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [430, 932]] as const) for (const wide of [false, true]) {
     test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
-      save: gameAt(4321, { tokens: 1.23e145, bonus: 12.3, runs: 11, furthest: 5000 }), width, height,
+      save: gameAt(4313, { tokens: 1.23e145, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true }), width, height,
     }, async ({ page, tap }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });
@@ -342,6 +387,9 @@ describe('on a phone', { concurrency: 3 }, () => {
         assert.deepEqual(await outside(dialog), []);
         await tap(close);
       }
+      await tap('#new-steel');
+      assert.deepEqual(await outside('#steel'), []);
+      await tap('#steel-close');
       await tap('#menu-open');
       await tap('#run-open');
       assert.deepEqual(await outside('#run'), []);

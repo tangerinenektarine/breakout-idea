@@ -1,6 +1,6 @@
 # Wall after wall (working title)
 
-A rough prototype of an endless idle breakout game for phones. Balls bounce around a room and break its walls. Behind every wall is a tougher one. Broken walls pay tokens, and tokens buy power, extra balls, speed, payout and a one-minute speed boost. Up to 8 hours away from the game are counted when you return. After room 300 you can start a new run: back to room 1, with a permanent bonus on all tokens earned.
+A rough prototype of an endless idle breakout game for phones. Balls bounce around a room and break its walls. Behind every wall is a tougher one. Broken walls pay tokens, and tokens buy power, extra balls, speed, payout and a one-minute speed boost. Up to 8 hours away from the game are counted when you return. After room 100, some stretches of rooms have steel walls, which only heavy balls hurt fully. After room 300 you can start a new run: back to room 1, with a permanent bonus on all tokens earned.
 
 Play: https://tangerinenektarine.github.io/breakout-idea/ (once GitHub Pages serves the `docs` folder of `main`)
 

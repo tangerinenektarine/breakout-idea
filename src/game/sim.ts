@@ -23,7 +23,7 @@ import { isUnlocked, type Kind, KIND_LIST, kindOfBall, normalBalls, useMix } fro
 import { clamp } from './numbers.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from './state.ts';
 import { grantTokens } from './tokens.ts';
-import { isMilestone } from './zones.ts';
+import { isMilestone, isSteel } from './zones.ts';
 
 export interface Ball {
   x: number;
@@ -80,8 +80,8 @@ export function damagedSide(state: GameState, side: Side): Side {
     .reduce((a, b) => (state.walls[b].hp > state.walls[a].hp ? b : a));
 }
 
-export function hitDamage(state: GameState, kind: Kind): number {
-  return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage));
+export function hitDamage(state: GameState, kind: Kind, layer: number): number {
+  return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * (isSteel(layer) ? kind.steel : 1)));
 }
 
 /** What one hit pays by itself, on top of what breaking the wall pays. */
@@ -100,7 +100,7 @@ function hitWall(state: GameState, open: boolean, kind: Kind, bounced: Side, whe
   const side = damagedSide(state, bounced);
   const at = (where / sideLength(bounced)) * sideLength(side);
   const wall = state.walls[side];
-  const damage = hitDamage(state, kind);
+  const damage = hitDamage(state, kind, wall.layer);
   const paid = grantTokens(state, hitPay(state, kind, wall.layer), 'hit');
   wall.hp -= damage;
   if (wall.hp > 0) {
@@ -197,8 +197,9 @@ const sum = (list: number[]): number => list.reduce((a, b) => a + b, 0);
 export function secondsPerRoom(state: GameState, boosted = false): number {
   const rates = hitRates(state, boosted);
   const all = sum(rates);
-  const averageDamage = sum(rates.map((rate, i) => rate * hitDamage(state, KIND_LIST[i]!))) / all;
-  return (4 * Math.max(1, Math.ceil(wallHealth(roomOf(state)) / averageDamage))) / all;
+  const room = roomOf(state);
+  const averageDamage = sum(rates.map((rate, i) => rate * hitDamage(state, KIND_LIST[i]!, room))) / all;
+  return (4 * Math.max(1, Math.ceil(wallHealth(room) / averageDamage))) / all;
 }
 
 /** Estimated tokens per second right now. */
@@ -231,9 +232,9 @@ export function fastForward(state: GameState, seconds: number): Progress {
   const boostRates = hitRates(state, true);
   const hits = normalRates.map((rate, i) => Math.round(rate * (seconds - boosted) + boostRates[i]! * boosted));
   const total = sum(hits);
-  const damage = KIND_LIST.map((kind) => hitDamage(state, kind));
   const turn = KIND_LIST.map(() => 0);
   let room = roomBefore;
+  let damage = KIND_LIST.map((kind) => hitDamage(state, kind, room));
   let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
   let tokens = 0;
   let next = 0;
@@ -259,6 +260,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
     state.wallsBroken += 1;
     if (roomOf(state) > room) {
       room = roomOf(state);
+      damage = KIND_LIST.map((kind) => hitDamage(state, kind, room));
       pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
     }
   }
