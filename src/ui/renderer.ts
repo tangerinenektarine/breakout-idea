@@ -289,9 +289,9 @@ export class Renderer {
       slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
       if (isSteel(layer)) {
         // A plate: a bright edge, and a rivet in every corner.
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = layer < state.breaker ? COIN : '#ffffff'; // golden while a steel breaker works
         const plate = ctx.globalAlpha;
-        ctx.globalAlpha = plate * 0.55;
+        ctx.globalAlpha = plate * (layer < state.breaker ? 0.95 : 0.55);
         slab(a, a + (b - a) * 0.13, i / BRICKS, (i + 1) / BRICKS, 0.4);
         ctx.globalAlpha = plate;
         ctx.fillStyle = health > 0 ? RIVET : STEEL[1];

@@ -45,3 +45,9 @@ export function nextSteel(layer: number): number {
   if (layer >= start + STEEL_ROOMS) start += STEEL_EVERY;
   return Math.max(layer, start);
 }
+
+/** The layer after the last one of the stretch of steel you are in, or of the next one. */
+export function steelEnd(layer: number): number {
+  const steel = nextSteel(layer);
+  return steel - (steel % STEEL_EVERY) + STEEL_FROM + STEEL_ROOMS;
+}

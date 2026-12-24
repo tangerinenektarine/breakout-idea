@@ -153,6 +153,43 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
+  test('a steel breaker can be bought ahead of the steel or in it, once, and is still there after a reload', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, steelSeen: true };
+    await withPhone({ save: gameAt(118, seen) }, async ({ page, text }) => {
+      assert.ok(!(await page.isVisible('#new-breaker')));
+      assert.equal(await text('#walls'), 'Steel walls');
+      assert.ok(await page.isDisabled('#where'));
+    });
+    await withPhone({ save: gameAt(150, { ...seen, tokens: 0, levels: { power: 0, balls: 0, speed: 0, bounty: 0 } }) }, async ({ page, text, tap, saved }) => {
+      assert.equal(await text('#walls'), 'Steel in 61');
+      await tap('#new-breaker');
+      assert.equal(await text('#breaker-rooms'), 'rooms 211 to 220');
+      assert.equal(await page.getAttribute('#breaker-buy', 'aria-disabled'), 'true');
+      await page.dispatchEvent('#breaker-buy', 'click');
+      assert.equal((await saved()).breaker, 0); // not enough tokens
+      await tap('#breaker-close');
+      assert.ok(!(await page.isVisible('#new-breaker')));
+    });
+    await withPhone({ save: gameAt(150, { ...seen, breakerSeen: true, tokens: 1e15 }) }, async ({ page, text, tap, saved }) => {
+      await tap('#where');
+      await tap('#breaker-buy');
+      assert.ok(!(await page.isVisible('#breaker-buy')));
+      assert.match(await text('#breaker-status'), /starts by itself/);
+      const { breaker, tokens } = await saved();
+      assert.equal(breaker, 220);
+      assert.ok(tokens < 1e15);
+      await page.reload();
+      assert.equal(await text('#walls'), 'Breaker set');
+    });
+    await withPhone({ save: gameAt(215, { ...seen, breakerSeen: true, tokens: 1e15 }) }, async ({ text, tap }) => {
+      await tap('#where');
+      await tap('#breaker-buy');
+      assert.equal(await text('#breaker-status'), 'It is working now, until you clear room 220.');
+      await tap('#breaker-close');
+      assert.equal(await text('#walls'), 'Breaker on');
+    });
+  });
+
   test('steel is drawn differently from bricks, near and far', async () => {
     const dark = (room: number, keys: number) => {
       let count = 0;
@@ -182,7 +219,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('a new run is announced, explained and takes two taps', () => withPhone({
-    save: gameAt(312, { heavySeen: true, collectorSeen: true, steelSeen: true, tokens: 1e15 }),
+    save: gameAt(312, { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true, tokens: 1e15 }),
   }, async ({ page, text, tap, saved }) => {
     assert.equal(await text('#new-run'), 'New: start a new run');
     await tap('#new-run');
@@ -342,7 +379,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [430, 932]] as const) for (const wide of [false, true]) {
     test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
-      save: gameAt(4313, { tokens: 1.23e145, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true }), width, height,
+      save: gameAt(4313, { tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true }), width, height,
     }, async ({ page, tap }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });
@@ -368,6 +405,11 @@ describe('on a phone', { concurrency: 3 }, () => {
           range.selectNodeContents(el);
           return range.getBoundingClientRect();
         };
+        const [rate, where, purse] = ['#rate', '#where', '#token-count'].map((id) => root.querySelector(id));
+        if (rate && where && purse) {
+          const left = Math.min(...[...where.children].filter((e) => !(e as HTMLElement).hidden).map((e) => e.getBoundingClientRect().left));
+          if (Math.max(textBox(rate).right, textBox(purse).right) > left - 2) bad.push('the tokens touch the room');
+        }
         for (const button of root.querySelectorAll('.buy')) {
           const edge = button.getBoundingClientRect().right - 2;
           for (const part of button.querySelectorAll('b, .cost, .what')) {
@@ -390,6 +432,12 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#new-steel');
       assert.deepEqual(await outside('#steel'), []);
       await tap('#steel-close');
+      await tap('#new-breaker');
+      assert.deepEqual(await outside('#breaker'), []);
+      await tap('#breaker-buy');
+      assert.deepEqual(await outside('#breaker'), []);
+      await tap('#breaker-close');
+      assert.deepEqual(await outside('#app'), []);
       await tap('#menu-open');
       await tap('#run-open');
       assert.deepEqual(await outside('#run'), []);

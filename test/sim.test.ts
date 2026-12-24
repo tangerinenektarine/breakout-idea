@@ -5,7 +5,7 @@ import {
 } from '../src/game/balance.ts';
 import { isUnlocked, kindOfBall, NORMAL, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { format, MAX } from '../src/game/numbers.ts';
-import { buyBoost, buyUpgrade, currentBoostCost } from '../src/game/shop.ts';
+import { buyBreaker, currentBreakerCost, hasBreaker, buyBoost, buyUpgrade, currentBoostCost } from '../src/game/shop.ts';
 import { type Ball, ballSpeed, catchUp, damagedSide, fastForward, hitDamage, hitPay, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
 
@@ -136,6 +136,58 @@ test('steel takes full damage from heavy balls, a third from others, and never n
   for (const kind of [NORMAL, HEAVY, COLLECTOR]) assert.ok(hitDamage(withLevels(0, 0, 0), kind, 112) >= 1);
   // The price of a boost does not drop in steel rooms.
   assert.ok(Math.abs(currentBoostCost(withLevels(84, 9, 14, 110)) / currentBoostCost(withLevels(84, 9, 14, 109)) - 1) < 0.15);
+});
+
+test('a steel breaker makes all balls hurt one stretch of steel fully, and is then used up', () => {
+  const s = withLevels(100, 9, 14, 119);
+  s.tokens = 1e30;
+  assert.equal(buyBreaker(s), false); // unlocks when room 120 is cleared
+  for (const w of s.walls) { w.layer = 150; w.hp = wallHealth(150); }
+  assert.equal(buyBreaker(s), true);
+  const left = s.tokens;
+  assert.equal(buyBreaker(s), false); // one at a time
+  assert.equal(s.tokens, left);
+  for (const kind of [NORMAL, HEAVY, COLLECTOR]) assert.equal(hitDamage(s, kind, 212), hitDamage(s, kind, 205));
+  assert.ok(hitDamage(s, NORMAL, 312) < hitDamage(s, NORMAL, 305));
+  for (const w of s.walls) w.layer = 219;
+  assert.equal(hasBreaker(s), true);
+  for (const w of s.walls) w.layer = 220;
+  assert.equal(hasBreaker(s), false);
+  assert.equal(buyBreaker(s), true);
+  assert.equal(s.breaker, 320);
+});
+
+test('a steel breaker costs the same however early it is bought, less in the middle of the steel, and not less after a new run', () => {
+  const at = (layer: number, furthest = 400) => { const s = withLevels(100, 9, 14, layer); s.furthest = furthest; return currentBreakerCost(s); };
+  assert.equal(at(120), at(205));
+  assert.equal(at(205), at(210));
+  assert.ok(at(215) < at(210) && at(219) < at(215) && at(219) > 0);
+  assert.equal(at(0), at(110));
+  assert.ok(at(0) > 1000 * wallReward(0, 0));
+  // A breaker does not change the price of triple speed.
+  const s = withLevels(100, 9, 14, 112);
+  const price = currentBoostCost(s);
+  s.breaker = 120;
+  assert.equal(currentBoostCost(s), price);
+});
+
+test('a steel breaker works the same away as on screen, and time away tells when it was used up', () => {
+  for (const heavy of [0, 5]) {
+    const a = withLevels(100, 9, 14, 108);
+    setKind(a, 'heavy', heavy);
+    const [without, bought] = [structuredClone(a), structuredClone(a)];
+    a.breaker = bought.breaker = 120;
+    const b = structuredClone(a);
+    run(a, 1800, 0.5, false);
+    fastForward(b, 1800);
+    assert.ok(Math.abs(b.wallsBroken - a.wallsBroken) <= Math.max(4, a.wallsBroken * 0.03), `${a.wallsBroken} vs ${b.wallsBroken}`);
+    assert.ok(Math.abs(b.tokens / a.tokens - 1) < 0.12, `${a.tokens} vs ${b.tokens}`);
+    fastForward(without, 300);
+    fastForward(bought, 300);
+    assert.ok(bought.wallsBroken > without.wallsBroken * (heavy === 0 ? 1.6 : 1.1), `${bought.wallsBroken} with, ${without.wallsBroken} without`);
+  }
+  const away = (seconds: number) => { const s = withLevels(130, 9, 14, 108); s.breaker = 120; s.countedTo = 1e12; return catchUp(s, 1e12 + seconds * 1000).breakerUsed; };
+  assert.deepEqual([away(5), away(8 * 3600)], [false, true]);
 });
 
 test('steel rooms earn the same away as on screen, for every mix, going in and coming out', () => {

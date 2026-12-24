@@ -20,17 +20,17 @@ header{display:flex;align-items:center;gap:10px}
 #tokens{display:flex;align-items:center;gap:8px;font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 #tokens.long{font-size:min(23px,5.2vw);height:32px}
 .coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em var(--coin-edge)}
-#rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}
-.where{text-align:right}
+#rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}#rate::before{content:"about "}#tokens.long+#rate::before{content:none}
+.where{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;flex:none;min-height:44px;padding:0;background:none}.where:disabled{color:inherit;cursor:default}
 #room{font-size:18px;font-weight:800}
-#walls{color:var(--soft);font-size:14px;white-space:nowrap}#walls.steel{color:#d3d9e3;font-weight:800}
+#walls{color:var(--soft);font-size:14px;white-space:nowrap}#walls.steel{color:#d3d9e3;font-weight:800}.where:enabled #walls{padding:0 8px;border-radius:9px;background:var(--card);color:#d3d9e3;font-weight:800}.where.can #walls{background:var(--can);color:var(--can-text)}.where.on #walls{background:var(--boost);color:var(--boost-text)}
 #menu-open,#balls-open{flex:none;padding:0;width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center}
 [hidden]{display:none!important}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
-#back,#new-balls,#new-steel,#new-run{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
-#new-balls,#new-steel,#new-run{background:var(--boost);color:var(--boost-text)}
+#back,#new-balls,#new-steel,#new-breaker,#new-run{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#new-balls,#new-steel,#new-breaker,#new-run{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
@@ -58,7 +58,7 @@ dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
 dialog p{margin:0 0 12px}#steel svg{display:block;width:100%;margin:0 0 14px}#run .big{margin-bottom:10px;font-size:32px;white-space:nowrap}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:4px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--coin);border-radius:8px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
-dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
+#breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--boost);color:var(--boost-text);font-weight:800}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
 dialog button.quiet{background:none;color:#ff8a80}
 #test-open{min-height:44px;border-radius:12px;background:#d6409f;color:#fff;font-weight:800}
 #test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
@@ -66,7 +66,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:389px){#boost b,#boost .cost,#mix-switch b{font-size:14px}#mix-switch svg{width:15px}}
 @media (max-width:374px),(orientation:landscape) and (max-width:700px){
-#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
+#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -77,12 +77,12 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="test-open" type="button" hidden>Test mode</button>
 <header>
 <div class="purse"><div id="tokens"><span class="coin"></span><span id="token-count">0</span></div><div id="rate"></div></div>
-<div class="where"><div id="room">Room 1</div><div id="walls"></div></div>
+<button class="where" id="where" type="button" disabled><span id="room">Room 1</span><span id="walls"></span></button>
 <button id="balls-open" type="button" aria-label="Choose balls" hidden><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><circle cx="5" cy="14" r="4" fill="currentColor"/><circle cx="17.5" cy="9" r="7.5" fill="#8f99a9"/><circle cx="15" cy="6.5" r="2" fill="#fff"/></svg></button>
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-run" type="button" hidden>New: start a new run</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-run" type="button" hidden>New: start a new run</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -102,7 +102,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
-<p>Steel walls come in some rooms after room 100. Heavy balls hit them best.</p>
+<p>Steel walls come in some rooms after room 100. Heavy balls hit them best. After the first ones, tap the label under the room number to buy a steel breaker.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly.</p>
 </details>
@@ -131,6 +131,14 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Heavy balls hit steel as hard as any other wall. Other balls do only a third of their damage.</p>
 <p>Change your mix for those rooms, or take it slowly. Zoom out to see them coming.</p>
 <button id="steel-close" type="button">Got it</button>
+</dialog>
+<dialog id="breaker" aria-labelledby="breaker-title">
+<h2 id="breaker-title">Steel breaker</h2>
+<p>In <b id="breaker-rooms"></b>, all your balls hit steel as hard as any other wall. After that it is used up.</p>
+<p id="breaker-tip">Heavy balls do that already, so it helps most if you keep normal balls or collectors.</p>
+<p id="breaker-status" role="status" hidden></p>
+<button id="breaker-buy" type="button">Buy for <span class="coin"></span> <span id="breaker-cost"></span></button>
+<button id="breaker-close" type="button" class="plain">Close</button>
 </dialog>
 <dialog id="backup" aria-labelledby="backup-title">
 <h2 id="backup-title">Your progress</h2>

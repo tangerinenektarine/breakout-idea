@@ -20,17 +20,17 @@ header{display:flex;align-items:center;gap:10px}
 #tokens{display:flex;align-items:center;gap:8px;font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 #tokens.long{font-size:min(23px,5.2vw);height:32px}
 .coin{display:inline-block;flex:none;width:.72em;aspect-ratio:1;border-radius:50%;background:var(--coin);box-shadow:inset 0 0 0 .1em var(--coin-edge)}
-#rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}
-.where{text-align:right}
+#rate{white-space:nowrap;color:var(--soft);margin-top:4px;font-size:14px}#rate::before{content:"about "}#tokens.long+#rate::before{content:none}
+.where{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;flex:none;min-height:44px;padding:0;background:none}.where:disabled{color:inherit;cursor:default}
 #room{font-size:18px;font-weight:800}
-#walls{color:var(--soft);font-size:14px;white-space:nowrap}#walls.steel{color:#d3d9e3;font-weight:800}
+#walls{color:var(--soft);font-size:14px;white-space:nowrap}#walls.steel{color:#d3d9e3;font-weight:800}.where:enabled #walls{padding:0 8px;border-radius:9px;background:var(--card);color:#d3d9e3;font-weight:800}.where.can #walls{background:var(--can);color:var(--can-text)}.where.on #walls{background:var(--boost);color:var(--boost-text)}
 #menu-open,#balls-open{flex:none;padding:0;width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center}
 [hidden]{display:none!important}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
-#back,#new-balls,#new-steel,#new-run{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
-#new-balls,#new-steel,#new-run{background:var(--boost);color:var(--boost-text)}
+#back,#new-balls,#new-steel,#new-breaker,#new-run{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#new-balls,#new-steel,#new-breaker,#new-run{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
@@ -58,7 +58,7 @@ dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
 dialog p{margin:0 0 12px}#steel svg{display:block;width:100%;margin:0 0 14px}#run .big{margin-bottom:10px;font-size:32px;white-space:nowrap}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:4px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--coin);border-radius:8px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
-dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
+#breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--boost);color:var(--boost-text);font-weight:800}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
 dialog button.quiet{background:none;color:#ff8a80}
 #test-open{min-height:44px;border-radius:12px;background:#d6409f;color:#fff;font-weight:800}
 #test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
@@ -66,7 +66,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:389px){#boost b,#boost .cost,#mix-switch b{font-size:14px}#mix-switch svg{width:15px}}
 @media (max-width:374px),(orientation:landscape) and (max-width:700px){
-#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
+#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -77,12 +77,12 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="test-open" type="button" hidden>Test mode</button>
 <header>
 <div class="purse"><div id="tokens"><span class="coin"></span><span id="token-count">0</span></div><div id="rate"></div></div>
-<div class="where"><div id="room">Room 1</div><div id="walls"></div></div>
+<button class="where" id="where" type="button" disabled><span id="room">Room 1</span><span id="walls"></span></button>
 <button id="balls-open" type="button" aria-label="Choose balls" hidden><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><circle cx="5" cy="14" r="4" fill="currentColor"/><circle cx="17.5" cy="9" r="7.5" fill="#8f99a9"/><circle cx="15" cy="6.5" r="2" fill="#fff"/></svg></button>
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-run" type="button" hidden>New: start a new run</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-run" type="button" hidden>New: start a new run</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -102,7 +102,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
-<p>Steel walls come in some rooms after room 100. Heavy balls hit them best.</p>
+<p>Steel walls come in some rooms after room 100. Heavy balls hit them best. After the first ones, tap the label under the room number to buy a steel breaker.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly.</p>
 </details>
@@ -131,6 +131,14 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Heavy balls hit steel as hard as any other wall. Other balls do only a third of their damage.</p>
 <p>Change your mix for those rooms, or take it slowly. Zoom out to see them coming.</p>
 <button id="steel-close" type="button">Got it</button>
+</dialog>
+<dialog id="breaker" aria-labelledby="breaker-title">
+<h2 id="breaker-title">Steel breaker</h2>
+<p>In <b id="breaker-rooms"></b>, all your balls hit steel as hard as any other wall. After that it is used up.</p>
+<p id="breaker-tip">Heavy balls do that already, so it helps most if you keep normal balls or collectors.</p>
+<p id="breaker-status" role="status" hidden></p>
+<button id="breaker-buy" type="button">Buy for <span class="coin"></span> <span id="breaker-cost"></span></button>
+<button id="breaker-close" type="button" class="plain">Close</button>
 </dialog>
 <dialog id="backup" aria-labelledby="backup-title">
 <h2 id="backup-title">Your progress</h2>
@@ -228,6 +236,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (layer >= start + STEEL_ROOMS) start += STEEL_EVERY;
     return Math.max(layer, start);
   }
+  function steelEnd(layer) {
+    const steel2 = nextSteel(layer);
+    return steel2 - steel2 % STEEL_EVERY + STEEL_FROM + STEEL_ROOMS;
+  }
 
   // src/game/balance.ts
   var ROOM_W = 100;
@@ -314,6 +326,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     const raw = Math.max(10, incomePerSecond2 * BOOST_PRICE_SECONDS);
     return clamp(Number(raw.toPrecision(2)));
   }
+  var BREAKER_PRICE = 0.25;
+  function steelBreakerCost(from, to) {
+    const { bounty } = expectedLevels(from);
+    let pay = 0;
+    for (let layer = from; layer < to; layer++) pay += 4 * wallReward(layer, bounty) + roomBonus(layer, bounty);
+    return clamp(Number((pay * BREAKER_PRICE).toPrecision(2)));
+  }
 
   // src/game/state.ts
   var SIDES = [0, 1, 2, 3];
@@ -331,6 +350,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       heavySeen: false,
       collectorSeen: false,
       steelSeen: false,
+      breaker: 0,
+      breakerSeen: false,
       bonus: 1,
       runs: 0,
       furthest: 0,
@@ -378,6 +399,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.heavySeen = r.heavySeen === true;
     s.collectorSeen = r.collectorSeen === true;
     s.steelSeen = r.steelSeen === true;
+    s.breakerSeen = r.breakerSeen === true;
     s.furthest = int(r.furthest, MAX_LAYER);
     s.runs = int(r.runs, MAX_LAYER);
     s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
@@ -390,6 +412,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const hp = num(w.hp, full);
       s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
     }
+    s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEnd(roomOf(s)));
     s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
     s.countedTo = num(r.countedTo, now);
     return s;
@@ -488,7 +511,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return SIDES.filter((s) => !isWaiting(state, s)).reduce((a, b) => state.walls[b].hp > state.walls[a].hp ? b : a);
   }
   function hitDamage(state, kind, layer) {
-    return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * (isSteel(layer) ? kind.steel : 1)));
+    return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * (isSteel(layer) && layer >= state.breaker ? kind.steel : 1)));
   }
   function hitPay(state, kind, layer) {
     if (kind.pay === 0) return 0;
@@ -657,6 +680,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
     state.countedTo = now;
     const boosted = Math.min(seconds, state.boostSeconds);
+    const hadBreaker = state.breaker > roomOf(state);
     const first = fastForward(state, boosted);
     const { mix, heavy, collector } = state;
     const awayMix = isUnlocked(state, "heavy") && seconds > boosted;
@@ -670,7 +694,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       milestones: [...first.milestones, ...rest.milestones],
       tokens: clamp(first.tokens + rest.tokens),
       capped: away > OFFLINE_CAP_SECONDS,
-      awayMix
+      awayMix,
+      breakerUsed: hadBreaker && state.breaker <= roomOf(state)
     };
   }
 
@@ -690,12 +715,86 @@ dialog button.quiet{background:none;color:#ff8a80}
     const passed = r.milestones.map(formatCount);
     $("away-milestones").hidden = passed.length === 0;
     setText($("away-milestones"), passed.length > 4 ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.` : `${passed.length === 1 ? "Milestone" : "Milestones"} cleared: ${passed.join(", ")}.`);
-    setText($("away-time"), `Counted ${formatDuration(r.seconds)}${r.awayMix ? " with your away mix" : ""}${r.capped ? ", the most for one absence" : ""}.`);
-    const dialog = $("away");
-    if (!dialog.open) dialog.showModal();
+    setText($("away-time"), `Counted ${formatDuration(r.seconds)}${r.awayMix ? " with your away mix" : ""}${r.capped ? ", the most for one absence" : ""}.${r.breakerUsed ? " Your steel breaker is used up." : ""}`);
+    const dialog2 = $("away");
+    if (!dialog2.open) dialog2.showModal();
   }
   function setUpAway() {
     $("away-close").addEventListener("click", () => $("away").close());
+  }
+
+  // src/game/shop.ts
+  function isMaxed(state, id) {
+    return state.levels[id] >= upgradeDef(id).maxLevel;
+  }
+  function nextCost(state, id) {
+    return upgradeCost(id, state.levels[id]);
+  }
+  function buyUpgrade(state, id) {
+    if (isMaxed(state, id) || !spendTokens(state, nextCost(state, id))) return false;
+    state.levels[id] += 1;
+    if (id === "balls") addNormalBall(state);
+    return true;
+  }
+  function currentBoostCost(state) {
+    return boostCost(incomePerSecond({ ...state, heavy: 0, collector: 0, breaker: Infinity }));
+  }
+  function boostFits(state) {
+    return state.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
+  }
+  function buyBoost(state) {
+    if (!boostFits(state) || normalBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
+    state.boostSeconds += BOOST_SECONDS;
+    return true;
+  }
+  function breakerUnlocked(state) {
+    return furthestRoom(state) >= steelEnd(STEEL_AFTER);
+  }
+  function hasBreaker(state) {
+    return state.breaker > roomOf(state);
+  }
+  function currentBreakerCost(state) {
+    const room = roomOf(state);
+    return steelBreakerCost(nextSteel(room), steelEnd(room));
+  }
+  function buyBreaker(state) {
+    if (!breakerUnlocked(state) || hasBreaker(state) || !spendTokens(state, currentBreakerCost(state))) return false;
+    state.breaker = steelEnd(roomOf(state));
+    return true;
+  }
+
+  // src/game/runs.ts
+  function nextBonus(state) {
+    return Math.max(state.bonus, runBonus(roomOf(state)));
+  }
+  function canStartNewRun(state) {
+    return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
+  }
+  function roomForMoreThan(bonus) {
+    let room = NEW_RUN_ROOM;
+    while (runBonus(room) <= bonus) room += 1;
+    return room;
+  }
+  function startNewRun(state) {
+    if (!canStartNewRun(state)) return false;
+    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, steelSeen, breakerSeen, countedTo } = state;
+    const kept = {
+      wallsBroken: wallsBroken2,
+      mixes,
+      heavySeen,
+      collectorSeen,
+      steelSeen,
+      breakerSeen,
+      countedTo,
+      bonus: nextBonus(state),
+      furthest: furthestRoom(state),
+      runs: state.runs + 1,
+      newRunSeen: true,
+      refill: Math.max(state.refill, ballCountAt(state.levels.balls))
+    };
+    Object.assign(state, newGame(countedTo), kept);
+    useMix(state, "playing");
+    return true;
   }
 
   // src/game/save.ts
@@ -763,65 +862,6 @@ dialog button.quiet{background:none;color:#ff8a80}
     } catch {
       return { problem: "damaged" };
     }
-  }
-
-  // src/game/runs.ts
-  function nextBonus(state) {
-    return Math.max(state.bonus, runBonus(roomOf(state)));
-  }
-  function canStartNewRun(state) {
-    return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
-  }
-  function roomForMoreThan(bonus) {
-    let room = NEW_RUN_ROOM;
-    while (runBonus(room) <= bonus) room += 1;
-    return room;
-  }
-  function startNewRun(state) {
-    if (!canStartNewRun(state)) return false;
-    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, steelSeen, countedTo } = state;
-    const kept = {
-      wallsBroken: wallsBroken2,
-      mixes,
-      heavySeen,
-      collectorSeen,
-      steelSeen,
-      countedTo,
-      bonus: nextBonus(state),
-      furthest: furthestRoom(state),
-      runs: state.runs + 1,
-      newRunSeen: true,
-      refill: Math.max(state.refill, ballCountAt(state.levels.balls))
-    };
-    Object.assign(state, newGame(countedTo), kept);
-    useMix(state, "playing");
-    return true;
-  }
-
-  // src/game/shop.ts
-  function isMaxed(state, id) {
-    return state.levels[id] >= upgradeDef(id).maxLevel;
-  }
-  function nextCost(state, id) {
-    return upgradeCost(id, state.levels[id]);
-  }
-  function buyUpgrade(state, id) {
-    if (isMaxed(state, id) || !spendTokens(state, nextCost(state, id))) return false;
-    state.levels[id] += 1;
-    if (id === "balls") addNormalBall(state);
-    return true;
-  }
-  function currentBoostCost(state) {
-    const income = incomePerSecond({ ...state, heavy: 0, collector: 0 });
-    return boostCost(isSteel(roomOf(state)) ? income / STEEL_DAMAGE : income);
-  }
-  function boostFits(state) {
-    return state.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
-  }
-  function buyBoost(state) {
-    if (!boostFits(state) || normalBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
-    state.boostSeconds += BOOST_SECONDS;
-    return true;
   }
 
   // src/ui/bricks.ts
@@ -1124,9 +1164,9 @@ dialog button.quiet{background:none;color:#ff8a80}
         ctx.globalAlpha = lit + (Math.min(lit, 0.22) - lit) * view.dim;
         slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
         if (isSteel(layer)) {
-          ctx.fillStyle = "#ffffff";
+          ctx.fillStyle = layer < state.breaker ? COIN : "#ffffff";
           const plate = ctx.globalAlpha;
-          ctx.globalAlpha = plate * 0.55;
+          ctx.globalAlpha = plate * (layer < state.breaker ? 0.95 : 0.55);
           slab(a, a + (b - a) * 0.13, i / BRICKS, (i + 1) / BRICKS, 0.4);
           ctx.globalAlpha = plate;
           ctx.fillStyle = health > 0 ? RIVET : STEEL[1];
@@ -1474,7 +1514,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("tokens").classList.toggle("long", tokens.length > 6);
     const boosting = state.boostSeconds > 0;
     const income = incomePerSecond(state, boosting);
-    setText($("rate"), `about ${income < 10 ? income.toFixed(1) : format(income)} / sec`);
+    setText($("rate"), `${income < 10 ? income.toFixed(1) : format(income)} / sec`);
     setText($("room"), `Room ${formatCount(roomOf(state) + 1)}`);
     $("back").hidden = !renderer.zoomedOut;
     $("hint").hidden = renderer.zoomedOut || state.runs > 0 || Object.values(state.levels).some((n) => n > 0);
@@ -1490,16 +1530,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     const [now, next] = state.mix === "away" ? ["Away", "Playing"] : ["Playing", "Away"];
     setText(mixButton.querySelector("b"), `${now} mix`);
     setText(mixButton.querySelector(".what"), `Tap for ${next}`);
-    const steel2 = isSteel(roomOf(state));
-    setText($("walls"), steel2 ? "Steel walls" : wallsBroken(state));
-    $("walls").classList.toggle("steel", steel2);
-    $("walls").hidden = unlocked && !steel2;
-    const news = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : "";
-    if (news) setText($("new-balls"), news);
-    $("new-balls").hidden = !news || renderer.zoomedOut;
-    const newSteel = !news && furthestRoom(state) >= STEEL_AFTER && !state.steelSeen;
-    $("new-steel").hidden = !newSteel || renderer.zoomedOut;
-    $("new-run").hidden = Boolean(news) || newSteel || state.newRunSeen || !canStartNewRun(state) || renderer.zoomedOut;
+    drawBreaker();
+    const balls = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : "";
+    if (balls) setText($("new-balls"), balls);
+    const news = balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : canStartNewRun(state) && !state.newRunSeen ? "new-run" : "";
+    for (const id of ["new-balls", "new-steel", "new-breaker", "new-run"]) $(id).hidden = id !== news || renderer.zoomedOut;
     const left = Math.ceil(state.boostSeconds);
     const normal = normalBalls(state);
     const canBoost = normal > 0;
@@ -1516,6 +1551,51 @@ dialog button.quiet{background:none;color:#ff8a80}
     renderer.reset(game.state);
     persist();
     drawHud();
+  }
+
+  // src/ui/breaker-window.ts
+  var dialog = $("breaker");
+  function drawBreaker() {
+    const { state } = game;
+    const room = roomOf(state);
+    const steel2 = isSteel(room);
+    const unlocked = breakerUnlocked(state);
+    const has = hasBreaker(state);
+    const can = !has && state.tokens >= currentBreakerCost(state);
+    const where = $("where");
+    where.disabled = !unlocked;
+    where.classList.toggle("can", unlocked && can);
+    where.classList.toggle("on", has);
+    const label = $("walls");
+    setText(label, has ? steel2 ? "Breaker on" : "Breaker set" : steel2 ? "Steel walls" : unlocked ? `Steel in ${nextSteel(room) - room}` : wallsBroken(state));
+    label.classList.toggle("steel", steel2);
+    label.hidden = isUnlocked(state, "heavy") && !steel2 && !unlocked;
+    if (!dialog.open) return;
+    const last = steelEnd(room);
+    setText($("breaker-rooms"), `rooms ${formatCount(nextSteel(room) + 1)} to ${formatCount(last)}`);
+    $("breaker-tip").hidden = has;
+    $("breaker-status").hidden = !has;
+    setText($("breaker-status"), steel2 ? `It is working now, until you clear room ${formatCount(last)}.` : "You have it. It starts by itself when you reach the steel.");
+    const buy = $("breaker-buy");
+    buy.hidden = has;
+    buy.setAttribute("aria-disabled", String(!can));
+    setText($("breaker-cost"), format(currentBreakerCost(state)));
+  }
+  function setUpBreaker() {
+    const open = () => {
+      game.state.breakerSeen = true;
+      persist();
+      dialog.showModal();
+      drawHud();
+    };
+    $("where").addEventListener("click", open);
+    $("new-breaker").addEventListener("click", open);
+    $("breaker-buy").addEventListener("click", () => {
+      if (!buyBreaker(game.state)) return;
+      persist();
+      drawHud();
+    });
+    $("breaker-close").addEventListener("click", () => dialog.close());
   }
 
   // src/ui/backup.ts
@@ -1706,20 +1786,20 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("run-close"), can ? "Not now" : "Back to the game");
   }
   function setUpRun() {
-    const dialog = $("run");
+    const dialog2 = $("run");
     const open = () => {
       $("menu").close();
       sure = false;
       if (furthestRoom(game.state) >= NEW_RUN_ROOM) game.state.newRunSeen = true;
       draw();
       drawHud();
-      dialog.showModal();
+      dialog2.showModal();
       const timer = window.setInterval(draw, 250);
-      dialog.addEventListener("close", () => window.clearInterval(timer), { once: true });
+      dialog2.addEventListener("close", () => window.clearInterval(timer), { once: true });
     };
     $("run-open").addEventListener("click", open);
     $("new-run").addEventListener("click", open);
-    $("run-close").addEventListener("click", () => dialog.close());
+    $("run-close").addEventListener("click", () => dialog2.close());
     $("run-start").addEventListener("click", () => {
       if (!sure) {
         sure = true;
@@ -1730,22 +1810,22 @@ dialog button.quiet{background:none;color:#ff8a80}
         replaceGame(game.state);
         refresh();
       }
-      dialog.close();
+      dialog2.close();
     });
   }
 
   // src/ui/steel-window.ts
   function setUpSteel() {
-    const dialog = $("steel");
+    const dialog2 = $("steel");
     $("new-steel").addEventListener("click", () => {
       game.state.steelSeen = true;
       const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
       setText($("steel-rooms"), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
       drawHud();
       persist();
-      dialog.showModal();
+      dialog2.showModal();
     });
-    $("steel-close").addEventListener("click", () => dialog.close());
+    $("steel-close").addEventListener("click", () => dialog2.close());
   }
 
   // src/game/cheats.ts
@@ -1760,6 +1840,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.heavySeen = false;
     state.collectorSeen = false;
     state.steelSeen = false;
+    state.breaker = 0;
+    state.breakerSeen = false;
     state.newRunSeen = false;
     state.refill = 0;
     state.wallsBroken = layer * 4;
@@ -1775,15 +1857,15 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/ui/test-mode.ts
   function setUpTestMode(comeBack2) {
-    const dialog = $("test");
+    const dialog2 = $("test");
     const room = $("test-room");
     const speed = $("test-speed");
     const tool = (id, use) => $(id).addEventListener("click", () => {
-      dialog.close();
+      dialog2.close();
       use();
     });
     $("test-open").hidden = false;
-    $("test-open").addEventListener("click", () => dialog.showModal());
+    $("test-open").addEventListener("click", () => dialog2.showModal());
     tool("test-close", () => {
     });
     tool("test-tokens", () => {
@@ -1809,7 +1891,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     $("test-jump").addEventListener("submit", (e) => {
       e.preventDefault();
-      dialog.close();
+      dialog2.close();
       jumpToRoom(game.state, Number(room.value));
       refresh();
     });
@@ -1825,6 +1907,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   setUpBackup();
   setUpRun();
   setUpSteel();
+  setUpBreaker();
   if (testMode) setUpTestMode(comeBack);
   window.addEventListener("hashchange", () => {
     if (location.hash === "#test" !== testMode) location.reload();

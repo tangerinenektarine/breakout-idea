@@ -58,6 +58,14 @@ test('normal balls are nearly as good as the best mix if you switch for steel, a
   assert.ok(boostedSwitch >= boosted.best.room * 0.98 && boostedSwitch < calm.best.room * 1.15, `${boostedSwitch} ${boosted.text}`);
 });
 
+test('a steel breaker pays off if you keep normal balls, but switching balls for free is still a little better', () => {
+  for (const boosts of [false, 900]) {
+    const rooms = (breaker: boolean) => roomOf(play(6 * H, [], { style: 'cheapest', boosts, breaker }).state);
+    const [never, bought, switched] = [rooms(false), rooms(true), switching(boosts)];
+    assert.ok(bought > never * 1.03 && bought < switched && bought > switched * 0.92, `${never} without, ${bought} with, ${switched} switching`);
+  }
+});
+
 test('ignoring steel is slower, but never a dead stop', () => {
   let last = 0;
   for (const p of play(8 * H, [], { style: 'cheapest' }).purchases) {

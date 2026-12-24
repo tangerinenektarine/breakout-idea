@@ -1,5 +1,6 @@
 import { ballCountAt, runBonus, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { clamp } from './numbers.ts';
+import { steelEnd } from './zones.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
 export type Side = 0 | 1 | 2 | 3;
@@ -33,6 +34,13 @@ export interface GameState {
   collectorSeen: boolean;
   /** Has the player read about steel walls since they were announced? */
   steelSeen: boolean;
+  /**
+   * A steel breaker: every ball hurts steel fully in layers before this one. It is always the end
+   * of one stretch, so it is used up by itself when the room gets there. 0 without one.
+   */
+  breaker: number;
+  /** Has the player opened the steel breaker since it unlocked? */
+  breakerSeen: boolean;
   /** All tokens earned are multiplied by this. 1 until the first new run. */
   bonus: number;
   /** New runs so far, and the furthest room before the latest one, numbered from 0. */
@@ -62,6 +70,8 @@ export function newGame(now: number): GameState {
     heavySeen: false,
     collectorSeen: false,
     steelSeen: false,
+    breaker: 0,
+    breakerSeen: false,
     bonus: 1,
     runs: 0,
     furthest: 0,
@@ -124,6 +134,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.heavySeen = r.heavySeen === true;
   s.collectorSeen = r.collectorSeen === true;
   s.steelSeen = r.steelSeen === true;
+  s.breakerSeen = r.breakerSeen === true;
   // Saves from before New run have no bonus.
   s.furthest = int(r.furthest, MAX_LAYER);
   s.runs = int(r.runs, MAX_LAYER);
@@ -137,6 +148,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
     const hp = num(w.hp, full);
     s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
   }
+  s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEnd(roomOf(s)));
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
   s.countedTo = num(r.countedTo, now);
   return s;

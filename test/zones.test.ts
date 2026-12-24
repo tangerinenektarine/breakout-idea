@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isMilestone, isSteel, milestoneRoom, nextSteel, zoneOf, zoneStart } from '../src/game/zones.ts';
+import { isMilestone, isSteel, milestoneRoom, nextSteel, steelEnd, zoneOf, zoneStart } from '../src/game/zones.ts';
 import { wallColor, zoneColor } from '../src/ui/colors.ts';
 
 test('zones end at the milestone rooms', () => {
@@ -29,5 +29,7 @@ test('steel comes in stretches of ten rooms, after room 100, and never on a mile
     let next = layer;
     while (!isSteel(next)) next++;
     assert.equal(nextSteel(layer), next);
+    while (isSteel(next)) next++;
+    assert.equal(steelEnd(layer), next);
   }
 });

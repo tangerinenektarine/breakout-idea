@@ -2,7 +2,7 @@
 import { ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { setKind, useMix } from '../src/game/kinds.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
-import { buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../src/game/shop.ts';
+import { breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, currentBoostCost, hasBreaker, isMaxed, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
 import { isSteel } from '../src/game/zones.ts';
@@ -26,6 +26,8 @@ export interface Options {
   boosts?: boolean | number;
   /** Called whenever the player is there, to choose the kinds of balls. */
   mix?: (state: GameState) => void;
+  /** Saves up for a steel breaker when steel is near, and buys it. */
+  breaker?: boolean;
   /** Does the away mix take over when the player leaves, as in the real game? */
   autoAway?: boolean;
   /** Called whenever the player is there and could start a new run. */
@@ -87,6 +89,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         syncBalls(balls, state);
       }
       o.mix?.(state);
+      if (o.breaker && breakerUnlocked(state) && !hasBreaker(state) && isSteel(roomOf(state) + 2) && !buyBreaker(state)) continue;
       for (;;) {
         const open = UPGRADES.map((u) => u.id).filter((id) => !isMaxed(state, id));
         const pick = open.sort((a, b) =>
