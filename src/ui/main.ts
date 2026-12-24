@@ -9,6 +9,7 @@ import { watchZoom } from './gestures.ts';
 import { drawHud } from './hud.ts';
 import { setUpMenu } from './menu.ts';
 import { setUpRun } from './run-window.ts';
+import { hear, setUpSound } from './sound.ts';
 import { setUpSteel } from './steel-window.ts';
 import { game, persist, placeBalls, renderer, testMode } from './session.ts';
 import { setUpTalents } from './talents-window.ts';
@@ -26,6 +27,7 @@ setUpRun();
 setUpSteel();
 setUpBreaker();
 setUpTalents();
+setUpSound();
 if (testMode) setUpTestMode(comeBack);
 window.addEventListener('hashchange', () => {
   if ((location.hash === '#test') !== testMode) location.reload();
@@ -89,7 +91,9 @@ function frame(time: number): void {
     comeBack();
   } else {
     game.state.countedTo = now;
-    renderer.handle(step(game.state, game.balls, dt * game.speed), game.state);
+    const events = step(game.state, game.balls, dt * game.speed);
+    renderer.handle(events, game.state);
+    hear(events);
   }
   renderer.draw(game.state, game.balls, dt);
   if (time - lastHud >= HUD_EVERY_MS) {

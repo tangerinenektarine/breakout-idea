@@ -28,6 +28,7 @@ header{display:flex;align-items:center;gap:10px}
 [hidden]{display:none!important}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sound{position:absolute;left:0;bottom:0;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=false]{color:var(--soft)}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
 #back,#new-balls,#new-steel,#new-breaker,#new-run,#new-talents{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #new-balls,#new-steel,#new-breaker,#new-run,#new-talents{background:var(--boost);color:var(--boost-text)}
@@ -82,7 +83,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <button id="menu-open" type="button" aria-label="Menu"><svg width="20" height="16" viewBox="0 0 20 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h16M2 8h16M2 14h16"/></svg></button>
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Broken walls pay tokens. Spend them below.</p><button id="sound" type="button" aria-label="Sound"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg></button><button id="back" type="button" hidden>Back to the room</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -242,9 +243,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     return layer >= STEEL_AFTER && place2 >= STEEL_FROM && place2 < STEEL_FROM + STEEL_ROOMS;
   }
   function nextSteel(layer) {
-    let start = Math.max(STEEL_AFTER, layer - layer % STEEL_EVERY) + STEEL_FROM;
-    if (layer >= start + STEEL_ROOMS) start += STEEL_EVERY;
-    return Math.max(layer, start);
+    let start2 = Math.max(STEEL_AFTER, layer - layer % STEEL_EVERY) + STEEL_FROM;
+    if (layer >= start2 + STEEL_ROOMS) start2 += STEEL_EVERY;
+    return Math.max(layer, start2);
   }
   function steelEnd(layer) {
     const steel2 = nextSteel(layer);
@@ -302,8 +303,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     const strength = ballCountAt(expected("balls")) * (speedAt(expected("speed")) / speedAt(0)) * payoutAt(expected("bounty"));
     const slowdown = (1 + layer / 14) ** 0.6;
     const x = layer / 40;
-    const early = 1 + 0.6 * x * Math.exp(1 - x);
-    const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early));
+    const early2 = 1 + 0.6 * x * Math.exp(1 - x);
+    const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early2));
     if (healths.size > 5e3) healths.clear();
     healths.set(layer, health);
     return health;
@@ -654,7 +655,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const damage = full * (wall.hp > health * FRESH && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
     wall.hp -= damage;
     if (wall.hp > 0) {
-      events.push({ type: "hit", side, at, share: damage / health, ...hit });
+      events.push({ type: "hit", side, at, share: damage / health, kind, ...hit });
       return;
     }
     const roomBefore = roomOf(state);
@@ -662,10 +663,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     const extra = openPay(state, open);
     const reward = grantTokens(state, Math.round(wallReward(layer, state.levels.bounty) * extra * breakPay(state, kind)), "wall");
     wall.layer += 1;
-    const start = headStart(state, kind);
-    wall.hp = freshWall(wall.layer, start);
+    const start2 = headStart(state, kind);
+    wall.hp = freshWall(wall.layer, start2);
     state.wallsBroken += 1;
-    events.push({ type: "break", side, at, layer, reward, paid, start });
+    events.push({ type: "break", side, at, layer, reward, paid, start: start2 });
     if (roomOf(state) > roomBefore) {
       const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), "room");
       const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), "milestone");
@@ -963,31 +964,31 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
   }
   var spareKey = (key) => `${key}/spare`;
-  function read(store2, key, now) {
+  function read(store3, key, now) {
     try {
-      const text = store2?.getItem(key);
+      const text = store3?.getItem(key);
       const state = text ? restore(JSON.parse(text), now, BOOST_MAX_SECONDS) : null;
       return text && state ? { state, text } : null;
     } catch {
       return null;
     }
   }
-  function load(store2, now, key = GAME_KEY) {
-    const newest = read(store2, key, now);
+  function load(store3, now, key = GAME_KEY) {
+    const newest = read(store3, key, now);
     if (newest) {
       try {
-        store2?.setItem(spareKey(key), newest.text);
+        store3?.setItem(spareKey(key), newest.text);
       } catch {
       }
       return { state: newest.state, isNew: false };
     }
-    const spare = read(store2, spareKey(key), now);
+    const spare = read(store3, spareKey(key), now);
     return spare ? { state: spare.state, isNew: false } : { state: newGame(now), isNew: true };
   }
-  function save(store2, state, key = GAME_KEY) {
-    if (!store2) return false;
+  function save(store3, state, key = GAME_KEY) {
+    if (!store3) return false;
     try {
-      store2.setItem(key, JSON.stringify(state));
+      store3.setItem(key, JSON.stringify(state));
       return true;
     } catch {
       return false;
@@ -1586,6 +1587,198 @@ dialog button.quiet{background:none;color:#ff8a80}
     placeBalls();
   }
 
+  // src/ui/sound-picker.ts
+  var GAP = { normal: 0.1, heavy: 0.13, coin: 0.13, jackpot: 0.3, break: 0.12, room: 0.4, milestone: 1 };
+  var BUSY = 6;
+  var QUIETEST = 0.4;
+  var SoundPicker = class {
+    constructor(random = Math.random) {
+      this.free = {};
+      this.busy = 0;
+      this.last = 0;
+      this.random = random;
+    }
+    /** `now` in seconds. */
+    pick(events, now) {
+      this.busy = this.busy * Math.exp(-Math.max(0, now - this.last)) + events.filter((e) => e.type === "hit").length;
+      this.last = now;
+      const heard = [];
+      const add = (id, loud = 1, pitch = 1, wait = 1) => {
+        if (now < (this.free[id] ?? 0)) return;
+        this.free[id] = now + GAP[id] * wait;
+        heard.push({ id, loud, pitch });
+      };
+      const quiet = Math.max(QUIETEST, 1 / Math.sqrt(1 + this.busy / BUSY));
+      for (const e of events) {
+        if (e.type !== "hit") continue;
+        if (e.special && e.paid > 0) add("jackpot", 0.8);
+        else add(isHeavy(e.kind) ? "heavy" : e.kind === COLLECTOR ? "coin" : "normal", 0.7 * quiet, 0.92 + 0.16 * this.random(), 1 + this.random());
+      }
+      const rooms = events.filter((e) => e.type === "room");
+      if (rooms.some((e) => e.milestone)) add("milestone");
+      else if (rooms.length > 0) add("room");
+      else if (events.some((e) => e.type === "break")) add("break", 0.9);
+      return heard;
+    }
+  };
+
+  // src/ui/synth.ts
+  var WOOD = [[1, 1, 1], [2.76, 0.25, 0.35], [5.4, 0.08, 0.15]];
+  var COIN2 = [[1, 1, 1], [1.51, 0.5, 0.8], [2.43, 0.16, 0.4]];
+  var SOFT = [[1, 1, 1], [2, 0.18, 0.6]];
+  var tune = (pitches, gap, loud, ring) => pitches.map((pitch, i) => ({ at: i * gap, pitch, loud, ring, body: WOOD }));
+  var SOUNDS = {
+    normal: [{ at: 0, pitch: 620, loud: 0.5, ring: 0.09, body: WOOD }],
+    heavy: [{ at: 0, pitch: 175, to: 140, loud: 0.8, ring: 0.2, body: WOOD }],
+    coin: [{ at: 0, pitch: 1480, loud: 0.2, ring: 0.16, body: COIN2 }],
+    jackpot: [
+      { at: 0, pitch: 1320, loud: 0.22, ring: 0.2, body: COIN2 },
+      { at: 0.07, pitch: 1760, loud: 0.26, ring: 0.4, body: COIN2 }
+    ],
+    break: [
+      { at: 0, pitch: 220, to: 165, loud: 0.5, ring: 0.2, body: WOOD },
+      { at: 0.03, pitch: 392, loud: 0.3, ring: 0.18, body: WOOD },
+      { at: 0.075, pitch: 523, loud: 0.25, ring: 0.2, body: WOOD }
+    ],
+    room: tune([392, 523, 659], 0.085, 0.38, 0.35),
+    milestone: tune([392, 523, 659, 784, 1047], 0.11, 0.38, 0.8),
+    buy: tune([440, 659], 0.05, 0.36, 0.13),
+    boost: [
+      { at: 0, pitch: 220, to: 660, loud: 0.4, ring: 0.5, body: SOFT },
+      { at: 0.2, pitch: 784, loud: 0.3, ring: 0.4, body: WOOD }
+    ]
+  };
+  var SOUND_IDS = Object.keys(SOUNDS);
+  var ATTACK = 3e-3;
+  var FADE = 0.01;
+  function render(id, rate) {
+    const notes = SOUNDS[id];
+    const length = Math.max(...notes.map((n) => n.at + n.ring * 1.6));
+    const out = new Float32Array(Math.ceil(length * rate));
+    for (const { at, pitch, to = pitch, loud, ring, body } of notes) {
+      const start2 = Math.round(at * rate);
+      for (const [times2, part, lasts] of body) {
+        let angle = 0;
+        for (let i = start2; i < out.length; i++) {
+          const t = (i - start2) / rate;
+          const now = to + (pitch - to) * Math.exp(-4 * t / ring);
+          angle += 2 * Math.PI * now * times2 / rate;
+          out[i] += Math.sin(angle) * loud * part * Math.min(1, t / ATTACK) * Math.exp(-5 * t / (ring * lasts));
+        }
+      }
+    }
+    const fade = Math.round(FADE * rate);
+    for (let i = 0; i < fade; i++) out[out.length - 1 - i] *= i / fade;
+    return out;
+  }
+
+  // src/ui/sound.ts
+  var KEY = "wall-after-wall/sound";
+  var VOLUME = 0.6;
+  var RATE = 24e3;
+  var store2 = deviceStore();
+  var picker = new SoundPicker();
+  var on = read2() !== "off";
+  var audio = null;
+  var waves = /* @__PURE__ */ new Map();
+  function wave(id) {
+    if (!waves.has(id)) waves.set(id, render(id, RATE));
+    return waves.get(id);
+  }
+  function prepare() {
+    const next = SOUND_IDS.find((id) => !waves.has(id));
+    if (!next) return;
+    wave(next);
+    window.setTimeout(prepare, 50);
+  }
+  var early = null;
+  function read2() {
+    try {
+      return store2?.getItem(KEY);
+    } catch {
+      return null;
+    }
+  }
+  function start() {
+    const { audioSession } = navigator;
+    if (audioSession) audioSession.type = "ambient";
+    const context = new AudioContext();
+    const volume = context.createGain();
+    volume.gain.value = VOLUME;
+    const out = context.createDynamicsCompressor();
+    volume.connect(out).connect(context.destination);
+    const sounds = new Map(SOUND_IDS.map((id) => {
+      const numbers = wave(id);
+      const buffer = context.createBuffer(1, numbers.length, RATE);
+      buffer.copyToChannel(numbers, 0);
+      return [id, buffer];
+    }));
+    context.addEventListener("statechange", () => {
+      if (context.state !== "running") return;
+      if (early && performance.now() - early.at < 400) play({ id: early.id, loud: 1, pitch: 1 });
+      early = null;
+    });
+    return { context, out: volume, sounds };
+  }
+  function update() {
+    if (!audio) return;
+    const change = on && !document.hidden ? audio.context.resume() : audio.context.suspend();
+    change.catch(() => {
+    });
+  }
+  function wake() {
+    if (!on || document.hidden || audio?.context.state === "running") return;
+    try {
+      audio ?? (audio = start());
+      update();
+    } catch {
+    }
+  }
+  function play({ id, loud, pitch }) {
+    if (!audio) return;
+    const { context, out, sounds } = audio;
+    const source = context.createBufferSource();
+    source.buffer = sounds.get(id);
+    source.playbackRate.value = pitch;
+    const gain = context.createGain();
+    gain.gain.value = loud;
+    source.connect(gain).connect(out);
+    source.start();
+  }
+  function hear(events) {
+    if (!on || document.hidden || events.length === 0 || audio?.context.state !== "running") return;
+    for (const sound of picker.pick(events, performance.now() / 1e3)) play(sound);
+  }
+  function hearTap(id) {
+    if (!on || !audio) return;
+    if (audio.context.state === "running") play({ id, loud: 1, pitch: 1 });
+    else early = { id, at: performance.now() };
+  }
+  function setUpSound() {
+    const button = $("sound");
+    const draw3 = () => {
+      button.setAttribute("aria-pressed", String(on));
+    };
+    draw3();
+    if (on) window.setTimeout(prepare, 300);
+    for (const type of ["pointerup", "click", "keydown"]) window.addEventListener(type, wake, true);
+    document.addEventListener("visibilitychange", update);
+    button.addEventListener("click", () => {
+      on = !on;
+      draw3();
+      try {
+        store2?.setItem(KEY, on ? "on" : "off");
+      } catch {
+      }
+      if (!on) {
+        update();
+        return;
+      }
+      wake();
+      hearTap("buy");
+    });
+  }
+
   // src/ui/hud.ts
   var effect = {
     power: (n) => format(damageAt(n)),
@@ -1593,7 +1786,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     speed: (n) => `${Math.round(speedAt(n) / speedAt(0) * 100)}%`,
     bounty: (n) => `×${payoutAt(n) < 1e3 ? payoutAt(n) : format(payoutAt(n))}`
   };
-  function makeButton(id, name, buy) {
+  function makeButton(id, name, sound, buy) {
     const root = document.createElement("button");
     root.type = "button";
     root.id = id;
@@ -1609,7 +1802,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     let timer = 0;
     let held = false;
     const attempt = () => {
-      if (buy()) drawHud();
+      if (!buy()) return;
+      hearTap(sound);
+      drawHud();
     };
     const release = () => window.clearTimeout(timer);
     const repeat = () => {
@@ -1634,8 +1829,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("shop").append(root);
     return b;
   }
-  var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(game.state, u.id)) }));
-  var boostButton = makeButton("boost", "Triple speed", () => buyBoost(game.state));
+  var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, "buy", () => buyUpgrade(game.state, u.id)) }));
+  var boostButton = makeButton("boost", "Triple speed", "boost", () => buyBoost(game.state));
   var mixButton = document.createElement("button");
   mixButton.type = "button";
   mixButton.id = "mix-switch";
@@ -1753,6 +1948,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("new-breaker").addEventListener("click", open);
     $("breaker-buy").addEventListener("click", () => {
       if (!buyBreaker(game.state)) return;
+      hearTap("buy");
       persist();
       drawHud();
     });
@@ -2169,6 +2365,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   setUpSteel();
   setUpBreaker();
   setUpTalents();
+  setUpSound();
   if (testMode) setUpTestMode(comeBack);
   window.addEventListener("hashchange", () => {
     if (location.hash === "#test" !== testMode) location.reload();
@@ -2218,7 +2415,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       comeBack();
     } else {
       game.state.countedTo = now;
-      renderer.handle(step(game.state, game.balls, dt * game.speed), game.state);
+      const events = step(game.state, game.balls, dt * game.speed);
+      renderer.handle(events, game.state);
+      hear(events);
     }
     renderer.draw(game.state, game.balls, dt);
     if (time - lastHud >= HUD_EVERY_MS) {

@@ -7,6 +7,7 @@ import { isSteel, nextSteel, steelEnd } from '../game/zones.ts';
 import { $, setText } from './dom.ts';
 import { drawHud, wallsBroken } from './hud.ts';
 import { game, persist } from './session.ts';
+import { hearTap } from './sound.ts';
 
 const dialog = $<HTMLDialogElement>('breaker');
 
@@ -53,6 +54,7 @@ export function setUpBreaker(): void {
   $('new-breaker').addEventListener('click', open);
   $('breaker-buy').addEventListener('click', () => {
     if (!buyBreaker(game.state)) return;
+    hearTap('buy');
     persist();
     drawHud();
   });
