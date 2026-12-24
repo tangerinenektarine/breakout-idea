@@ -19,6 +19,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.steelSeen = false;
   state.breaker = 0;
   state.breakerSeen = false;
+  state.starsSpent = 0;
+  state.starsSeen = false;
   state.talentsSeen = false;
   setTalents(state, state.talents); // a room further back may give fewer points
   state.newRunSeen = false;

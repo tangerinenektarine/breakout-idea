@@ -46,6 +46,11 @@ export function nextSteel(layer: number): number {
   return Math.max(layer, start);
 }
 
+/** How many stretches of steel lie completely before this layer. */
+export function steelCleared(layer: number): number {
+  return Math.max(0, Math.floor((layer - STEEL_AFTER - STEEL_FROM - STEEL_ROOMS) / STEEL_EVERY) + 1);
+}
+
 /** The layer after the last one of the stretch of steel you are in, or of the next one. */
 export function steelEnd(layer: number): number {
   const steel = nextSteel(layer);

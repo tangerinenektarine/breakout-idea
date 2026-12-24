@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { mixOf, play, switchForSteel } from '../scripts/player.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
+import type { TreatId } from '../src/game/stars.ts';
 import { type GameState, roomOf } from '../src/game/state.ts';
 import type { TalentId } from '../src/game/talents.ts';
 import { isSteel, nextSteel, STEEL_ROOMS } from '../src/game/zones.ts';
@@ -65,6 +66,15 @@ test('a steel breaker pays off if you keep normal balls, but switching balls for
     const [never, bought, switched] = [rooms(false), rooms(true), switching(boosts)];
     assert.ok(bought > never * 1.03 && bought < switched && bought > switched * 0.92, `${never} without, ${bought} with, ${switched} switching`);
   }
+});
+
+test('stars help, for breakers or for tokens, but nobody needs them', () => {
+  const rooms = (mix: (s: GameState) => void, stars?: TreatId) => roomOf(play(6 * H, [], { style: 'cheapest', mix, ...(stars && { stars }) }).state);
+  const normal = [undefined, 'breaker', 'income'].map((s) => rooms(mixOf(0, 0), s as TreatId));
+  const switches = [undefined, 'income'].map((s) => rooms(switchForSteel, s as TreatId));
+  const text = JSON.stringify({ normal, switches });
+  for (const [none, ...treats] of [normal, switches]) for (const room of treats) assert.ok(room > none! + 5 && room < none! * 1.15, text);
+  assert.ok(Math.abs(normal[1]! / normal[2]! - 1) < 0.06, `both are worth buying: ${text}`);
 });
 
 test('ignoring steel is slower, but never a dead stop', () => {

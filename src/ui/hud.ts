@@ -8,12 +8,14 @@ import { canStartNewRun } from '../game/runs.ts';
 import { boostFits, breakerUnlocked, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
+import { starsEarned } from '../game/stars.ts';
 import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
 import { $, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
+import { drawStars } from './stars-window.ts';
 
 // ---- Shop ----
 
@@ -139,6 +141,7 @@ export function drawHud(): void {
   setText(mixButton.querySelector('b')!, `${now} mix`);
   setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
   drawBreaker();
+  drawStars();
   // One announcement at a time, in the order things unlock.
   const balls = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
     : unlocked && !state.heavySeen ? 'New: heavy balls' : '';
@@ -146,9 +149,10 @@ export function drawHud(): void {
   const news = balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
+    : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
     : canStartNewRun(state) && !state.newRunSeen ? 'new-run'
     : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
-  for (const id of ['new-balls', 'new-steel', 'new-breaker', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
+  for (const id of ['new-balls', 'new-steel', 'new-breaker', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));

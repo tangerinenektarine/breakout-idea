@@ -218,3 +218,8 @@ export const FINDERS_FEE = 1.5;
 export const QUICK_HANDS = 1.15;
 /** Rare find: how much more collectors pay when hardly any ball is one. Nothing more when all are. */
 export const RARE_FIND = 0.3;
+
+/** What the treats cost in stars. For most mixes, the hours of tokens are worth more than two breakers. */
+export const STAR_COST = { breaker: 1, income: 2 } as const;
+/** The income treat gives the tokens of this many hours. */
+export const STAR_HOURS = 3;

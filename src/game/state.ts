@@ -1,7 +1,7 @@
 import { ballCountAt, runBonus, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { clamp } from './numbers.ts';
 import { setTalents, type TalentId } from './talents.ts';
-import { steelEnd } from './zones.ts';
+import { steelCleared, steelEnd } from './zones.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
 export type Side = 0 | 1 | 2 | 3;
@@ -42,6 +42,10 @@ export interface GameState {
   breaker: number;
   /** Has the player opened the steel breaker since it unlocked? */
   breakerSeen: boolean;
+  /** Stars used so far. How many were earned follows from the furthest room: see stars.ts. */
+  starsSpent: number;
+  /** Has the player opened the stars since the first one? */
+  starsSeen: boolean;
   /** All tokens earned are multiplied by this. 1 until the first new run. */
   bonus: number;
   /** New runs so far, and the furthest room before the latest one, numbered from 0. */
@@ -76,6 +80,8 @@ export function newGame(now: number): GameState {
     steelSeen: false,
     breaker: 0,
     breakerSeen: false,
+    starsSpent: 0,
+    starsSeen: false,
     bonus: 1,
     runs: 0,
     furthest: 0,
@@ -157,6 +163,8 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.talentsSeen = r.talentsSeen === true;
   setTalents(s, r.talents); // needs the furthest room and the walls
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEnd(roomOf(s)));
+  s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)));
+  s.starsSeen = r.starsSeen === true;
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
   s.countedTo = num(r.countedTo, now);
   return s;
