@@ -1,5 +1,6 @@
-import { ballCountAt, runBonus, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, runBonus, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { clamp } from './numbers.ts';
+import { type Surprise, surpriseFrom } from './surprises.ts';
 import { setTalents, type TalentId } from './talents.ts';
 import { steelCleared, steelEnd } from './zones.ts';
 
@@ -42,8 +43,13 @@ export interface GameState {
   breaker: number;
   /** Has the player opened the steel breaker since it unlocked? */
   breakerSeen: boolean;
-  /** Stars used so far. How many were earned follows from the furthest room: see stars.ts. */
+  /** Stars used so far. Those earned with steel follow from the furthest room: see stars.ts. */
   starsSpent: number;
+  /** Stars found in surprises. */
+  starsFound: number;
+  /** The surprise that waits in the room, and after how many seconds of play the next one comes. */
+  surprise: Surprise | null;
+  surpriseIn: number;
   /** Has the player opened the stars since the first one? */
   starsSeen: boolean;
   /** All tokens earned are multiplied by this. 1 until the first new run. */
@@ -81,6 +87,9 @@ export function newGame(now: number): GameState {
     breaker: 0,
     breakerSeen: false,
     starsSpent: 0,
+    starsFound: 0,
+    surprise: null,
+    surpriseIn: SURPRISE_FIRST_SECONDS,
     starsSeen: false,
     bonus: 1,
     runs: 0,
@@ -163,7 +172,9 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.talentsSeen = r.talentsSeen === true;
   setTalents(s, r.talents); // needs the furthest room and the walls
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEnd(roomOf(s)));
-  s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)));
+  s.starsFound = int(r.starsFound, MAX_LAYER);
+  s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound);
+  Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
   s.starsSeen = r.starsSeen === true;
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
   s.countedTo = num(r.countedTo, now);

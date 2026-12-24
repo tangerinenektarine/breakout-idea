@@ -20,6 +20,7 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.breaker = 0;
   state.breakerSeen = false;
   state.starsSpent = 0;
+  state.starsFound = 0;
   state.starsSeen = false;
   state.talentsSeen = false;
   setTalents(state, state.talents); // a room further back may give fewer points
@@ -33,6 +34,11 @@ export function jumpToRoom(state: GameState, room: number): void {
 /** Tokens worth an hour of play, so it is useful in every room. */
 export function giveTokens(state: GameState): void {
   grantTokens(state, Math.max(1000, incomePerSecond(state) * 3600), 'test');
+}
+
+/** Makes a surprise appear. Half of them hold a star, so that both are easy to see. */
+export function makeSurprise(state: GameState, random: () => number): void {
+  state.surprise ??= random() < 0.5 ? 'star' : 'tokens';
 }
 
 /** Move the clock back, so the normal time-away code counts the hours. */

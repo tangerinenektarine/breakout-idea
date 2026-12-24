@@ -1,6 +1,6 @@
 /**
  * Prints how fast a simple player progresses. Run with: npm run pacing
- * For one half only: npm run pacing -- first, or npm run pacing -- runs
+ * It takes a few minutes. For one part only: npm run pacing -- pace (or mixes, talents, runs)
  */
 import type { TreatId } from '../src/game/stars.ts';
 import { format, formatDuration } from '../src/game/numbers.ts';
@@ -46,12 +46,15 @@ function longestSilence(start: GameState): number {
 }
 
 const only = process.argv[2];
+const part = (name: string): boolean => !only || only === name;
 
-if (only !== 'runs') {
+if (part('pace')) {
   report('Buys the cheapest, always there', 24 * H, { style: 'cheapest', mix: switchForSteel });
   report('Buys the best deal, always there, with boosts', 72 * H, { style: 'value', boosts: true });
   report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', autoAway: true, present: (t) => t % (4 * H) < 300 });
+}
 
+if (part('mixes')) {
   const mixes: [string, (state: GameState) => void, boolean?][] = [
     ['all normal', mixOf(0, 0)], ['all normal, buys steel breakers', mixOf(0, 0), true], ['normal, switches for steel', switchForSteel], ['all heavy', mixOf(1, 0)], ['all collector', mixOf(0, 1)],
     ['half normal, half collector', mixOf(0, 0.5)], ['half heavy, half collector', mixOf(0.5, 0.5)], ['70% heavy, 30% collector', mixOf(0.7, 0.3)],
@@ -66,7 +69,7 @@ if (only !== 'runs') {
   }
 }
 
-if (only !== 'runs') {
+if (part('talents')) {
   console.log('\nLongest time without tokens, in seconds   after 5 min, 1 h, 2 h, 6 h');
   for (const [name, mix] of [['normal, switches for steel', switchForSteel], ['all heavy', mixOf(1, 0)], ['all collector', mixOf(0, 1)]] as const) {
     const at = [300, H, 2 * H, 6 * H];
@@ -88,14 +91,14 @@ if (only !== 'runs') {
     const room = (o: Partial<Options>) => String(roomOf(play(6 * H, [], { style: 'cheapest', mix, talents, ...o }).state) + 1);
     console.log(`  ${name.padEnd(28)} ${room({ boosts: 900 }).padStart(18)} ${room({}).padStart(7)} ${room({ open: false }).padStart(21)}`);
   }
-  console.log('\nRoom after 6 h with stars     no stars   for breakers   for hours of tokens');
+  console.log('\nRoom after 6 h with stars     no stars   for breakers   for hours of tokens   surprises, no stars   surprises, for hours');
   for (const [name, mix] of [['all normal', mixOf(0, 0)], ['normal, switches for steel', switchForSteel]] as const) {
-    const room = (stars?: TreatId) => String(roomOf(play(6 * H, [], { style: 'cheapest', mix, ...(stars && { stars }) }).state) + 1);
-    console.log(`  ${name.padEnd(28)} ${room().padStart(6)} ${room('breaker').padStart(14)} ${room('income').padStart(21)}`);
+    const room = (stars?: TreatId, surprises = false) => String(roomOf(play(6 * H, [], { style: 'cheapest', mix, surprises, ...(stars && { stars }) }).state) + 1);
+    console.log(`  ${name.padEnd(28)} ${room().padStart(6)} ${room('breaker').padStart(14)} ${room('income').padStart(21)} ${room(undefined, true).padStart(21)} ${room('income', true).padStart(22)}`);
   }
 }
 
-if (only !== 'first') {
+if (part('runs')) {
   // Each line: a new run whenever the bonus would be this many times the one you have.
   console.log('\nFurthest room with new runs            always there: 6 h, 12 h, 24 h   (runs)   5 min every 4 h: 1, 3, 7 days   (runs)');
   const plans: [string, (state: GameState) => boolean][] = [

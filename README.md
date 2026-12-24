@@ -1,6 +1,6 @@
 # Wall after wall (working title)
 
-A rough prototype of an endless idle breakout game for phones. Balls bounce around a room and break its walls. Behind every wall is a tougher one. Walls pay tokens while they wear down and when they break, and tokens buy power, extra balls, speed, payout and a one-minute speed boost. Up to 8 hours away from the game are counted when you return. Milestone rooms give points for a small talent tree, with a branch for each kind of ball. After room 100, some stretches of rooms have steel walls, which only heavy balls hurt fully, unless you buy a steel breaker for that stretch. Clearing a stretch for the first time gives a star, a rare token that buys a treat. After room 300 you can start a new run: back to room 1, with a permanent bonus on all tokens earned. The sounds are calculated in code, so there are no recordings; a button in the room turns them off.
+A rough prototype of an endless idle breakout game for phones. Balls bounce around a room and break its walls. Behind every wall is a tougher one. Walls pay tokens while they wear down and when they break, and tokens buy power, extra balls, speed, payout and a one-minute speed boost. Up to 8 hours away from the game are counted when you return. Milestone rooms give points for a small talent tree, with a branch for each kind of ball. After room 100, some stretches of rooms have steel walls, which only heavy balls hurt fully, unless you buy a steel breaker for that stretch. Clearing a stretch for the first time gives a star, a rare token that buys a treat. About once an hour of play, a gift appears in the room. After room 300 you can start a new run: back to room 1, with a permanent bonus on all tokens earned. The sounds are calculated in code, so there are no recordings; a button in the room turns them off.
 
 Play: https://tangerinenektarine.github.io/breakout-idea/ (once GitHub Pages serves the `docs` folder of `main`)
 
@@ -16,7 +16,7 @@ Needs Node 22.18 or newer.
 npm install
 npm test         # rules, saving, time away, pacing
 npm run test:screen  # plays the built game in a phone-sized browser; run the build first
-npm run pacing   # table of how fast a simple player progresses over a week, and with new runs (takes a minute or two)
+npm run pacing   # table of how fast a simple player progresses over a week, and with new runs (takes a few minutes; add `-- pace`, `-- mixes`, `-- talents` or `-- runs` for one part)
 npm run build    # writes the whole game to docs/index.html
 ```
 

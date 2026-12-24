@@ -234,3 +234,12 @@ export const RARE_FIND = 0.3;
 export const STAR_COST = { breaker: 1, income: 2 } as const;
 /** The income treat gives the tokens of this many hours. */
 export const STAR_HOURS = 3;
+
+/** A surprise comes after this much play since the last one: somewhere between these two, so an hour on average. */
+export const SURPRISE_EVERY_SECONDS = [30 * 60, 90 * 60] as const;
+/** The very first one comes sooner, so that new players know about them. */
+export const SURPRISE_FIRST_SECONDS = 20 * 60;
+/** Usually it holds the tokens of this many minutes. */
+export const SURPRISE_MINUTES = 10;
+/** How often it holds a star instead. Clearing steel stays the main way to get those. */
+export const SURPRISE_STAR_CHANCE = 0.05;

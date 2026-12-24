@@ -77,6 +77,12 @@ test('stars help, for breakers or for tokens, but nobody needs them', () => {
   assert.ok(Math.abs(normal[1]! / normal[2]! - 1) < 0.06, `both are worth buying: ${text}`);
 });
 
+test('surprises help a little, and nobody needs them', () => {
+  const rooms = (surprises: boolean) => roomOf(play(6 * H, [], { style: 'cheapest', mix: switchForSteel, surprises }).state);
+  const [without, opened] = [rooms(false), rooms(true)];
+  assert.ok(opened > without * 1.02 && opened < without * 1.1, `${without} without, ${opened} with`);
+});
+
 test('ignoring steel is slower, but never a dead stop', () => {
   let last = 0;
   for (const p of play(8 * H, [], { style: 'cheapest' }).purchases) {

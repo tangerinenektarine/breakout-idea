@@ -16,6 +16,7 @@ import { $, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
 import { drawStars } from './stars-window.ts';
+import { drawSurprise } from './surprise.ts';
 
 // ---- Shop ----
 
@@ -142,6 +143,7 @@ export function drawHud(): void {
   setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
   drawBreaker();
   drawStars();
+  drawSurprise();
   // One announcement at a time, in the order things unlock.
   const balls = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
     : unlocked && !state.heavySeen ? 'New: heavy balls' : '';

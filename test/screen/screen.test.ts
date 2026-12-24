@@ -233,6 +233,40 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
+  test('a surprise waits in the room until it is tapped, away from the buttons', async () => {
+    await withPhone({ save: gameAt(30, { surprise: 'tokens' }) }, async ({ page, tap, saved }) => {
+      await page.reload();
+      assert.ok(await page.isVisible('#surprise'));
+      await page.keyboard.press('-');
+      await page.keyboard.press('-');
+      await page.waitForSelector('#surprise', { state: 'hidden' }); // zoomed out
+      await tap('#back');
+      await page.waitForSelector('#surprise');
+      const before = (await saved()).tokens;
+      await page.locator('#surprise').dispatchEvent('click');
+      const after = await saved();
+      assert.ok(after.surprise === null && after.tokens > before + 5000, `${before} ${after.tokens}`);
+      assert.ok(!(await page.isVisible('#surprise')));
+    });
+    await withPhone({ save: gameAt(50, { surprise: 'star' }), calm: true, width: 320, height: 568 }, async ({ page, tap, text }) => {
+      assert.equal(await page.$eval('#surprise', (e) => getComputedStyle(e).animationName), 'none');
+      const boxes = await page.evaluate(() => ['surprise', 'sound', 'new-balls', 'stage'].map((id) => document.getElementById(id)!.getBoundingClientRect().toJSON()));
+      const [gift, sound, pill, stage] = boxes as DOMRect[];
+      assert.ok(gift!.width >= 44 && gift!.top > stage!.top + 20 && gift!.bottom < Math.min(sound!.top, pill!.top));
+      assert.ok(gift!.left > stage!.left + 20 && gift!.right < stage!.right - 20);
+      await tap('#surprise'); // a real tap: nothing lies over it
+      assert.equal(await text('#stars-count'), '1');
+      await tap('#stars-open');
+      assert.equal(await text('#treat-breaker .text'), 'Unlocks when you clear room 120.');
+    });
+    await withPhone({ save: gameAt(5), hash: '#test' }, async ({ page, tap }) => {
+      assert.ok(!(await page.isVisible('#surprise')));
+      await tap('#test-open');
+      await tap('#test-surprise');
+      assert.ok(await page.isVisible('#surprise'));
+    });
+  });
+
   test('tokens come in while a wall wears down', () => withPhone({
     save: gameAt(30, { tokens: 0, levels: { power: 20, balls: 5, speed: 5, bounty: 0 } }),
   }, async ({ until, text, saved, page }) => {

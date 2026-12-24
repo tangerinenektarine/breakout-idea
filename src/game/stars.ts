@@ -2,8 +2,8 @@
  * Stars, the rare tokens, and the treats they buy. The only place stars are gained or spent.
  *
  * Every stretch of steel cleared for the first time ever gives one. They follow from the furthest
- * room, so a new run cannot earn them again, and older saves have theirs at once. Only the spent
- * ones are saved. Another way to get stars needs its own saved count, added in starsEarned().
+ * room, so a new run cannot earn them again, and older saves have theirs at once. Surprises rarely
+ * hold one; those are counted in the save, and so are the spent ones.
  */
 import { STAR_COST, STAR_HOURS } from './balance.ts';
 import { breakerUnlocked, giveBreaker, hasBreaker, plainIncome } from './shop.ts';
@@ -15,7 +15,12 @@ export type TreatId = 'breaker' | 'income';
 export const TREATS: readonly TreatId[] = ['breaker', 'income'];
 
 export function starsEarned(state: GameState): number {
-  return steelCleared(furthestRoom(state));
+  return steelCleared(furthestRoom(state)) + state.starsFound;
+}
+
+/** From a surprise. */
+export function addFoundStar(state: GameState): void {
+  state.starsFound += 1;
 }
 
 export function starsLeft(state: GameState): number {
