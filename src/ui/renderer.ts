@@ -3,7 +3,8 @@ import { BALL_R, BOOST_MULTIPLIER, ROOM_H, ROOM_W, speedAt, wallHealth } from '.
 import { format, formatCount } from '../game/numbers.ts';
 import type { Ball, GameEvent } from '../game/sim.ts';
 import { type GameState, roomOf, type Side, SIDES } from '../game/state.ts';
-import type { Look } from './looks.ts';
+import { BRICKS, drain, fullWall } from './bricks.ts';
+import { BALL, FLOOR, GROUND, ROOM_NUMBER, TEXT, wallColor } from './colors.ts';
 
 /** Front wall, then two more layers peeking out behind it. Distances outward from the room. */
 const EDGES = [0, 7, 9.6, 11.4];
@@ -16,14 +17,14 @@ const FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, 
 
 const SLIDE_TIME = 0.42;
 const WIPE_TIME = 0.6;
-const BRICKS = 9;
 const MAX_CHUNKS = 140;
 const MAX_POPUPS = 10;
 
 interface WallView {
   slide: number; // seconds left until the next wall has moved up
   kick: number; // 0..1, jolt after a hit
-  faded: number[]; // bricks already knocked out
+  bricks: number[]; // 0..1, what each brick has left
+  flash: number[]; // 0..1, bricks that were just hit
 }
 interface Chunk { x: number; y: number; vx: number; vy: number; a: number; va: number; w: number; h: number; color: string; life: number }
 interface Popup { x: number; y: number; text: string; life: number }
@@ -32,20 +33,18 @@ const sideLength = (side: Side) => (side % 2 === 0 ? ROOM_W : ROOM_H);
 
 export class Renderer {
   reducedMotion = false;
-  look: Look;
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private scale = 1;
   private originX = 0;
   private originY = 0;
-  private walls: WallView[] = SIDES.map(() => ({ slide: 0, kick: 0, faded: [] }));
+  private walls: WallView[] = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [] }));
   private chunks: Chunk[] = [];
   private popups: Popup[] = [];
   private shake = 0;
   private wipe = { x: 0, y: 0, from: 0, left: 0 };
 
-  constructor(canvas: HTMLCanvasElement, look: Look) {
-    this.look = look;
+  constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false })!;
   }
@@ -66,8 +65,11 @@ export class Renderer {
     this.shake = 0;
     this.wipe.left = 0;
     for (const side of SIDES) {
-      this.walls[side] = { slide: 0, kick: 0, faded: [] };
-      while (this.fadeBrick(state, side, Math.random() * sideLength(side)));
+      this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [] };
+      // Where the earlier hits landed is not saved, so spread the damage around.
+      const { layer, hp } = state.walls[side];
+      const lost = 1 - hp / wallHealth(layer);
+      for (let i = 0; i < 20; i++) drain(this.walls[side]!.bricks, Math.random(), lost / 20);
     }
   }
 
@@ -76,13 +78,15 @@ export class Renderer {
     for (const e of events) {
       const view = this.walls[e.side]!;
       if (e.type === 'hit') {
-        this.fadeBrick(state, e.side, e.at);
+        const drained = drain(view.bricks, e.at / sideLength(e.side), e.share);
+        if (!calm) for (const i of drained) view.flash[i] = 1;
         if (!calm) {
           view.kick = 1;
           this.burst(e.side, e.at, 2, state.walls[e.side].layer, 4);
         }
       } else if (e.type === 'break') {
-        view.faded = [];
+        view.bricks = fullWall();
+        view.flash = [];
         this.popup(e.side, e.at, `+${format(e.reward)}`);
         if (!calm) {
           view.slide = SLIDE_TIME;
@@ -99,28 +103,8 @@ export class Renderer {
     }
   }
 
-  /** Knock out the brick nearest to the hit, if the damage so far calls for it. */
-  private fadeBrick(state: GameState, side: Side, at: number): boolean {
-    const { faded } = this.walls[side]!;
-    const { layer, hp } = state.walls[side];
-    const wanted = Math.min(BRICKS - 1, Math.floor((1 - hp / wallHealth(layer)) * BRICKS));
-    if (faded.length >= wanted) return false;
-    const spot = (at / sideLength(side)) * BRICKS - 0.5;
-    const standing = Array.from({ length: BRICKS }, (_, i) => i).filter((i) => !faded.includes(i));
-    faded.push(standing.sort((a, b) => Math.abs(a - spot) - Math.abs(b - spot))[0]!);
-    return true;
-  }
-
-  private wallColor(layer: number): string {
-    return this.look.walls[layer % this.look.walls.length]!;
-  }
-
-  private floorColor(room: number): string {
-    return this.look.floors[room % this.look.floors.length]!;
-  }
-
   private burst(side: Side, at: number, count: number, layer: number, spread: number): void {
-    const color = this.wallColor(layer);
+    const color = wallColor(layer);
     for (let i = 0; i < count && this.chunks.length < MAX_CHUNKS; i++) {
       const big = count > 4;
       const along = Math.min(sideLength(side), Math.max(0, at + (Math.random() - 0.5) * spread));
@@ -153,7 +137,7 @@ export class Renderer {
     const { ctx, scale } = this;
     this.advance(dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = this.look.css.ground;
+    ctx.fillStyle = GROUND;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
     const jolt = this.shake ** 2 * 1.6;
@@ -174,6 +158,7 @@ export class Renderer {
     for (const w of this.walls) {
       w.slide = Math.max(0, w.slide - dt);
       w.kick = Math.max(0, w.kick - dt * 9);
+      w.flash = w.flash.map((f) => Math.max(0, f - dt * 6));
     }
     const drag = Math.exp(-3.5 * dt);
     for (const c of this.chunks) {
@@ -209,9 +194,9 @@ export class Renderer {
     else if (side === 2) ctx.transform(1, 0, 0, 1, 0, ROOM_H);
     else ctx.transform(0, 1, -1, 0, 0, 0);
 
-    // A slab between two distances from the room, mitred at the corners.
+    // Part of the wall between two distances from the room. Only its ends are mitred.
     const slab = (a: number, b: number, from = 0, to = 1, gap = 0) => {
-      const at = (f: number, d: number) => -d + f * (length + 2 * d);
+      const at = (f: number, d: number) => (f === 0 ? -d : f === 1 ? length + d : f * length);
       ctx.beginPath();
       ctx.moveTo(at(from, a) + gap, a);
       ctx.lineTo(at(to, a) - gap, a);
@@ -222,31 +207,24 @@ export class Renderer {
     };
     for (let i = 2; i >= 1; i--) {
       if (edge[i + 1]! - edge[i]! < 0.1) continue;
-      ctx.fillStyle = this.wallColor(layer + i);
+      ctx.fillStyle = wallColor(layer + i);
       ctx.globalAlpha = i === 1 ? 0.45 : 0.2;
       slab(edge[i]! + 0.5, edge[i + 1]!);
     }
     const a = edge[0]!;
     const b = edge[1]!;
-    ctx.fillStyle = this.wallColor(layer);
-    if (this.look.bricks) {
-      for (let i = 0; i < BRICKS; i++) {
-        ctx.globalAlpha = view.faded.includes(i) ? 0.22 : 1;
+    for (let i = 0; i < BRICKS; i++) {
+      const health = view.bricks[i]!;
+      const flash = view.flash[i] ?? 0;
+      ctx.fillStyle = wallColor(layer);
+      // A clear step between nearly out and out.
+      ctx.globalAlpha = health > 0 ? 0.35 + 0.65 * health : 0.1;
+      slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
+      if (flash > 0) {
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = flash * 0.35;
         slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
       }
-    } else {
-      const half = Math.max(0, hp / wallHealth(layer)) / 2;
-      ctx.globalAlpha = 0.25;
-      slab(a, b, 0, 1, 0.4);
-      ctx.globalAlpha = 1;
-      if (this.look.glow) {
-        // Wider see-through copies: much cheaper on a phone than a blur.
-        ctx.globalAlpha = 0.13 + view.kick * 0.15;
-        slab(a - 2.5, b, 0.5 - half, 0.5 + half, 0.4);
-        slab(a - 1.2, b, 0.5 - half, 0.5 + half, 0.4);
-        ctx.globalAlpha = 1;
-      }
-      slab(a, b, 0.5 - half, 0.5 + half, 0.4);
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -255,20 +233,20 @@ export class Renderer {
     ctx.save();
     ctx.translate(x, y);
     if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
-    this.label(format(Math.ceil(hp)), 0, 0.3, 4.6, this.look.label, this.wallColor(layer));
+    this.label(format(Math.ceil(hp)), 0, 0.3, 4.6);
     ctx.restore();
   }
 
-  private label(text: string, x: number, y: number, size: number, color: string, halo: string): void {
+  private label(text: string, x: number, y: number, size: number): void {
     const { ctx } = this;
     ctx.font = `800 ${size}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = halo;
+    ctx.strokeStyle = GROUND;
     ctx.lineWidth = size * 0.4;
     ctx.strokeText(text, x, y);
-    ctx.fillStyle = color;
+    ctx.fillStyle = TEXT;
     ctx.fillText(text, x, y);
   }
 
@@ -283,61 +261,55 @@ export class Renderer {
     if (wipe.left > 0) {
       const t = 1 - wipe.left / WIPE_TIME;
       pop = Math.sin(t * Math.PI) * 0.18;
-      ctx.fillStyle = this.floorColor(wipe.from);
+      ctx.fillStyle = FLOOR;
       ctx.fillRect(0, 0, ROOM_W, ROOM_H);
       ctx.beginPath();
       ctx.arc(wipe.x, wipe.y, 160 * t, 0, Math.PI * 2);
-      ctx.fillStyle = this.wallColor(room);
+      ctx.fillStyle = wallColor(room);
       ctx.fill();
       ctx.beginPath();
       ctx.arc(wipe.x, wipe.y, Math.max(0, 160 * t - 7), 0, Math.PI * 2);
-      ctx.fillStyle = this.floorColor(room);
+      ctx.fillStyle = FLOOR;
       ctx.fill();
     } else {
-      ctx.fillStyle = this.floorColor(room);
+      ctx.fillStyle = FLOOR;
       ctx.fillRect(0, 0, ROOM_W, ROOM_H);
     }
     const text = formatCount(room + 1);
     ctx.font = `900 ${Math.min(58, 125 / text.length) * (1 + pop)}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = this.look.number;
+    ctx.fillStyle = ROOM_NUMBER;
     ctx.fillText(text, ROOM_W / 2, ROOM_H / 2 + 2);
     ctx.restore();
   }
 
   private drawBalls(state: GameState, balls: Ball[]): void {
     const { ctx } = this;
-    const colors = this.look.balls;
     const boosted = state.boostSeconds > 0;
     if (!this.reducedMotion) {
       const speed = speedAt(state.levels.speed) * (boosted ? BOOST_MULTIPLIER : 1);
       const tail = Math.min(34, speed * 0.085);
       ctx.lineCap = 'round';
       ctx.globalAlpha = boosted ? 0.5 : 0.28;
-      balls.forEach((b, i) => {
+      for (const b of balls) {
         // Only back to the last bounce, so a tail never sticks through a wall.
         const backX = (b.dx > 0 ? b.x - BALL_R : ROOM_W - BALL_R - b.x) / Math.abs(b.dx);
         const backY = (b.dy > 0 ? b.y - BALL_R : ROOM_H - BALL_R - b.y) / Math.abs(b.dy);
         const len = Math.max(0, Math.min(tail, backX, backY));
-        ctx.strokeStyle = colors[i % colors.length]!;
+        ctx.strokeStyle = BALL;
         ctx.lineWidth = BALL_R * 1.5;
         ctx.beginPath();
         ctx.moveTo(b.x, b.y);
         ctx.lineTo(b.x - b.dx * len, b.y - b.dy * len);
         ctx.stroke();
-      });
+      }
       ctx.globalAlpha = 1;
     }
-    balls.forEach((b, i) => {
-      ctx.fillStyle = colors[i % colors.length]!;
-      if (this.look.glow) {
-        ctx.globalAlpha = 0.18;
-        circle(ctx, b.x, b.y, BALL_R * 1.8);
-        ctx.globalAlpha = 1;
-      }
+    for (const b of balls) {
+      ctx.fillStyle = BALL;
       circle(ctx, b.x, b.y, BALL_R);
-    });
+    }
   }
 
   private drawChunks(): void {
@@ -356,7 +328,7 @@ export class Renderer {
   private drawPopups(): void {
     for (const p of this.popups) {
       this.ctx.globalAlpha = Math.min(1, p.life * 2.5);
-      this.label(p.text, p.x, p.y, 6.4, this.look.popup, this.look.floors[0]!);
+      this.label(p.text, p.x, p.y, 6.4);
     }
     this.ctx.globalAlpha = 1;
   }

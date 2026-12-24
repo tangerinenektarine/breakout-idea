@@ -30,7 +30,7 @@ export interface Ball {
 }
 
 export type GameEvent =
-  | { type: 'hit'; side: Side; at: number }
+  | { type: 'hit'; side: Side; at: number; /** Part of the wall's full health lost. */ share: number }
   | { type: 'break'; side: Side; at: number; layer: number; reward: number }
   | { type: 'room'; side: Side; at: number; room: number; bonus: number };
 
@@ -69,7 +69,7 @@ function hitWall(state: GameState, side: Side, at: number, events: GameEvent[]):
   const wall = state.walls[side];
   wall.hp -= damageAt(state.levels.power);
   if (wall.hp > 0) {
-    events.push({ type: 'hit', side, at });
+    events.push({ type: 'hit', side, at, share: damageAt(state.levels.power) / wallHealth(wall.layer) });
     return;
   }
   const roomBefore = roomOf(state);

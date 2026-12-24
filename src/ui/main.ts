@@ -1,12 +1,11 @@
 import {
-  BOOST_MAX_SECONDS, BOOST_MULTIPLIER, BOOST_SECONDS, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId, wallHealth,
+  BOOST_MAX_SECONDS, BOOST_MULTIPLIER, BOOST_SECONDS, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { deviceStore, load, save } from '../game/save.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, step, syncBalls } from '../game/sim.ts';
 import { newGame, roomOf } from '../game/state.ts';
-import { type Look, LOOKS } from './looks.ts';
 import { Renderer } from './renderer.ts';
 
 const AWAY_GAP_SECONDS = 2; // a longer gap between frames counts as time away
@@ -19,41 +18,10 @@ const setText = (el: HTMLElement, text: string) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
-/** Set by the build: true only for the page that compares looks. */
-declare const PREVIEW: boolean;
-
-const store = PREVIEW ? null : deviceStore();
+const store = deviceStore();
 let { state } = load(store, Date.now());
 const balls: Ball[] = [];
-const renderer = new Renderer($<HTMLCanvasElement>('view'), LOOKS[0]!);
-
-function applyLook(look: Look): void {
-  renderer.look = look;
-  for (const [name, color] of Object.entries(look.css)) document.documentElement.style.setProperty(`--${name}`, color);
-}
-applyLook(LOOKS[0]!);
-
-if (PREVIEW) {
-  // Start a little way in, so every look is seen with several balls and prices.
-  Object.assign(state.levels, { power: 20, balls: 5, speed: 5, bounty: 4 });
-  state.tokens = 2000;
-  state.wallsBroken = 84;
-  for (const w of state.walls) Object.assign(w, { layer: 21, hp: wallHealth(21) });
-  const row = document.createElement('div');
-  row.id = 'looks';
-  LOOKS.forEach((look, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = look.name;
-    b.setAttribute('aria-pressed', String(i === 0));
-    b.addEventListener('click', () => {
-      applyLook(look);
-      for (const other of row.children) other.setAttribute('aria-pressed', String(other === b));
-    });
-    row.append(b);
-  });
-  $('app').prepend(row);
-}
+const renderer = new Renderer($<HTMLCanvasElement>('view'));
 
 // ---- Shop ----
 
@@ -193,7 +161,7 @@ restart.addEventListener('click', () => {
 // ---- Saving ----
 
 function persist(): void {
-  $('warning').hidden = save(store, state) || PREVIEW;
+  $('warning').hidden = save(store, state);
 }
 window.setInterval(persist, SAVE_EVERY_MS);
 window.addEventListener('pagehide', persist);
