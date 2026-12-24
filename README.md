@@ -6,6 +6,8 @@ Play: https://tangerinenektarine.github.io/breakout-idea/ (once GitHub Pages ser
 
 Progress is stored only in the browser you play in.
 
+Add `#test` to the address for test mode: jump to a room, get tokens, skip hours or speed up time. It has its own save and never touches the real one.
+
 ## Working on it
 
 Needs Node 22.18 or newer.
@@ -18,5 +20,6 @@ npm run build    # writes the whole game to docs/index.html
 ```
 
 - `src/game/` holds the rules, with no drawing. All tuning numbers are in `balance.ts`; every token gained or spent goes through `tokens.ts`.
+- `src/game/cheats.ts` holds the test mode shortcuts. Remove test mode before any app store release.
 - `src/ui/` holds the drawing, buttons and page.
 - `docs/index.html` is generated. Commit it after a build.

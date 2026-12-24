@@ -53,15 +53,20 @@ dialog p{margin:0 0 12px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
 dialog button.quiet{background:none;color:#ff8a80}
+#test-open{min-height:44px;border-radius:12px;background:#d6409f;color:#fff;font-weight:800}
+#test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
+#test-room{flex:1;width:0;height:48px;border:1px solid #5b606b;border-radius:14px;background:var(--ground);color:var(--text);font:inherit;padding:0 12px}
+.pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:359px),(orientation:landscape) and (max-width:700px){
 #tokens{font-size:25px}.buy{padding:8px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){
-#app{max-width:900px;display:grid;grid-template:auto auto 1fr/1.1fr 1fr;gap:8px 14px}
-#stage{grid-area:1/1/4/2}#warning{grid-column:2}#shop{align-content:start}}
+#app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
+#stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
 </style>
 </head>
 <body>
 <main id="app">
+<button id="test-open" type="button" hidden>Test mode</button>
 <header>
 <div class="purse"><div id="tokens"><span class="coin"></span><span id="token-count">0</span></div><div id="rate"></div></div>
 <div class="where"><div id="room">Room 1</div><div id="walls"></div></div>
@@ -88,6 +93,17 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Hold an upgrade to buy it repeatedly. Progress is stored only in this browser.</p>
 <button id="menu-close" type="button">Back to the game</button>
 <button id="restart" class="quiet" type="button">Start over</button>
+</dialog>
+<dialog id="test" aria-labelledby="test-title">
+<h2 id="test-title">Test mode</h2>
+<p>This is a separate game. Your real progress is not touched.</p>
+<form id="test-jump"><label for="test-room">Room</label><input id="test-room" type="number" inputmode="numeric" min="1" max="1000000" value="24" required><button type="submit">Go</button></form>
+<button id="test-tokens" type="button">Get an hour of tokens</button>
+<div class="pair"><button id="test-away-1" type="button">1 hour away</button><button id="test-away-8" type="button">8 hours away</button></div>
+<button id="test-speed" type="button">Run 10 times faster</button>
+<button id="test-restart" type="button">Start test game over</button>
+<button id="test-leave" type="button" class="quiet">Leave test mode</button>
+<button id="test-close" type="button" class="quiet">Close</button>
 </dialog>
 <script>"use strict";
 (() => {
@@ -187,6 +203,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     const slowdown = (1 + layer / 14) ** 0.6;
     return clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown));
   }
+  function expectedLevels(layer) {
+    const level = (id, extra = 0) => Math.min(upgradeDef(id).maxLevel, Math.round(layer / roomsPerLevel[id] + extra));
+    const bounty = level("bounty");
+    const sooner = Math.log(payoutAt(bounty)) / Math.log(upgradeDef("power").costGrowth);
+    return { power: level("power", sooner), balls: level("balls"), speed: level("speed"), bounty };
+  }
   function wallReward(layer, payoutLevel) {
     return clamp(Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)));
   }
@@ -245,34 +267,6 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
     s.countedTo = num(r.countedTo, now);
     return s;
-  }
-
-  // src/game/save.ts
-  var KEY = "wall-after-wall/save/1";
-  function deviceStore() {
-    try {
-      return window.localStorage;
-    } catch {
-      return null;
-    }
-  }
-  function load(store2, now) {
-    try {
-      const text = store2?.getItem(KEY);
-      const state2 = text ? restore(JSON.parse(text), now, BOOST_MAX_SECONDS) : null;
-      if (state2) return { state: state2, isNew: false };
-    } catch {
-    }
-    return { state: newGame(now), isNew: true };
-  }
-  function save(store2, state2) {
-    if (!store2) return false;
-    try {
-      store2.setItem(KEY, JSON.stringify(state2));
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   // src/game/tokens.ts
@@ -460,6 +454,51 @@ dialog button.quiet{background:none;color:#ff8a80}
     const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
     state2.countedTo = now;
     return { ...fastForward(state2, seconds), capped: away > OFFLINE_CAP_SECONDS };
+  }
+
+  // src/game/cheats.ts
+  function jumpToRoom(state2, room) {
+    const layer = Math.min(MAX_LAYER, Math.max(0, Math.floor(room) - 1 || 0));
+    for (const side of SIDES) state2.walls[side] = { layer, hp: wallHealth(layer) };
+    state2.levels = expectedLevels(layer);
+    state2.wallsBroken = layer * 4;
+    state2.tokens = 0;
+    state2.boostSeconds = 0;
+  }
+  function giveTokens(state2) {
+    grantTokens(state2, Math.max(1e3, incomePerSecond(state2) * 3600), "test");
+  }
+  function pretendAway(state2, hours) {
+    state2.countedTo -= hours * 36e5;
+  }
+
+  // src/game/save.ts
+  var GAME_KEY = "wall-after-wall/save/1";
+  var TEST_KEY = "wall-after-wall/test/1";
+  function deviceStore() {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  }
+  function load(store2, now, key = GAME_KEY) {
+    try {
+      const text = store2?.getItem(key);
+      const state2 = text ? restore(JSON.parse(text), now, BOOST_MAX_SECONDS) : null;
+      if (state2) return { state: state2, isNew: false };
+    } catch {
+    }
+    return { state: newGame(now), isNew: true };
+  }
+  function save(store2, state2, key = GAME_KEY) {
+    if (!store2) return false;
+    try {
+      store2.setItem(key, JSON.stringify(state2));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   // src/game/shop.ts
@@ -996,8 +1035,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   var setText = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
+  var testMode = location.hash === "#test";
+  var saveKey = testMode ? TEST_KEY : GAME_KEY;
+  var gameSpeed = 1;
   var store = deviceStore();
-  var { state } = load(store, Date.now());
+  var { state } = load(store, Date.now(), saveKey);
   var balls = [];
   var renderer = new Renderer($("view"));
   var effect = {
@@ -1101,6 +1143,16 @@ dialog button.quiet{background:none;color:#ff8a80}
     const dialog = $("away");
     if (!dialog.open) dialog.showModal();
   }
+  function startOver() {
+    state = newGame(Date.now());
+    balls.length = 0;
+    refresh();
+  }
+  function refresh() {
+    renderer.reset(state);
+    persist();
+    drawHud();
+  }
   $("away-close").addEventListener("click", () => $("away").close());
   var menu = $("menu");
   var restart = $("restart");
@@ -1114,15 +1166,11 @@ dialog button.quiet{background:none;color:#ff8a80}
       restart.textContent = "Tap again to erase all progress";
       return;
     }
-    state = newGame(Date.now());
-    balls.length = 0;
-    renderer.reset(state);
-    persist();
+    startOver();
     menu.close();
-    drawHud();
   });
   function persist() {
-    $("warning").hidden = save(store, state);
+    $("warning").hidden = save(store, state, saveKey);
   }
   window.setInterval(persist, SAVE_EVERY_MS);
   window.addEventListener("pagehide", persist);
@@ -1168,7 +1216,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       comeBack();
     } else {
       state.countedTo = now;
-      renderer.handle(step(state, balls, dt), state);
+      renderer.handle(step(state, balls, dt * gameSpeed), state);
     }
     renderer.draw(state, balls, dt);
     if (time - lastHud >= HUD_EVERY_MS) {
@@ -1176,6 +1224,49 @@ dialog button.quiet{background:none;color:#ff8a80}
       drawHud();
     }
   }
+  if (testMode) {
+    const dialog = $("test");
+    const room = $("test-room");
+    const speed = $("test-speed");
+    const tool = (id, use) => $(id).addEventListener("click", () => {
+      dialog.close();
+      use();
+    });
+    $("test-open").hidden = false;
+    $("test-open").addEventListener("click", () => dialog.showModal());
+    tool("test-close", () => {
+    });
+    tool("test-tokens", () => {
+      giveTokens(state);
+      refresh();
+    });
+    tool("test-away-1", () => {
+      pretendAway(state, 1);
+      comeBack();
+    });
+    tool("test-away-8", () => {
+      pretendAway(state, 8);
+      comeBack();
+    });
+    tool("test-restart", startOver);
+    tool("test-leave", () => {
+      location.hash = "";
+    });
+    tool("test-speed", () => {
+      gameSpeed = gameSpeed === 1 ? 10 : 1;
+      speed.textContent = gameSpeed === 1 ? "Run 10 times faster" : "Back to normal speed";
+      $("test-open").textContent = gameSpeed === 1 ? "Test mode" : "Test mode, 10 times faster";
+    });
+    $("test-jump").addEventListener("submit", (e) => {
+      e.preventDefault();
+      dialog.close();
+      jumpToRoom(state, Number(room.value));
+      refresh();
+    });
+  }
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#test" !== testMode) location.reload();
+  });
   fit();
   comeBack();
   requestAnimationFrame((time) => {

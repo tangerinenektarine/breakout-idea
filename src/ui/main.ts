@@ -2,7 +2,8 @@ import {
   BOOST_MAX_SECONDS, BOOST_MULTIPLIER, BOOST_SECONDS, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
-import { deviceStore, load, save } from '../game/save.ts';
+import { giveTokens, jumpToRoom, pretendAway } from '../game/cheats.ts';
+import { deviceStore, GAME_KEY, load, save, TEST_KEY } from '../game/save.ts';
 import { boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { type AwayReport, type Ball, catchUp, incomePerSecond, scatterBalls, step, syncBalls } from '../game/sim.ts';
 import { newGame, roomOf } from '../game/state.ts';
@@ -19,8 +20,13 @@ const setText = (el: HTMLElement, text: string) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
+/** Opened by adding #test to the address. */
+const testMode = location.hash === '#test';
+const saveKey = testMode ? TEST_KEY : GAME_KEY;
+let gameSpeed = 1; // only test mode changes this
+
 const store = deviceStore();
-let { state } = load(store, Date.now());
+let { state } = load(store, Date.now(), saveKey);
 const balls: Ball[] = [];
 const renderer = new Renderer($<HTMLCanvasElement>('view'));
 
@@ -144,6 +150,19 @@ function showAway(r: AwayReport): void {
   if (!dialog.open) dialog.showModal();
 }
 
+function startOver(): void {
+  state = newGame(Date.now());
+  balls.length = 0;
+  refresh();
+}
+
+/** Show and store a state that changed all at once. */
+function refresh(): void {
+  renderer.reset(state);
+  persist();
+  drawHud();
+}
+
 $('away-close').addEventListener('click', () => $<HTMLDialogElement>('away').close());
 const menu = $<HTMLDialogElement>('menu');
 const restart = $('restart');
@@ -157,18 +176,14 @@ restart.addEventListener('click', () => {
     restart.textContent = 'Tap again to erase all progress';
     return;
   }
-  state = newGame(Date.now());
-  balls.length = 0;
-  renderer.reset(state);
-  persist();
+  startOver();
   menu.close();
-  drawHud();
 });
 
 // ---- Saving ----
 
 function persist(): void {
-  $('warning').hidden = save(store, state);
+  $('warning').hidden = save(store, state, saveKey);
 }
 window.setInterval(persist, SAVE_EVERY_MS);
 window.addEventListener('pagehide', persist);
@@ -223,7 +238,7 @@ function frame(time: number): void {
     comeBack();
   } else {
     state.countedTo = now;
-    renderer.handle(step(state, balls, dt), state);
+    renderer.handle(step(state, balls, dt * gameSpeed), state);
   }
   renderer.draw(state, balls, dt);
   if (time - lastHud >= HUD_EVERY_MS) {
@@ -231,6 +246,38 @@ function frame(time: number): void {
     drawHud();
   }
 }
+
+if (testMode) {
+  const dialog = $<HTMLDialogElement>('test');
+  const room = $<HTMLInputElement>('test-room');
+  const speed = $('test-speed');
+  const tool = (id: string, use: () => void) => $(id).addEventListener('click', () => {
+    dialog.close();
+    use();
+  });
+  $('test-open').hidden = false;
+  $('test-open').addEventListener('click', () => dialog.showModal());
+  tool('test-close', () => {});
+  tool('test-tokens', () => { giveTokens(state); refresh(); });
+  tool('test-away-1', () => { pretendAway(state, 1); comeBack(); });
+  tool('test-away-8', () => { pretendAway(state, 8); comeBack(); });
+  tool('test-restart', startOver);
+  tool('test-leave', () => { location.hash = ''; });
+  tool('test-speed', () => {
+    gameSpeed = gameSpeed === 1 ? 10 : 1;
+    speed.textContent = gameSpeed === 1 ? 'Run 10 times faster' : 'Back to normal speed';
+    $('test-open').textContent = gameSpeed === 1 ? 'Test mode' : 'Test mode, 10 times faster';
+  });
+  $('test-jump').addEventListener('submit', (e) => {
+    e.preventDefault();
+    dialog.close();
+    jumpToRoom(state, Number(room.value));
+    refresh();
+  });
+}
+window.addEventListener('hashchange', () => {
+  if ((location.hash === '#test') !== testMode) location.reload();
+});
 
 fit();
 comeBack();
