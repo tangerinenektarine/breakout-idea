@@ -39,6 +39,11 @@ export function roomOf(state: GameState): number {
   return Math.min(...state.walls.map((w) => w.layer));
 }
 
+/** A wall that is already a room ahead takes no damage until the others catch up. */
+export function isWaiting(state: GameState, side: Side): boolean {
+  return state.walls[side].layer > roomOf(state);
+}
+
 const MAX_LAYER = 1_000_000;
 
 const num = (x: unknown, fallback: number): number =>
