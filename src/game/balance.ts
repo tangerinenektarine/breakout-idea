@@ -139,6 +139,17 @@ export function wallReward(layer: number, payoutLevel: number): number {
   return clamp(Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)));
 }
 
+/** This part of what a wall pays comes bit by bit while it wears down, and the rest when it breaks. */
+const WEAR_PAY = 0.5;
+
+/**
+ * What a wall that pays `total` has paid with this part of it (0 to 1) left. A hit pays the
+ * difference between before and after, so rounding never adds or loses anything.
+ */
+export function paidByWear(total: number, left: number): number {
+  return Math.round(total * WEAR_PAY * (1 - Math.max(0, left)));
+}
+
 /** Paid once all four walls of a room are gone. */
 export function roomBonus(room: number, payoutLevel: number): number {
   return clamp(2 * wallReward(room, payoutLevel));

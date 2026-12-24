@@ -10,8 +10,8 @@ import { render, SOUND_IDS, type SoundId } from '../src/ui/synth.ts';
 
 const RATE = 24000;
 const waves = Object.fromEntries(SOUND_IDS.map((id) => [id, render(id, RATE)])) as Record<SoundId, Float32Array>;
-const hit = (kind: Kind, extra: object = {}): GameEvent => ({ type: 'hit', side: 0, at: 1, share: 0.1, kind, bounced: 0, paid: 0, special: false, ...extra });
-const wallBreak: GameEvent = { type: 'break', side: 0, at: 1, layer: 1, reward: 1, paid: 0, start: 0 };
+const hit = (kind: Kind, extra: object = {}): GameEvent => ({ type: 'hit', side: 0, at: 1, share: 0.1, kind, bounced: 0, paid: 0, worn: 0, special: false, ...extra });
+const wallBreak: GameEvent = { type: 'break', side: 0, at: 1, layer: 1, reward: 1, paid: 0, worn: 0, start: 0 };
 const room = (milestone: number): GameEvent => ({ type: 'room', side: 0, at: 1, room: 10, bonus: 1, milestone, stars: 0 });
 /** Average loudness. */
 const level = (wave: Float32Array) => Math.sqrt(wave.reduce((a, v) => a + v * v, 0) / wave.length);

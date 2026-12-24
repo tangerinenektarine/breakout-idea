@@ -195,7 +195,7 @@ test('Jackpot, Finder’s fee, Quick hands and Rare find pay what they say', () 
   const events = run(s, 200);
   const jackpots = events.filter((e) => e.type === 'hit' && e.special).length / events.filter((e) => e.type !== 'room').length;
   assert.ok(Math.abs(jackpots - 0.02) < 0.006, `${jackpots}`);
-  for (const e of events) if (e.type === 'break') assert.ok(Math.abs(e.reward / wallReward(e.layer, s.levels.bounty) - 1.5) < 1e-6);
+  for (const e of events) if (e.type === 'break') assert.ok(Math.abs(e.reward / wallReward(e.layer, s.levels.bounty) - 1) < 1e-6);
   const quick = { ...s, talents: [...COLLECTOR_TALENTS, 'quickHands' as const] };
   assert.ok(Math.abs(ballSpeed(quick, COLLECTOR, false) / ballSpeed(s, COLLECTOR, false) - 1.15) < 1e-9);
   const rare = (n: number) => { const r = { ...s, talents: [...COLLECTOR_TALENTS, 'rareFind' as const] }; r.collector = n; return hitPay(r, COLLECTOR, 400) / hitPay(s, COLLECTOR, 400); };

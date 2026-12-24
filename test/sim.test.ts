@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
+  BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, paidByWear, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
 import { isUnlocked, kindOfBall, NORMAL, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { format, MAX } from '../src/game/numbers.ts';
@@ -52,7 +52,7 @@ test('every hit damages the wall it touched, and a broken wall reveals a tougher
   assert.ok(broken.length >= 4);
   assert.equal(s.wallsBroken, broken.length);
   for (const e of broken) assert.ok(wallHealth(e.layer + 1) > wallHealth(e.layer));
-  const paid = events.reduce((n, e) => n + (e.type === 'break' ? e.reward : e.type === 'room' ? e.bonus + e.milestone : 0), 0);
+  const paid = events.reduce((n, e) => n + (e.type === 'break' ? e.reward + e.worn : e.type === 'room' ? e.bonus + e.milestone : e.worn), 0);
   assert.equal(s.tokens, paid);
   assert.equal(events.filter((e) => e.type === 'room').length, roomOf(s));
 });
@@ -122,7 +122,7 @@ test('collectors unlock when room 50 is cleared and are paid for every hit', () 
   setKind(s, 'collector', 4);
   assert.equal(normalBalls(s), 0);
   const { events } = run(s, 60, 0.1);
-  const paid = events.reduce((n, e) => n + (e.type === 'room' ? e.bonus + e.milestone : e.paid + (e.type === 'break' ? e.reward : 0)), 0);
+  const paid = events.reduce((n, e) => n + (e.type === 'room' ? e.bonus + e.milestone : e.paid + e.worn + (e.type === 'break' ? e.reward : 0)), 0);
   assert.ok(events.length > 0 && events.every((e) => e.type === 'room' || e.paid > 0));
   assert.equal(s.tokens, paid);
 });
@@ -301,7 +301,10 @@ test('time away counts whole rooms once', () => {
   const s = withLevels(50, 5, 5);
   const p = fastForward(s, 600);
   let expected = 0;
-  for (const w of s.walls) for (let l = 0; l < w.layer; l++) expected += wallReward(l, 0);
+  for (const w of s.walls) {
+    for (let l = 0; l < w.layer; l++) expected += wallReward(l, 0);
+    expected += paidByWear(wallReward(w.layer, 0), w.hp / wallHealth(w.layer));
+  }
   for (let r = 0; r < roomOf(s); r++) expected += roomBonus(r, 0) + milestoneBonus(r, 0);
   assert.equal(p.tokens, expected);
   assert.equal(p.rooms, roomOf(s));

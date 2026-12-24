@@ -30,6 +30,7 @@ import {
   STEEL_DRILL,
   wallHealth,
   wallReward,
+  paidByWear,
 } from './balance.ts';
 import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
@@ -50,8 +51,8 @@ export interface Ball {
 
 export type GameEvent =
   /** `side` is the wall that took the damage, `bounced` the wall the ball touched. */
-  | { type: 'hit'; side: Side; bounced: Side; at: number; /** Part of the wall's full health lost. */ share: number; /** Tokens a collector got for the hit, else 0. */ paid: number; /** The kind of ball. */ kind: Kind; /** Was it a Power hit or a Jackpot? */ special: boolean }
-  | { type: 'break'; side: Side; at: number; layer: number; reward: number; paid: number; /** Part of the next wall that is already gone. */ start: number }
+  | { type: 'hit'; side: Side; bounced: Side; at: number; /** Part of the wall's full health lost. */ share: number; /** Tokens a collector got for the hit, else 0. */ paid: number; /** The kind of ball. */ kind: Kind; /** Was it a Power hit or a Jackpot? */ special: boolean; /** Tokens for the damage. */ worn: number }
+  | { type: 'break'; side: Side; at: number; layer: number; /** Tokens for breaking it, without those for the damage. */ reward: number; paid: number; worn: number; /** Part of the next wall that is already gone. */ start: number }
   | { type: 'room'; side: Side; at: number; room: number; bonus: number; /** Extra pay if the cleared room was a milestone, else 0. */ milestone: number; /** Stars for clearing steel for the first time. */ stars: number };
 
 /** Diagonal, with a small fixed tilt per ball so they do not share one track. */
@@ -123,9 +124,22 @@ const isJackpot = (state: GameState, kind: Kind, hit: number): boolean =>
 const breakPay = (state: GameState, kind: Kind): number =>
   (kind === COLLECTOR && hasTalent(state, 'findersFee') ? FINDERS_FEE : 1);
 
+/** What a wall pays for wearing down from one health to another. */
+function wearPay(state: GameState, layer: number, before: number, after: number, extra: number): number {
+  const total = Math.round(wallReward(layer, state.levels.bounty) * extra);
+  const health = wallHealth(layer);
+  return paidByWear(total, after / health) - paidByWear(total, before / health);
+}
+
+/** What is left to pay when it breaks. */
+function restPay(state: GameState, kind: Kind, layer: number, extra: number): number {
+  const total = wallReward(layer, state.levels.bounty) * extra;
+  return Math.round(total * breakPay(state, kind)) - paidByWear(Math.round(total), 0);
+}
+
 const freshWall = (layer: number, lost: number): number => Math.max(1, Math.ceil(wallHealth(layer) * (1 - lost)));
 
-/** What one hit pays by itself, on top of what breaking the wall pays. */
+/** What one hit pays by itself, on top of what the wall pays. */
 export function hitPay(state: GameState, kind: Kind, layer: number): number {
   if (kind.pay === 0) return 0;
   const part = Math.min(1, damageAt(state.levels.power) / wallHealth(layer));
@@ -165,21 +179,24 @@ function hurtWall(
   const { paid } = hit;
   const health = wallHealth(wall.layer);
   const damage = full * (wall.hp > health * FRESH && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
+  const extra = openPay(state, open);
+  const before = wall.hp;
   wall.hp -= damage;
+  let worn = grantTokens(state, wearPay(state, wall.layer, before, wall.hp, extra), 'wall');
   if (wall.hp > 0) {
-    events.push({ type: 'hit', side, at, share: damage / health, kind, ...hit });
+    events.push({ type: 'hit', side, at, share: damage / health, kind, worn, ...hit });
     return;
   }
   const roomBefore = roomOf(state);
   const starsBefore = steelCleared(furthestRoom(state));
   const layer = wall.layer;
-  const extra = openPay(state, open);
-  const reward = grantTokens(state, Math.round(wallReward(layer, state.levels.bounty) * extra * breakPay(state, kind)), 'wall');
+  const reward = grantTokens(state, restPay(state, kind, layer, extra), 'wall');
   wall.layer += 1;
   const start = headStart(state, kind);
   wall.hp = freshWall(wall.layer, start);
+  worn += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, extra), 'wall');
   state.wallsBroken += 1;
-  events.push({ type: 'break', side, at, layer, reward, paid, start });
+  events.push({ type: 'break', side, at, layer, reward, paid, worn, start });
   if (roomOf(state) > roomBefore) {
     const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
     const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), 'milestone');
@@ -332,11 +349,14 @@ export function fastForward(state: GameState, seconds: number): Progress {
 
   const hurt = (wall: Wall, k: number, full: number): void => {
     const kind = KIND_LIST[k]!;
+    const before = wall.hp;
     wall.hp -= first[k]! > 1 && wall.hp > wallHealth(wall.layer) * FRESH ? full * first[k]! : full;
+    tokens += grantTokens(state, wearPay(state, wall.layer, before, wall.hp, 1), 'wall');
     if (wall.hp > 0) return;
-    tokens += grantTokens(state, Math.round(wallReward(wall.layer, state.levels.bounty) * breakPay(state, kind)), 'wall');
+    tokens += grantTokens(state, restPay(state, kind, wall.layer, 1), 'wall');
     wall.layer += 1;
     wall.hp = freshWall(wall.layer, headStart(state, kind));
+    tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, 1), 'wall');
     state.wallsBroken += 1;
     if (roomOf(state) > room) {
       room = roomOf(state);
