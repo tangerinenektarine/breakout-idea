@@ -418,6 +418,69 @@ describe('on a phone', { concurrency: 3 }, () => {
     }));
   }
 
+  test('sound starts with the first tap, rests in the background, and stays off when turned off', () => withPhone({
+    save: gameAt(30, { tokens: 1e9 }),
+    prepare: () => {
+      const w = window as unknown as { played: number; audio?: AudioContext };
+      w.played = 0;
+      const { start } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function (...rest) { w.played++; return start.apply(this, rest); };
+      const Real = AudioContext;
+      window.AudioContext = class extends Real { constructor() { super(); w.audio = this; } };
+    },
+  }, async ({ page, tap, until }) => {
+    const played = () => page.evaluate(() => (window as unknown as { played: number }).played);
+    const audio = () => page.evaluate(() => (window as unknown as { audio?: AudioContext }).audio?.state ?? 'none');
+    const pressed = () => page.getAttribute('#sound', 'aria-pressed');
+    const background = (hidden: boolean) => page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    const silent = async () => {
+      const before = await played();
+      await page.waitForTimeout(700);
+      assert.equal(await played(), before);
+    };
+    assert.equal(await pressed(), 'true');
+    await silent();
+    assert.equal(await audio(), 'none');
+
+    await tap('#buy-power');
+    await until('sounds', async () => (await played()) > 3);
+    assert.equal(await audio(), 'running');
+
+    await background(true);
+    await until('rest', async () => (await audio()) === 'suspended');
+    await silent();
+    await background(false);
+    await until('sound again', async () => (await audio()) === 'running');
+
+    await tap('#sound');
+    assert.equal(await pressed(), 'false');
+    await until('off', async () => (await audio()) === 'suspended');
+    await tap('#buy-power');
+    await silent();
+    await page.reload();
+    assert.equal(await pressed(), 'false');
+    await tap('#buy-power');
+    await silent();
+    assert.equal(await audio(), 'none');
+    await tap('#sound');
+    await until('on again', async () => (await played()) > 3);
+    assert.equal(await pressed(), 'true');
+  }));
+
+  test('the game works in a browser without sound', () => withPhone({
+    save: gameAt(30, { tokens: 1e9 }),
+    prepare: () => { delete (window as { AudioContext?: unknown }).AudioContext; },
+  }, async ({ tap, text }) => {
+    const before = await text('#buy-power .what');
+    await tap('#buy-power');
+    assert.notEqual(await text('#buy-power .what'), before);
+    await tap('#sound');
+    await tap('#sound');
+  }));
+
   // Phones have different fonts. Every size is tried with the font this computer has, and with one
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [430, 932]] as const) for (const wide of [false, true]) {

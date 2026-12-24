@@ -13,6 +13,7 @@ import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
 import { $, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
+import { hearTap } from './sound.ts';
 
 // ---- Shop ----
 
@@ -25,7 +26,7 @@ const effect: Record<UpgradeId, (level: number) => string> = {
 
 interface BuyButton { root: HTMLButtonElement; name: HTMLElement; cost: HTMLElement; what: HTMLElement; fill: HTMLElement }
 
-function makeButton(id: string, name: string, buy: () => boolean): BuyButton {
+function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () => boolean): BuyButton {
   const root = document.createElement('button');
   root.type = 'button';
   root.id = id;
@@ -43,7 +44,9 @@ function makeButton(id: string, name: string, buy: () => boolean): BuyButton {
   let timer = 0;
   let held = false;
   const attempt = () => {
-    if (buy()) drawHud();
+    if (!buy()) return;
+    hearTap(sound);
+    drawHud();
   };
   const release = () => window.clearTimeout(timer);
   const repeat = () => {
@@ -69,8 +72,8 @@ function makeButton(id: string, name: string, buy: () => boolean): BuyButton {
   return b;
 }
 
-const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, () => buyUpgrade(game.state, u.id)) }));
-const boostButton = makeButton('boost', 'Triple speed', () => buyBoost(game.state));
+const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, 'buy', () => buyUpgrade(game.state, u.id)) }));
+const boostButton = makeButton('boost', 'Triple speed', 'boost', () => buyBoost(game.state));
 
 const mixButton = document.createElement('button');
 mixButton.type = 'button';

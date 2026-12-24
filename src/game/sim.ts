@@ -50,7 +50,7 @@ export interface Ball {
 
 export type GameEvent =
   /** `side` is the wall that took the damage, `bounced` the wall the ball touched. */
-  | { type: 'hit'; side: Side; bounced: Side; at: number; /** Part of the wall's full health lost. */ share: number; /** Tokens a collector got for the hit, else 0. */ paid: number; /** Was it a Power hit or a Jackpot? */ special: boolean }
+  | { type: 'hit'; side: Side; bounced: Side; at: number; /** Part of the wall's full health lost. */ share: number; /** Tokens a collector got for the hit, else 0. */ paid: number; /** The kind of ball. */ kind: Kind; /** Was it a Power hit or a Jackpot? */ special: boolean }
   | { type: 'break'; side: Side; at: number; layer: number; reward: number; paid: number; /** Part of the next wall that is already gone. */ start: number }
   | { type: 'room'; side: Side; at: number; room: number; bonus: number; /** Extra pay if the cleared room was a milestone, else 0. */ milestone: number };
 
@@ -167,7 +167,7 @@ function hurtWall(
   const damage = full * (wall.hp > health * FRESH && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
   wall.hp -= damage;
   if (wall.hp > 0) {
-    events.push({ type: 'hit', side, at, share: damage / health, ...hit });
+    events.push({ type: 'hit', side, at, share: damage / health, kind, ...hit });
     return;
   }
   const roomBefore = roomOf(state);
