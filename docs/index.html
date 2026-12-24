@@ -34,7 +34,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .kind{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;margin-bottom:10px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span,.kind input{grid-column:1/-1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
-.kind input{display:block;width:100%;height:44px;margin:0;accent-color:var(--can);touch-action:none}
+.kind input{display:block;width:100%;height:40px;margin:0;accent-color:var(--can);touch-action:none}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
 .buy{grid-column:span 5;position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
@@ -105,11 +105,11 @@ dialog button.quiet{background:none;color:#ff8a80}
 <dialog id="balls" aria-labelledby="balls-title">
 <h2 id="balls-title">Your balls</h2>
 <div class="tabs"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
-<div class="kind"><b>Normal</b><b id="normal-count"></b><span>Triple speed works only on these.</span></div>
+<div class="kind"><b>Normal</b><b id="normal-count"></b><span>Pay up to 40% more while you play. Only these can be tripled.</span></div>
 <div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
-<div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but every hit pays. Rooms take longer.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
+<div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but every hit pays.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
 <table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
-<p>Both mixes are saved. Extra balls join them in the same proportions.</p>
+<p>The away mix takes over when you leave.</p>
 <button id="balls-close" type="button">Done</button>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">
@@ -184,10 +184,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   var COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7 };
   var COLLECTOR_CURVE = 0.8;
   var OFFLINE_CAP_SECONDS = 8 * 3600;
+  var OPEN_BONUS = 0.4;
   var BOOST_MULTIPLIER = 3;
   var BOOST_SECONDS = 60;
   var BOOST_MAX_SECONDS = 300;
-  var BOOST_PRICE_SECONDS = 25;
+  var BOOST_PRICE_SECONDS = 50;
   var UPGRADES = [
     { id: "power", name: "Power", baseCost: 15, costGrowth: 1.15, maxLevel: 1e5 },
     { id: "balls", name: "Extra ball", baseCost: 40, costGrowth: 3.5, maxLevel: 29 },
@@ -344,6 +345,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     state2.heavy = isUnlocked(state2, "heavy") ? Math.min(balls2, Math.round(mix.heavy * balls2)) : 0;
     state2.collector = isUnlocked(state2, "collector") ? Math.min(balls2 - state2.heavy, Math.round(mix.collector * balls2)) : 0;
   }
+  function addNormalBall(state2) {
+    const balls2 = ballCountAt(state2.levels.balls);
+    const { playing } = state2.mixes;
+    playing.heavy *= (balls2 - 1) / balls2;
+    playing.collector *= (balls2 - 1) / balls2;
+  }
   function useMix(state2, id) {
     if (!isUnlocked(state2, "heavy")) return;
     state2.mix = id;
@@ -405,7 +412,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     const part = Math.min(1, damageAt(state2.levels.power) / wallHealth(layer));
     return Math.max(1, Math.round(kind.pay * part ** COLLECTOR_CURVE * wallReward(layer, state2.levels.bounty)));
   }
-  function hitWall(state2, kind, bounced, where, events) {
+  function openPay(state2, open) {
+    return open ? 1 + OPEN_BONUS * normalBalls(state2) / ballCountAt(state2.levels.balls) : 1;
+  }
+  function hitWall(state2, open, kind, bounced, where, events) {
     const side = damagedSide(state2, bounced);
     const at = where / sideLength(bounced) * sideLength(side);
     const wall = state2.walls[side];
@@ -418,13 +428,14 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
     const roomBefore = roomOf(state2);
     const layer = wall.layer;
-    const reward = grantTokens(state2, wallReward(layer, state2.levels.bounty), "wall");
+    const extra = openPay(state2, open);
+    const reward = grantTokens(state2, Math.round(wallReward(layer, state2.levels.bounty) * extra), "wall");
     wall.layer += 1;
     wall.hp = wallHealth(wall.layer);
     state2.wallsBroken += 1;
     events.push({ type: "break", side, at, layer, reward, paid });
     if (roomOf(state2) > roomBefore) {
-      const bonus = grantTokens(state2, roomBonus(roomBefore, state2.levels.bounty), "room");
+      const bonus = grantTokens(state2, Math.round(roomBonus(roomBefore, state2.levels.bounty) * extra), "room");
       const milestone = grantTokens(state2, milestoneBonus(roomBefore, state2.levels.bounty), "milestone");
       events.push({ type: "room", side, at, room: roomBefore + 1, bonus, milestone });
     }
@@ -432,7 +443,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function ballSpeed(state2, kind, boosted) {
     return speedAt(state2.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1);
   }
-  function step(state2, balls2, seconds) {
+  function step(state2, balls2, seconds, open = true) {
     const events = [];
     let left = seconds;
     while (left > 0) {
@@ -440,14 +451,14 @@ dialog button.quiet{background:none;color:#ff8a80}
       const dt = boosted ? Math.min(left, state2.boostSeconds) : left;
       balls2.forEach((ball, i) => {
         const kind = kindOfBall(state2, i);
-        moveBall(state2, kind, ball, ballSpeed(state2, kind, boosted) * dt, events);
+        moveBall(state2, open, kind, ball, ballSpeed(state2, kind, boosted) * dt, events);
       });
       if (boosted) state2.boostSeconds = Math.max(0, state2.boostSeconds - dt);
       left -= dt;
     }
     return events;
   }
-  function moveBall(state2, kind, ball, distance, events) {
+  function moveBall(state2, open, kind, ball, distance, events) {
     const MIN = kind.radius;
     const MAX_X = ROOM_W - MIN;
     const MAX_Y = ROOM_H - MIN;
@@ -470,12 +481,12 @@ dialog button.quiet{background:none;color:#ff8a80}
         ball.x = ball.dx > 0 ? MAX_X : MIN;
         const side = ball.dx > 0 ? 1 : 3;
         ball.dx = -ball.dx;
-        hitWall(state2, kind, side, ball.y, events);
+        hitWall(state2, open, kind, side, ball.y, events);
       } else {
         ball.y = ball.dy > 0 ? MAX_Y : MIN;
         const side = ball.dy > 0 ? 2 : 0;
         ball.dy = -ball.dy;
-        hitWall(state2, kind, side, ball.x, events);
+        hitWall(state2, open, kind, side, ball.x, events);
       }
     }
   }
@@ -496,12 +507,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     const averageDamage = sum(rates.map((rate, i) => rate * hitDamage(state2, KIND_LIST[i]))) / all;
     return 4 * Math.max(1, Math.ceil(wallHealth(roomOf(state2)) / averageDamage)) / all;
   }
-  function incomePerSecond(state2, boosted = false) {
+  function incomePerSecond(state2, boosted = false, open = true) {
     const room = roomOf(state2);
     const { bounty } = state2.levels;
     const pay = 4 * wallReward(room, bounty) + roomBonus(room, bounty);
     const fromHits = sum(hitRates(state2, boosted).map((rate, i) => rate * hitPay(state2, KIND_LIST[i], room)));
-    return clamp(pay / secondsPerRoom(state2, boosted) + fromHits);
+    return clamp(pay * openPay(state2, open) / secondsPerRoom(state2, boosted) + fromHits);
   }
   function fastForward(state2, seconds) {
     const wallsBefore = state2.wallsBroken;
@@ -560,7 +571,22 @@ dialog button.quiet{background:none;color:#ff8a80}
     const away = Math.max(0, (now - state2.countedTo) / 1e3);
     const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
     state2.countedTo = now;
-    return { ...fastForward(state2, seconds), capped: away > OFFLINE_CAP_SECONDS };
+    const boosted = Math.min(seconds, state2.boostSeconds);
+    const first = fastForward(state2, boosted);
+    const { mix, heavy, collector } = state2;
+    const awayMix = isUnlocked(state2, "heavy") && seconds > boosted;
+    if (awayMix) useMix(state2, "away");
+    const rest = fastForward(state2, seconds - boosted);
+    Object.assign(state2, { mix, heavy, collector });
+    return {
+      seconds,
+      walls: first.walls + rest.walls,
+      rooms: first.rooms + rest.rooms,
+      milestones: [...first.milestones, ...rest.milestones],
+      tokens: clamp(first.tokens + rest.tokens),
+      capped: away > OFFLINE_CAP_SECONDS,
+      awayMix
+    };
   }
 
   // src/game/cheats.ts
@@ -624,7 +650,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function buyUpgrade(state2, id) {
     if (isMaxed(state2, id) || !spendTokens(state2, nextCost(state2, id))) return false;
     state2.levels[id] += 1;
-    if (id === "balls") applyMix(state2);
+    if (id === "balls") addNormalBall(state2);
     return true;
   }
   function currentBoostCost(state2) {
@@ -1308,7 +1334,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const passed = r.milestones.map(formatCount);
     $("away-milestones").hidden = passed.length === 0;
     setText($("away-milestones"), passed.length > 4 ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.` : `${passed.length === 1 ? "Milestone" : "Milestones"} cleared: ${passed.join(", ")}.`);
-    setText($("away-time"), r.capped ? `Counted ${formatDuration(r.seconds)}, the most for one absence.` : `Counted ${formatDuration(r.seconds)}.`);
+    setText($("away-time"), `Counted ${formatDuration(r.seconds)}${r.awayMix ? " with your away mix" : ""}${r.capped ? ", the most for one absence" : ""}.`);
     const dialog = $("away");
     if (!dialog.open) dialog.showModal();
   }
@@ -1353,7 +1379,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (const boosted of [false, true]) {
       const end = boosted ? "-boosted" : "";
       const time = secondsPerRoom(state, boosted);
-      const income = incomePerSecond(state, boosted);
+      const income = incomePerSecond(state, boosted, state.mix === "playing");
       setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
       setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : "over a day");
     }

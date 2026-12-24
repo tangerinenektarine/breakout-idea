@@ -24,17 +24,17 @@ function report(title: string, seconds: number, o: Options): void {
 
 report('Buys the cheapest, always there', 24 * H, { style: 'cheapest' });
 report('Buys the best deal, always there, with boosts', 72 * H, { style: 'value', boosts: true });
-report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', present: (t) => t % (4 * H) < 300 });
+report('Buys the best deal, there 5 minutes every 4 hours', 168 * H, { style: 'value', autoAway: true, present: (t) => t % (4 * H) < 300 });
 
 const mixes: [string, number, number][] = [
   ['all normal', 0, 0], ['all heavy', 1, 0], ['all collector', 0, 1],
   ['half normal, half collector', 0, 0.5], ['half heavy, half collector', 0.5, 0.5], ['70% heavy, 30% collector', 0.7, 0.3],
 ];
-console.log('\nRoom reached with each mix         boosting: 1 h, 2 h, 6 h   never: 1 h, 2 h, 6 h   5 min every 4 h: 1 and 3 days');
+console.log('\nRoom reached with each mix         2 boosts per 15 min: 1 h, 2 h, 6 h   never: 1 h, 2 h, 6 h   5 min every 4 h: 1 and 3 days');
 for (const [name, heavy, collector] of mixes) {
   const rooms = (at: number[], o: Partial<Options>) =>
     play(at.at(-1)!, at, { style: 'cheapest', mix: mixOf(heavy, collector), ...o }).marks
       .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
-  console.log(`  ${name.padEnd(32)} ${rooms([H, 2 * H, 6 * H], { boosts: true })}       ${rooms([H, 2 * H, 6 * H], {})}       ${
+  console.log(`  ${name.padEnd(32)} ${rooms([H, 2 * H, 6 * H], { boosts: 900 })}                  ${rooms([H, 2 * H, 6 * H], {})}       ${
     rooms([24 * H, 72 * H], { present: (t) => t % (4 * H) < 300 })}`);
 }

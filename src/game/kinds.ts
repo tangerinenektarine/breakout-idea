@@ -41,13 +41,25 @@ function suggestedAway(state: GameState): Mix {
   return isUnlocked(state, 'collector') ? { heavy: 0.5, collector: 0.5 } : { heavy: 1, collector: 0 };
 }
 
-/** Bring the balls in line with the mix in use, for example after buying one. */
-export function applyMix(state: GameState): void {
+/** Bring the balls in line with the mix in use. */
+function applyMix(state: GameState): void {
   const mix = state.mixes[state.mix] ?? suggestedAway(state);
   const balls = ballCountAt(state.levels.balls);
   state.heavy = isUnlocked(state, 'heavy') ? Math.min(balls, Math.round(mix.heavy * balls)) : 0;
   state.collector = isUnlocked(state, 'collector')
     ? Math.min(balls - state.heavy, Math.round(mix.collector * balls)) : 0;
+}
+
+/**
+ * A bought ball is always normal, whichever mix is in use. The playing mix keeps its
+ * numbers of special balls. The away mix keeps its proportions, and takes the new
+ * ball in the next time it starts.
+ */
+export function addNormalBall(state: GameState): void {
+  const balls = ballCountAt(state.levels.balls);
+  const { playing } = state.mixes;
+  playing.heavy *= (balls - 1) / balls;
+  playing.collector *= (balls - 1) / balls;
 }
 
 export function useMix(state: GameState, id: MixId): void {

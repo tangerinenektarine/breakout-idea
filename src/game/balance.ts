@@ -24,11 +24,18 @@ export const COLLECTOR_CURVE = 0.8;
 
 export const OFFLINE_CAP_SECONDS = 8 * 3600;
 
+/**
+ * While the game is open, walls and rooms pay up to this much extra: all of it when
+ * every ball is normal, half of it when half of them are, and so on. This makes
+ * all normal nearly as good as the best mix without boosting, and as good with a
+ * couple of boosts now and then. Nobody should have to boost all the time.
+ */
+export const OPEN_BONUS = 0.4;
 export const BOOST_MULTIPLIER = 3;
 export const BOOST_SECONDS = 60;
 export const BOOST_MAX_SECONDS = 300;
 /** A boost costs this many seconds of what the balls would earn if all were normal. */
-const BOOST_PRICE_SECONDS = 25;
+const BOOST_PRICE_SECONDS = 50;
 
 export type UpgradeId = 'power' | 'speed' | 'balls' | 'bounty';
 
