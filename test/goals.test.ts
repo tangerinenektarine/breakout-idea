@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import { play, switchForSteel } from '../scripts/player.ts';
 import { ballCountAt, BOOST_MAX_SECONDS, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM } from '../src/game/balance.ts';
 import { finishGoals, jumpToRoom } from '../src/game/cheats.ts';
-import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, type Metric, metricOf, neededOfEach, nextStarGoal, type OpenGoal, rewardOf, RUN_GOAL_COUNT, sortOf, swapGoal, tallyRoom, unfinished } from '../src/game/goals.ts';
+import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, type Metric, metricOf, neededOfEach, nextStarGoal, type OpenGoal, rewardOf, RUN_GOAL_COUNT, sortOf, swapGoal, tally, tallyRoom, unfinished } from '../src/game/goals.ts';
 import { isUnlocked, setKind, SPECIALS } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { ballLevelsUnlocked, buyUpgrade, plainIncome } from '../src/game/shop.ts';
 import { type Ball, fastForward, step, syncBalls } from '../src/game/sim.ts';
 import { starsLeft, useStars } from '../src/game/stars.ts';
 import { furthestRoom, type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
+import { canChoose, chosenAt, TALENTS, talentWaiting, toggleTalent } from '../src/game/talents.ts';
 import { grantTokens } from '../src/game/tokens.ts';
 
 /** After clearing this many rooms. */
@@ -158,10 +159,38 @@ test('goals are kept in a new run and in a save', () => {
   const s = gameAt(400);
   finishGoals(s);
   collectGoal(s, 0);
+  collectGoal(s, 1);
+  collectGoal(s, 2);
   const goals = structuredClone(s.goals);
   assert.ok(startNewRun(s));
   assert.deepEqual(s.goals, { ...goals, shares: null, seen: false });
   assert.deepEqual(reload(s).goals, s.goals);
+});
+
+test('goals that are done are collected before a new run, so their tokens do not go along', () => {
+  const s = gameAt(400);
+  s.goals.done = GOALS.map((g) => g.id);
+  fillGoals(s);
+  const kept = structuredClone(s.goals.open[0]!);
+  for (const slot of [1, 2]) tally(s, metricOf(s.goals.open[slot]!), 1e6);
+  assert.ok(s.goals.open.filter(isDone).every((g) => g.pay! > 1e6));
+  const { again } = s.goals;
+  assert.ok(startNewRun(s));
+  assert.equal(s.goals.again, again + 2);
+  fillGoals(s);
+  assert.equal(s.tokens, 0);
+  assert.deepEqual([s.goals.open.length, s.goals.open.filter(isDone).length], [OPEN_GOALS, 0]);
+  assert.equal(s.goals.open.filter((g) => g.run).length, 1, 'there is room for the goal of the run');
+  assert.ok([...s.goals.open, s.goals.aside].some((g) => g?.id === kept.id));
+});
+
+test('Choose a talent is only offered with a talent to choose', () => {
+  const s = gameAt(40);
+  s.goals.done = GOALS.filter((g) => g.metric !== 'talent').map((g) => g.id);
+  const offered = (): boolean => { s.goals.open = []; fillGoals(s); return s.goals.open.some((g) => metricOf(g) === 'talent'); };
+  assert.ok(offered());
+  while (talentWaiting(s)) toggleTalent(s, TALENTS.find((t) => !chosenAt(s, t.branch, t.step) && canChoose(s, t))!.id);
+  assert.ok(!offered());
 });
 
 test('saves without goals, or with strange ones, still load', () => {

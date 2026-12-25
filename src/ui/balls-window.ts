@@ -42,7 +42,7 @@ const drawChoice = () => {
   const state = withMix(game.state, shown);
   for (const id of ['playing', 'away'] as const) $(`use-${id}`).setAttribute('aria-pressed', String(shown === id));
   // The mixes and talents come one after another, after the first special balls.
-  for (const id of ['mix-tabs', 'mix-note']) $(id).hidden = !game.state.awayMet;
+  for (const id of ['mix-tabs', 'mix-note']) $(id).hidden = !game.state.awaySeen;
   $('talents-open').hidden = !talentsUnlocked(game.state);
   setText($('mix-note'), shown === game.state.mix ? 'The away mix takes over when you leave.'
     : shown === 'away' ? 'For when you leave. Your game keeps the playing mix until then.' : 'Your game is using the away mix now.');
@@ -69,12 +69,15 @@ const drawChoice = () => {
 };
 const openBalls = () => {
   const { state } = game;
+  // New balls first. The away mix has an announcement of its own after that.
+  const newBalls = SPECIALS.some((id) => isUnlocked(state, id) && !state[`${id}Seen`]);
   if (isUnlocked(state, 'heavy')) state.heavySeen = true;
   if (isUnlocked(state, 'collector')) state.collectorSeen = true;
   if (isUnlocked(state, 'splitter')) state.splitterSeen = true;
   if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
-  shown = state.awayMet && !state.awaySeen ? 'away' : state.mix;
-  if (state.awayMet) state.awaySeen = true;
+  const explainAway = state.awayMet && !state.awaySeen && !newBalls;
+  shown = explainAway ? 'away' : state.mix;
+  if (explainAway) state.awaySeen = true;
   for (const id of KIND_IDS) levelButton(id).classList.remove('jumped'); // closing the window may have cut a flash short
   drawChoice();
   drawHud();

@@ -153,7 +153,8 @@ export function drawHud(): void {
   drawGoals();
   drawSurprise();
   // One announcement at a time, in the order things unlock.
-  const balls = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
+  const balls = isUnlocked(state, 'collector') && !state.collectorSeen && !state.heavySeen ? 'New: two kinds of balls'
+    : isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
     : unlocked && !state.heavySeen ? 'New: heavy balls'
     : isUnlocked(state, 'splitter') && !state.splitterSeen ? 'New: splitters'
     : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? 'New: ball levels'

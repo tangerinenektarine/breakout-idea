@@ -152,7 +152,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('new balls are announced, chosen and remembered', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, until, saved }) => {
-    assert.equal(await text('#new-balls'), 'New: collector balls');
+    assert.equal(await text('#new-balls'), 'New: two kinds of balls');
     await tap('#new-balls');
     const total = Number(await text('#normal-count'));
     assert.ok(total >= 3);
@@ -578,7 +578,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     save.goals.seen = false;
     await withPhone({ save: { ...save, goals: { ...save.goals, done: [], aside: { id: 'rooms25', goal: 25, have: 3, again: false } } } }, async ({ text, tap }) => {
       await tap('#new-goals');
-      assert.equal(await text('#goals-swap'), 'One goal waits until the green ones are done. You can swap one goal for free.');
+      assert.equal(await text('#goals-swap'), 'One goal waits until the four of this run are done. You can swap one goal for free.');
     });
     await withPhone({ save }, async ({ page, text, tap, tapAgain }) => {
       assert.equal(await text('#new-goals'), 'New: goals for this run');
@@ -652,7 +652,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(!(await page.isVisible('#new-balls')) && !(await page.isVisible('#new-talents')));
     });
     await withPhone({ save: gameAt(27, { ...early, heavySeen: true, countedTo: Date.now() - HOUR }) }, async ({ page, text, tap }) => {
-      assert.match(await text('#away-time'), /with your away mix/);
+      assert.equal(await text('#away-time'), 'Counted 1 h.', 'not before it is explained');
       await page.click('#away-close');
       await page.waitForTimeout(500);
       assert.ok(await page.isVisible('#mix-switch'));
@@ -664,6 +664,45 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(!(await page.isVisible('#new-balls')));
     });
   });
+
+  test('heavy balls are explained before the away mix, also after going away at once', () => withPhone({
+    save: gameAt(27, { heavySeen: false, awayMet: false, awaySeen: false, countedTo: Date.now() - HOUR }),
+  }, async ({ page, text, tap }) => {
+    await page.click('#away-close');
+    await page.waitForTimeout(500);
+    assert.equal(await text('#new-balls'), 'New: heavy balls');
+    await tap('#new-balls');
+    assert.ok(!(await page.isVisible('#mix-tabs')) && Number(await text('#normal-count')) > 0, 'the balls that are in the room');
+    await tap('#balls-close');
+    assert.equal(await text('#new-balls'), 'New: away mix');
+  }));
+
+  test('a new run warns about boosts that were not chosen', () => withPhone({
+    save: gameAt(400, { runs: 1, furthest: 330, bonus: 3, goals: { ...newGoals(), seen: true, runDone: 2 } }),
+  }, async ({ page, text, tap }) => {
+    await tap('#menu-open');
+    await tap('#run-open');
+    assert.match(await text('#run-terms'), /ball levels, boosts of this run \(3 not chosen yet\) and the rooms/, 'two that wait, and one of a goal that is done');
+    assert.ok(await page.isVisible('#run-start'));
+  }));
+
+  test('the whole menu can be seen on the smallest phone', () => withPhone({
+    save: gameAt(340, { runs: 1, furthest: 330, bonus: 3, perks: ['collector'], goals: { ...newGoals(), seen: true, runDone: 1 } }), width: 320, height: 568,
+  }, async ({ page, tap }) => {
+    await tap('#menu-open');
+    assert.ok(await page.isVisible('#perks-open') && await page.isVisible('#run-open'));
+    assert.equal(await page.$eval('#menu', (e) => e.scrollHeight - e.clientHeight), 0);
+  }));
+
+  test('Long nights changes what the star for a longer time away says', () => withPhone({
+    save: gameAt(150, { runs: 1, furthest: 330, bonus: 3, starsSeen: true, perks: ['heavy', 'longDay'], goals: { ...newGoals(), seen: true, runDone: 2 } }),
+  }, async ({ text, tap, tapAgain }) => {
+    await tap('#stars-open');
+    assert.equal(await text('#treat-longer .text'), 'The next long time away counts for up to 24 hours instead of 12.');
+    await tap('#treat-longer');
+    await tapAgain('#treat-longer');
+    assert.match(await text('#treat-longer .text'), /away for more than 12 hours\.$/);
+  }));
 
   test('holding to buy is mentioned once, when you are back with a lot of tokens', () => withPhone({
     save: gameAt(60, { countedTo: Date.now() - 8 * HOUR, tokens: 1e15, holdTold: false }),
@@ -830,7 +869,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#menu-open');
     await tap('#run-open');
     assert.ok(await page.isVisible('#run-hint') && await page.isVisible('#run-boosts') && await page.isVisible('#run-breaker'));
-    assert.equal(await page.$eval('#run', (e) => e.scrollHeight - e.clientHeight), 0);
+    assert.deepEqual(await page.$eval('#run', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
   }));
 
   test('a new run for a small step says that waiting is better', () => withPhone({

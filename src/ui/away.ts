@@ -20,7 +20,7 @@ export function showAway(r: AwayReport): void {
   $('away-stars').hidden = r.stars === 0;
   setText($('away-stars'), `★ You got ${starCount(r.stars)} for clearing steel.`);
   const lost = r.away - r.seconds >= 60;
-  setText($('away-time'), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ''}${r.awayMix ? ', with your away mix' : ''}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ''}${r.breakerUsed ? ' Your steel breaker is used up.' : ''}${r.longer ? ' Your longer time away is used up.' : ''}`);
+  setText($('away-time'), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ''}${r.awayMix && game.state.awaySeen ? ', with your away mix' : ''}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ''}${r.breakerUsed ? ' Your steel breaker is used up.' : ''}${r.longer ? ' Your longer time away is used up.' : ''}`);
   // Only for who has seen a star, and only when the treat would have worked.
   $('away-tip').hidden = !lost || r.longer || r.away < LONG_AWAY_FROM || starsEarned(game.state) === 0;
   setText($('away-tip'), `For ${starCount(STAR_COST.longer)}, the next long time away counts for up to ${formatDuration(LONG_AWAY_SECONDS)}.`);

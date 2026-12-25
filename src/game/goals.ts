@@ -11,7 +11,7 @@ import { ballLevelsUnlocked, breakerUnlocked, hasBreaker, plainIncome, plainly }
 import { secondsPerRoom } from './sim.ts';
 import { addFoundStar, starsLeft } from './stars.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
-import { talentsUnlocked } from './talents.ts';
+import { talentWaiting } from './talents.ts';
 import { grantTokens } from './tokens.ts';
 import { isSteel, nextSteel } from './zones.ts';
 
@@ -143,7 +143,7 @@ function fits(state: GameState, g: Goal): boolean {
   const steelNear = nextSteel(roomOf(state)) - roomOf(state) <= 40;
   switch (g.metric) {
     case 'balls': return state.levels.balls + g.goal <= upgradeDef('balls').maxLevel;
-    case 'talent': return talentsUnlocked(state);
+    case 'talent': return talentWaiting(state);
     case 'star': return starsLeft(state) > 0 && breakerUnlocked(state) && !hasBreaker(state);
     case 'breaker': return breakerUnlocked(state) && !hasBreaker(state) && steelNear;
     case 'steel': return steelNear;
@@ -252,10 +252,19 @@ export function startRunGoals(state: GameState): void {
   if (slot >= 0) goals.open[slot] = runGoal(state, 0);
 }
 
-export function collectRunGoals(state: GameState): void {
+/**
+ * Before a new run: collects every goal that is done, so that its tokens stay in the run they were earned in.
+ * fillGoals() fills the empty places afterwards.
+ */
+export function collectAllGoals(state: GameState): void {
   look(state);
+  const { open } = state.goals;
   let slot: number;
-  while ((slot = state.goals.open.findIndex((g) => g.run && isDone(g))) >= 0) collectGoal(state, slot);
+  while ((slot = open.findIndex((g) => g.run && isDone(g))) >= 0) collectGoal(state, slot);
+  while ((slot = open.findIndex(isDone)) >= 0) {
+    collectGoal(state, slot);
+    open.splice(slot, 1);
+  }
 }
 
 /** Makes sure that three goals are open. */

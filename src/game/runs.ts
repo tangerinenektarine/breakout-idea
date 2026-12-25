@@ -1,6 +1,6 @@
 /** New run: start again from room 1, in exchange for a permanent bonus on all tokens earned. */
 import { ballCountAt, NEW_RUN_ROOM, runBonus } from './balance.ts';
-import { collectRunGoals, startRunGoals } from './goals.ts';
+import { collectAllGoals, startRunGoals } from './goals.ts';
 import { useMix } from './kinds.ts';
 import { breakerStretches } from './shop.ts';
 import { furthestRoom, type GameState, newGame, roomOf } from './state.ts';
@@ -25,7 +25,7 @@ export function roomForMoreThan(bonus: number): number {
 
 export function startNewRun(state: GameState): boolean {
   if (!canStartNewRun(state)) return false;
-  collectRunGoals(state); // the last one gives a star
+  collectAllGoals(state);
   const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
   const breaker = breakerStretches(state);
   const kept = {
