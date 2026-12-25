@@ -3,9 +3,11 @@ import { STAR_COST } from '../game/balance.ts';
 import { canReplace, collectGoal, fillGoals, goalBonus, goalsUnlocked, isDone, type Metric, metricOf, MOST_OPEN_GOALS, neededOfEach, needsNoNormal, nextStarGoal, type OpenGoal, rewardOf, RUN_GOAL_COUNT, swapGoal, unfinished } from '../game/goals.ts';
 import { normalBalls } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
+import { perkOffer } from '../game/perks.ts';
 import { canUseStars, starsEarned, starsLeft, useStars } from '../game/stars.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
+import { openPerks } from './perks-window.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
 import { starCount } from './stars-window.ts';
@@ -56,7 +58,7 @@ const percent = (part: number): string => `${Math.round(part * 100)}%`;
 function rewardText(open: OpenGoal): string {
   const { bonus, tokens, star } = rewardOf(game.state, open);
   // Any of these can be the one that gives a star, so the line below says that, and not all of them.
-  return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens${star ? ' and\u00a0★' : ''}`}`;
+  return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens${star ? ' and\u00a0★' : ''}${open.run ? ' and a boost' : ''}`}`;
 }
 
 /** Why the rooms you clear now do not count for this goal, if the goal itself does not make that clear. */
@@ -86,6 +88,7 @@ const cards = Array.from({ length: MOST_OPEN_GOALS }, (_, slot) => {
     else if (swapGoal(game.state, slot)) hearTap('buy');
     persist();
     drawHud();
+    if (open.run && perkOffer(game.state)) openPerks();
   });
   $('goal-list').append(root);
   return { root, name, fill: bar.firstElementChild as HTMLElement, about, act };

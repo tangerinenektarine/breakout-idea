@@ -31,9 +31,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #surprise{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(18,19,22,.8);box-shadow:0 0 0 3px #ff86bf}@media (prefers-reduced-motion:no-preference){#surprise{animation:gift 1.6s ease-in-out infinite}@keyframes gift{50%{transform:scale(1.1) rotate(4deg)}}}
 #stars-open{position:absolute;right:0;bottom:0;min-width:44px;height:44px;padding:0 4px;display:grid;place-content:center;justify-items:center;border-radius:12px;background:rgba(18,19,22,.72);line-height:1;font-size:13px}.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.big .star{width:32px;height:32px}#stars .talent:not(:last-child)::after{display:none}#stars p{margin-bottom:10px;font-size:14px}#stars .big{font-size:30px}#stars .talent{margin-bottom:8px;padding:8px 12px}#stars .sure{border-color:var(--boost);background:var(--boost-off);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
 #sound{position:absolute;left:0;bottom:0;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=false]{color:var(--soft)}
-#hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
-#back,#new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
-#new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents{background:var(--boost);color:var(--boost-text)}
+#hint{position:absolute;left:50%;bottom:max(16%,62px);transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
+#back,#new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents,#new-perk{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents,#new-perk{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:94px 1fr 30px;gap:0 8px;align-items:center;margin-bottom:8px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span{grid-column:1/-1}.kind b:nth-of-type(2){grid-column:3;grid-row:1;text-align:right}.kind input{grid-column:2;grid-row:1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix.away :is(th,td):nth-child(3){visibility:hidden}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
@@ -52,7 +52,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #goals .pair{margin-top:4px}#goals .pair button{flex:1;margin:0;padding-inline:4px}#goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--boost-off);border-color:var(--boost);color:var(--text)}#goals .big{font-size:30px}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal.run:not(.done){border-color:#3f8f86}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--can);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal button{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal button.off{visibility:hidden}.goal.done{border-color:var(--boost);background:var(--boost-off)}.goal.done .bar span{background:var(--boost)}.goal.done button{background:var(--boost);border-color:var(--boost);color:var(--boost-text)}
 @media (max-height:780px){:is(#goals,#stars){padding:14px 18px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:22px}#stars .big .star{width:24px;height:24px}#goals .big+p{display:none}}
 @media (max-height:700px){.goal{padding:7px 12px;margin-bottom:7px}}
-@media (max-height:640px){#run{padding:14px 18px}#run p{margin-bottom:8px;font-size:14px}#goals,#stars{padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}#stars .big .star{width:22px;height:22px}#stars .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}#stars .talent .text,#stars p{font-size:13px;line-height:1.25}#stars p{margin-bottom:7px}#stars-close{margin-top:4px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}}
+@media (max-height:640px){#run{padding:14px 18px}#run h2{float:left;margin:0;line-height:34px}#run .big{justify-content:flex-end;height:34px;margin:0 0 6px;font-size:24px}#run .plain{margin-top:0}#run p{margin-bottom:8px;font-size:14px}#goals,#stars{padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}#stars .big .star{width:22px;height:22px}#stars .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}#stars .talent .text,#stars p{font-size:13px;line-height:1.25}#stars p{margin-bottom:7px}#stars-close{margin-top:4px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}}
+#perks .talent{margin:0;border-color:var(--can)}#perks .talent::after{display:none}#perks-have{margin:0 0 12px;padding:0;list-style:none;color:var(--card-text);font-size:14px}#perks-have li{margin-bottom:6px}#perks-have b{color:var(--text)}#perks-choice{margin-bottom:12px}#perks .or{margin:4px 0}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
 .buy{grid-column:span 5;position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
@@ -103,7 +104,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
 <button id="goals-open" type="button" hidden><span class="fill"></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18.5V2.5M4 3h11.5l-3 4 3 4H4"/></svg><b class="waiting"></b><span class="name"></span><b class="count"></b></button>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Hits pay tokens. Spend them below.</p><button id="surprise" type="button" aria-label="Open the surprise" hidden><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M5 16h24v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#e0559b"/><rect x="2" y="9" width="30" height="8" rx="2" fill="#ff86bf"/><path d="M14 9h6v23h-6z" fill="#fff"/><path d="M17 9C9 9 7 2 11.5 2 15 2 17 6 17 9c0-3 2-7 5.5-7C27 2 25 9 17 9z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></button><button id="sound" type="button" aria-label="Sound"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg></button><button id="stars-open" type="button" hidden><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><b id="stars-count"></b></button><button id="back" type="button" hidden>Back to the room</button><button id="new-goals" type="button" hidden>New: goals</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-stars" type="button" hidden>New: stars</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Hits pay tokens. Spend them below.</p><button id="surprise" type="button" aria-label="Open the surprise" hidden><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M5 16h24v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#e0559b"/><rect x="2" y="9" width="30" height="8" rx="2" fill="#ff86bf"/><path d="M14 9h6v23h-6z" fill="#fff"/><path d="M17 9C9 9 7 2 11.5 2 15 2 17 6 17 9c0-3 2-7 5.5-7C27 2 25 9 17 9z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></button><button id="sound" type="button" aria-label="Sound"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg></button><button id="stars-open" type="button" hidden><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><b id="stars-count"></b></button><button id="back" type="button" hidden>Back to the room</button><button id="new-perk" type="button" hidden>Choose a boost</button><button id="new-goals" type="button" hidden>New: goals</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-stars" type="button" hidden>New: stars</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -128,7 +129,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
 <p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it. You keep unused stars in a new run. The goals window has new goals for a star.</p>
 <p>Every goal you finish gives 1% more tokens for good, also in a new run. After the first <span id="help-goals"></span> there are harder ones for tokens.</p>
-<p id="help-run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. The last one gives a star.</p>
+<p id="help-run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose one of two boosts for that run, and the last one gives a star.</p>
 <p>A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
 <p>Now and then a gift appears in the room. It waits until you tap it, and rarely holds a star. One can also be waiting when you come back.</p>
 <p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. It is gold when it earns more than it costs.</p>
@@ -144,6 +145,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Progress is stored only in this browser, so keep a copy now and then.</p>
 <button id="menu-close" type="button" autofocus>Back to the game</button>
 <button id="run-open" type="button" class="plain" hidden>New run</button>
+<button id="perks-open" type="button" class="plain" hidden>Boosts of this run</button>
 <button id="backup-open" type="button" class="plain">Copy or restore progress</button>
 <button id="restart" class="quiet" type="button">Erase all progress</button>
 </dialog>
@@ -152,13 +154,20 @@ dialog button.quiet{background:none;color:#ff8a80}
 <div class="big"><span class="coin"></span><span id="run-bonus"></span></div>
 <p id="run-what"></p>
 <div id="run-terms">
-<p><b>You lose</b> your tokens, your upgrades, the levels of your balls and the rooms you cleared.</p>
-<p><b>You keep</b> the bonus, your furthest room (<span id="run-furthest"></span>), your stars, goals, talents, both mixes and the balls you unlocked.<span id="run-breaker"> Your steel breaker waits for the first steel walls.</span></p>
+<p><b>You lose</b> your tokens, upgrades, ball levels<span id="run-boosts">, boosts of this run</span> and the rooms you cleared.</p>
+<p><b>You keep</b> your stars, goals, talents, mixes, kinds of balls and furthest room (<span id="run-furthest"></span>).<span id="run-breaker"> Your steel breaker waits for the first steel walls.</span></p>
 </div>
-<p id="run-goals"><b>You get</b> four goals for this run, with a star for reaching room <span id="run-record"></span>.</p>
+<p id="run-goals"><b>You get</b> four goals for this run, each with a boost to choose, and a star for reaching room <span id="run-record"></span>.</p>
 <p id="run-hint">This is only a small step up. Play further first, and a new run gives you much more.</p>
 <button id="run-start" type="button">Start a new run</button>
 <button id="run-close" type="button" class="plain">Not now</button>
+</dialog>
+<dialog id="perks" aria-labelledby="perks-title">
+<h2 id="perks-title"></h2>
+<p id="perks-what"></p>
+<div id="perks-choice"><button id="perk-0" type="button" class="talent"><b></b><span class="text"></span></button><div class="or">or</div><button id="perk-1" type="button" class="talent"><b></b><span class="text"></span></button></div>
+<ul id="perks-have"></ul>
+<button id="perks-close" type="button" class="outline"></button>
 </dialog>
 <dialog id="elsewhere" aria-labelledby="elsewhere-title">
 <h2 id="elsewhere-title">Open in another tab</h2>
@@ -223,7 +232,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 </dialog>
 <dialog id="balls" aria-labelledby="balls-title">
 <h2 id="balls-title">Your balls</h2>
-<div class="tabs"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
+<div id="mix-tabs" class="tabs"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
 <div class="kind"><b>Normal</b><b id="normal-count"></b><span>Pay up to 40% more while you play. Only these can be tripled.</span><button class="level" id="normal-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span id="heavy-about"></span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"><button class="level" id="heavy-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but get paid extra.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"><button class="level" id="collector-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
@@ -486,7 +495,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var STRONG_PAIR = 1.1;
   var TRIPLETS = 3;
   var EARLY_SPLIT_EVERY = 30;
-  var STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 5, newGoals: 1 };
+  var STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 3, newGoals: 1 };
   var STAR_HOURS = 3;
   var STAR_BREAKER_STRETCHES = 2;
   var SURPRISE_EVERY_SECONDS = [30 * 60, 90 * 60];
@@ -501,6 +510,44 @@ dialog button.quiet{background:none;color:#ff8a80}
   var RUN_GOAL_MINUTES = 5;
   var RUN_RECORD = 1.1;
   var FAIR_SHARE = 0.5;
+  var TALENTS_ROOM = 31;
+  var PERK_KIND = 1.5;
+  var PERK_FORCE = 1.25;
+  var PERK_DISCOUNT = 0.85;
+  var PERK_TRIPLE = 0.5;
+  var PERK_AWAY_SECONDS = 12 * 3600;
+  var PERK_STEEL = 2;
+  var MILESTONE_PERK = 5;
+  var PERK_GIFT = 8;
+  var PERK_PAY = 1.08;
+
+  // src/game/perks.ts
+  var PERK_PAIRS = [
+    ["heavy", "collector"],
+    ["cheapTriple", "longDay"],
+    ["force", "discount"],
+    ["normal", "splitter"],
+    ["steel", "milestones"],
+    ["gifts", "pay"]
+  ];
+  var PER_RUN = 4;
+  function pairAt(runs, choice) {
+    return PERK_PAIRS[(Math.max(0, runs - 1) * PER_RUN + choice) % PERK_PAIRS.length];
+  }
+  var hasPerk = (state, id) => state.perks.includes(id);
+  var hasKindPerk = (state, id) => id !== "collector" && hasPerk(state, id);
+  var perksWaiting = (state) => state.runs === 0 ? 0 : Math.max(0, Math.min(PER_RUN, state.goals.runDone) - state.perks.length);
+  var perkOffer = (state) => perksWaiting(state) > 0 ? pairAt(state.runs, state.perks.length) : null;
+  function choosePerk(state, id) {
+    if (!perkOffer(state)?.includes(id)) return false;
+    state.perks.push(id);
+    return true;
+  }
+  function setPerks(state, ids) {
+    state.perks = [];
+    if (!Array.isArray(ids)) return;
+    for (const id of ids) if (!choosePerk(state, id)) return;
+  }
 
   // src/game/talents.ts
   var BRANCHES = ["normal", "heavy", "collector", "splitter"];
@@ -542,8 +589,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     const other = chosenAt(state, branch2, step2);
     return pointsLeft(state) + (other ? talentCost(other) : 0) >= talentCost(talent);
   }
+  function talentsUnlocked(state) {
+    return furthestRoom(state) >= TALENTS_ROOM || state.talentsSeen || state.talents.length > 0;
+  }
   function talentWaiting(state, branches = BRANCHES) {
-    return TALENTS.some((t) => branches.includes(t.branch) && !chosenAt(state, t.branch, t.step) && canChoose(state, t));
+    return talentsUnlocked(state) && TALENTS.some((t) => branches.includes(t.branch) && !chosenAt(state, t.branch, t.step) && canChoose(state, t));
   }
   function toggleTalent(state, id) {
     const talent = TALENTS.find((t) => t.id === id);
@@ -618,6 +668,10 @@ dialog button.quiet{background:none;color:#ff8a80}
       talents: [],
       talentsSeen: false,
       goals: newGoals(),
+      perks: [],
+      awayMet: false,
+      awaySeen: false,
+      holdTold: false,
       walls: [wall(), wall(), wall(), wall()],
       boostSeconds: 0,
       recentBoosts: 0,
@@ -685,10 +739,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     setTalents(s, r.talents);
     s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
     s.starsFound = int(r.starsFound, MAX_LAYER);
-    s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound);
     Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
     s.longAway = r.longAway === true;
     s.goals = goalsFrom(r.goals);
+    setPerks(s, r.perks);
+    const back = r.perks === void 0 && s.goals.fourth ? 2 : 0;
+    s.starsSpent = Math.max(0, int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound) - back);
+    s.awayMet = r.awayMet === void 0 ? s.heavySeen : r.awayMet === true;
+    s.awaySeen = r.awaySeen === void 0 ? s.heavySeen : r.awaySeen === true;
+    s.holdTold = r.holdTold === true;
     s.starsSeen = r.starsSeen === true;
     s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
     s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
@@ -706,6 +765,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var SPLIT_KIND = KIND_LIST.indexOf(SPLITTER);
   var isHeavy = (kind) => kind === HEAVY || kind === GIANT;
   var idOf = (kind) => kind === NORMAL ? "normal" : isHeavy(kind) ? "heavy" : kind === COLLECTOR ? "collector" : "splitter";
+  var perkForce = (state, kind) => hasKindPerk(state, idOf(kind)) ? PERK_KIND : 1;
   var strengthOf = (state, kind) => ballStrength(state.ballLevels[idOf(kind)]);
   function isUnlocked(state, id) {
     return furthestRoom(state) >= SPECIAL[id].unlockRoom;
@@ -774,7 +834,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/game/tokens.ts
   var EARNED = /* @__PURE__ */ new Set(["wall", "room", "milestone", "hit"]);
-  var earnBonus = (state) => state.bonus * goalBonus(state);
+  var earnBonus = (state) => state.bonus * goalBonus(state) * (hasPerk(state, "pay") ? PERK_PAY : 1);
   function grantTokens(state, amount, source) {
     const granted = clamp(EARNED.has(source) ? Math.round(amount * earnBonus(state)) : amount);
     state.tokens = clamp(state.tokens + granted);
@@ -851,7 +911,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   function hitDamage(state, kind, layer) {
     const steel2 = !isSteel(layer) ? 1 : isHeavy(kind) && hasTalent(state, "steelDrill") ? STEEL_DRILL : layer >= state.breaker ? kind.steel : 1;
     const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
-    return Math.max(1, Math.round(power(state, kind) * kind.damage * steel2 * first));
+    const perks = perkForce(state, kind) * (hasPerk(state, "force") ? PERK_FORCE : 1) * (isSteel(layer) && hasPerk(state, "steel") ? PERK_STEEL : 1);
+    return Math.max(1, Math.round(power(state, kind) * kind.damage * steel2 * first * perks));
   }
   var FRESH = 0.5;
   var strikesFirst = (state, kind) => isHeavy(kind) && hasTalent(state, "firstStrike");
@@ -875,8 +936,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     const ahead = strengthOf(state, kind) / ballLevelHealth(layer);
     const part = Math.min(1, damageAt(state.levels.power) * ballLevelHealth(layer) / wallHealth(layer));
     const rare = hasTalent(state, "rareFind") ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
-    return Math.max(1, Math.round(kind.pay * rare * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
+    return Math.max(1, Math.round(kind.pay * rare * (hasPerk(state, "collector") ? PERK_KIND : 1) * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
   }
+  var milestonePay = (state, room) => milestoneBonus(room, state.levels.bounty) * (hasPerk(state, "milestones") ? MILESTONE_PERK : 1);
   function openPay(state, open) {
     return open ? 1 + OPEN_BONUS * normalBalls(state) / ballCountAt(state.levels.balls) : 1;
   }
@@ -926,7 +988,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (roomOf(state) > roomBefore) {
       tallyRoom(state, roomBefore, state.boostSeconds > 0);
       const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), "room");
-      const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), "milestone");
+      const milestone = grantTokens(state, milestonePay(state, roomBefore), "milestone");
       events.push({ type: "room", side, at, room: roomBefore + 1, bonus, milestone, stars: steelCleared(furthestRoom(state)) - starsBefore });
     }
   }
@@ -1138,7 +1200,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (let r = roomBefore; r < roomAfter; r++) {
       tokens += grantTokens(state, roomBonus(r, state.levels.bounty), "room");
       if (isMilestone(r)) {
-        tokens += grantTokens(state, milestoneBonus(r, state.levels.bounty), "milestone");
+        tokens += grantTokens(state, milestonePay(state, r), "milestone");
         milestones.push(r + 1);
       }
     }
@@ -1151,11 +1213,13 @@ dialog button.quiet{background:none;color:#ff8a80}
       tokens: clamp(tokens)
     };
   }
+  var AWAY_NOTICED = 60;
   function catchUp(state, now) {
     const away = Math.max(0, (now - state.countedTo) / 1e3);
-    const longer = state.longAway && away >= LONG_AWAY_FROM;
+    const usual = hasPerk(state, "longDay") ? PERK_AWAY_SECONDS : OFFLINE_CAP_SECONDS;
+    const longer = state.longAway && away >= LONG_AWAY_FROM && away > usual;
     if (longer) state.longAway = false;
-    const cap = longer ? LONG_AWAY_SECONDS : OFFLINE_CAP_SECONDS;
+    const cap = longer ? LONG_AWAY_SECONDS : usual;
     const seconds = Math.min(away, cap);
     state.countedTo = now;
     const boosted = Math.min(seconds, boostTimeLeft(state));
@@ -1165,6 +1229,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const { mix, heavy, collector, splitter } = state;
     const awayMix = isUnlocked(state, "heavy") && seconds > boosted;
     if (awayMix) useMix(state, "away");
+    if (awayMix && seconds >= AWAY_NOTICED) state.awayMet = true;
     const rest = fastForward(state, seconds - boosted);
     Object.assign(state, { mix, heavy, collector, splitter });
     return {
@@ -1186,8 +1251,14 @@ dialog button.quiet{background:none;color:#ff8a80}
   function isMaxed(state, id) {
     return state.levels[id] >= upgradeDef(id).maxLevel;
   }
+  var discount = (state, cost) => hasPerk(state, "discount") ? Math.round(cost * PERK_DISCOUNT) : cost;
   function nextCost(state, id) {
-    return upgradeCost(id, state.levels[id]);
+    return discount(state, upgradeCost(id, state.levels[id]));
+  }
+  function canBuyMany(state, id, times2) {
+    let cost = 0;
+    for (let n = 0; n < times2; n++) cost += discount(state, upgradeCost(id, state.levels[id] + n));
+    return state.levels[id] + times2 <= upgradeDef(id).maxLevel && cost <= state.tokens;
   }
   function buyUpgrade(state, id) {
     if (isMaxed(state, id) || !spendTokens(state, nextCost(state, id))) return false;
@@ -1204,7 +1275,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return Math.max(...KIND_IDS.map((id) => state.ballLevels[id]));
   }
   function nextBallLevelCost(state, id) {
-    return ballLevelCost(state.ballLevels[id], bestBallLevel(state));
+    return discount(state, ballLevelCost(state.ballLevels[id], bestBallLevel(state)));
   }
   function canLevelBall(state, id) {
     return ballLevelsUnlocked(state) && (id === "normal" || isUnlocked(state, id)) && state.ballLevels[id] < MAX_BALL_LEVEL && state.tokens >= nextBallLevelCost(state, id);
@@ -1216,13 +1287,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     return true;
   }
   function plainly(state) {
-    return { ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } };
+    return { ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, perks: state.perks.filter((id) => id !== "normal"), ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } };
   }
   function plainIncome(state) {
     return incomePerSecond(plainly(state));
   }
   function currentBoostCost(state) {
-    return boostCost(plainIncome(state), state.recentBoosts);
+    return boostCost(plainIncome(state) * (hasPerk(state, "cheapTriple") ? PERK_TRIPLE : 1), state.recentBoosts);
   }
   function boostEarns(state) {
     return (incomePerSecond(state, true) - incomePerSecond(state)) * BOOST_SECONDS / boostDrain(state);
@@ -1411,7 +1482,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       case "balls":
         return state.levels.balls + g.goal <= upgradeDef("balls").maxLevel;
       case "talent":
-        return talentPoints(state) > 0;
+        return talentsUnlocked(state);
       case "star":
         return starsLeft(state) > 0 && breakerUnlocked(state) && !hasBreaker(state);
       case "breaker":
@@ -1714,7 +1785,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       addFoundStar(state);
       return { id, tokens: 0 };
     }
-    return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60)), "surprise") };
+    return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60) * (hasPerk(state, "gifts") ? PERK_GIFT : 1)), "surprise") };
   }
   function surpriseFrom(surprise, wait) {
     const longest = SURPRISE_EVERY_SECONDS[1];
@@ -1749,9 +1820,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     let times2 = 0;
     const release = () => window.clearTimeout(timer);
     const repeat = () => {
-      const more = action(times2);
+      const more2 = action(times2);
       times2 += 1;
-      if (more !== false) timer = window.setTimeout(repeat, 90);
+      if (more2 !== false) timer = window.setTimeout(repeat, 90);
     };
     button2.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -1767,6 +1838,59 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (times2 === 0) action(0);
       times2 = 0;
     });
+  }
+
+  // src/game/runs.ts
+  function nextBonus(state) {
+    return Math.max(state.bonus, runBonus(roomOf(state)));
+  }
+  function canStartNewRun(state) {
+    return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
+  }
+  function roomForMoreThan(bonus) {
+    let room = NEW_RUN_ROOM;
+    while (runBonus(room) <= bonus) room += 1;
+    return room;
+  }
+  function startNewRun(state) {
+    if (!canStartNewRun(state)) return false;
+    collectRunGoals(state);
+    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
+    const breaker = breakerStretches(state);
+    const kept = {
+      wallsBroken: wallsBroken2,
+      mixes,
+      heavySeen,
+      collectorSeen,
+      splitterSeen,
+      steelSeen,
+      breakerSeen,
+      ballLevelsSeen,
+      starsSpent,
+      starsFound,
+      longAway,
+      surprise,
+      surpriseIn,
+      starsSeen,
+      talents,
+      talentsSeen,
+      goals,
+      awayMet,
+      awaySeen,
+      holdTold,
+      countedTo,
+      bonus: nextBonus(state),
+      furthest: furthestRoom(state),
+      runs: state.runs + 1,
+      newRunSeen: true,
+      breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0,
+      // it may have cost a star, so it waits for the first steel
+      refill: Math.max(state.refill, ballCountAt(state.levels.balls))
+    };
+    Object.assign(state, newGame(countedTo), kept);
+    useMix(state, "playing");
+    startRunGoals(state);
+    return true;
   }
 
   // src/game/save.ts
@@ -2446,56 +2570,6 @@ dialog button.quiet{background:none;color:#ff8a80}
     placeBalls();
   }
 
-  // src/game/runs.ts
-  function nextBonus(state) {
-    return Math.max(state.bonus, runBonus(roomOf(state)));
-  }
-  function canStartNewRun(state) {
-    return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
-  }
-  function roomForMoreThan(bonus) {
-    let room = NEW_RUN_ROOM;
-    while (runBonus(room) <= bonus) room += 1;
-    return room;
-  }
-  function startNewRun(state) {
-    if (!canStartNewRun(state)) return false;
-    collectRunGoals(state);
-    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, countedTo } = state;
-    const breaker = breakerStretches(state);
-    const kept = {
-      wallsBroken: wallsBroken2,
-      mixes,
-      heavySeen,
-      collectorSeen,
-      splitterSeen,
-      steelSeen,
-      breakerSeen,
-      ballLevelsSeen,
-      starsSpent,
-      starsFound,
-      longAway,
-      surprise,
-      surpriseIn,
-      starsSeen,
-      talents,
-      talentsSeen,
-      goals,
-      countedTo,
-      bonus: nextBonus(state),
-      furthest: furthestRoom(state),
-      runs: state.runs + 1,
-      newRunSeen: true,
-      breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0,
-      // it may have cost a star, so it waits for the first steel
-      refill: Math.max(state.refill, ballCountAt(state.levels.balls))
-    };
-    Object.assign(state, newGame(countedTo), kept);
-    useMix(state, "playing");
-    startRunGoals(state);
-    return true;
-  }
-
   // src/ui/sound-picker.ts
   var GAP = { normal: 0.1, heavy: 0.13, coin: 0.13, jackpot: 0.3, break: 0.12, room: 0.4, milestone: 1 };
   var BUSY = 6;
@@ -2666,16 +2740,16 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function setUpSound() {
     const button2 = $("sound");
-    const draw3 = () => {
+    const draw4 = () => {
       button2.setAttribute("aria-pressed", String(on));
     };
-    draw3();
+    draw4();
     if (on) window.setTimeout(prepare, 300);
     for (const type of ["pointerup", "click", "keydown"]) window.addEventListener(type, wake, true);
     document.addEventListener("visibilitychange", update);
     button2.addEventListener("click", () => {
       on = !on;
-      draw3();
+      draw4();
       try {
         store2?.setItem(KEY, on ? "on" : "off");
       } catch {
@@ -2687,6 +2761,31 @@ dialog button.quiet{background:none;color:#ff8a80}
       wake();
       hearTap("buy");
     });
+  }
+
+  // src/ui/steel-window.ts
+  function steelRoomsText(room, stretches) {
+    const parts = Array.from({ length: stretches }, (_, i) => {
+      const last = steelEndAfter(room, i + 1);
+      const first = i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1;
+      return first === last ? formatCount(last) : `${formatCount(first)} to ${formatCount(last)}`;
+    });
+    return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? "room" : "rooms"} ${parts.join(" and ")}`;
+  }
+  function setUpSteel() {
+    const dialog5 = $("steel");
+    $("new-steel").addEventListener("click", () => {
+      game.state.steelSeen = true;
+      const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
+      setText($("steel-rooms"), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
+      if (ballLevelsUnlocked(game.state)) {
+        setText($("steel-advice"), "Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix.");
+      }
+      drawHud();
+      persist();
+      dialog5.showModal();
+    });
+    $("steel-close").addEventListener("click", () => dialog5.close());
   }
 
   // src/ui/breaker-window.ts
@@ -2737,14 +2836,156 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("breaker-close").addEventListener("click", () => dialog.close());
   }
 
+  // src/ui/perks-window.ts
+  var more = (times2) => `${Math.round((times2 - 1) * 100)}%`;
+  var hours = (seconds) => String(seconds / 3600);
+  var about = {
+    heavy: ["Heavier balls", `Heavy balls hit ${more(PERK_KIND)} harder.`],
+    collector: ["Better finds", `Hits by collectors pay ${more(PERK_KIND)} more.`],
+    cheapTriple: ["Cheap Triple speed", `Triple speed costs ${Math.round((1 - PERK_TRIPLE) * 100)}% less.`],
+    longDay: ["Long nights", `Every time away counts for up to ${hours(PERK_AWAY_SECONDS)} hours instead of ${hours(OFFLINE_CAP_SECONDS)}.`],
+    force: ["Strong team", `All balls hit ${more(PERK_FORCE)} harder.`],
+    discount: ["Discount", `Upgrades and ball levels cost ${Math.round((1 - PERK_DISCOUNT) * 100)}% less.`],
+    normal: ["Harder normal balls", `Normal balls hit ${more(PERK_KIND)} harder.`],
+    splitter: ["Harder splitters", `Splitters hit ${more(PERK_KIND)} harder.`],
+    steel: ["Soft steel", `All balls hit steel ${PERK_STEEL === 2 ? "twice" : `${PERK_STEEL} times`} as hard.`],
+    milestones: ["Big milestones", `The bonus for a milestone room is ${MILESTONE_PERK} times as large.`],
+    gifts: ["Full gifts", `Gifts hold ${PERK_GIFT} times as many tokens.`],
+    pay: ["Better pay", `You earn ${more(PERK_PAY)} more tokens.`]
+  };
+  var READ_MS2 = 800;
+  var shownAt = 0;
+  var dialog2 = $("perks");
+  var cards = [0, 1].map((slot) => {
+    const root = $(`perk-${slot}`);
+    root.addEventListener("click", () => {
+      const id = perkOffer(game.state)?.[slot];
+      if (!id || performance.now() - shownAt < READ_MS2 || !choosePerk(game.state, id)) return;
+      hearTap("milestone");
+      persist();
+      drawHud();
+      if (perkOffer(game.state)) draw();
+      else dialog2.close();
+    });
+    return root;
+  });
+  function draw() {
+    const { state } = game;
+    const offer = perkOffer(state);
+    const waiting = perksWaiting(state);
+    shownAt = performance.now();
+    setText($("perks-title"), offer ? "Choose a boost" : "Boosts of this run");
+    setText($("perks-what"), offer ? `It works until your next new run.${waiting > 1 ? ` You can choose ${waiting}, one after another.` : ""}` : state.perks.length > 0 ? "They work until your next new run." : "Every goal of this run lets you choose one of two. Look for the green edge in the goals window.");
+    $("perks-choice").hidden = !offer;
+    offer?.forEach((id, slot) => {
+      const [name, text2] = cards[slot].children;
+      setText(name, about[id][0]);
+      setText(text2, about[id][1]);
+    });
+    $("perks-have").hidden = state.perks.length === 0;
+    $("perks-have").replaceChildren(...state.perks.map((id) => {
+      const line = document.createElement("li");
+      line.append(Object.assign(document.createElement("b"), { textContent: `${about[id][0]}:` }), ` ${about[id][1]}`);
+      return line;
+    }));
+    setText($("perks-close"), offer ? "Choose later" : "Close");
+  }
+  function openPerks() {
+    draw();
+    if (!dialog2.open) dialog2.showModal();
+  }
+  function setUpPerks() {
+    $("new-perk").addEventListener("click", openPerks);
+    $("perks-open").addEventListener("click", () => {
+      $("menu").close();
+      openPerks();
+    });
+    $("perks-close").addEventListener("click", () => dialog2.close());
+  }
+
+  // src/ui/stars-window.ts
+  var dialog3 = $("stars");
+  var OFFERS = ["breaker", "income", "longer", "fourth"];
+  var sure = null;
+  var second = secondTap();
+  var starCount = (n) => `${formatCount(n)} ${n === 1 ? "star" : "stars"}`;
+  var HOUR = 3600;
+  var about2 = {
+    breaker: (s) => !breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? "You already have one." : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`,
+    income: (s) => `${format(treatIncome(s))} tokens at once. Upgrades raise it.`,
+    longer: (s) => s.longAway ? `Ready. Used up when you are away for ${LONG_AWAY_FROM / HOUR} hours or more.` : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${OFFLINE_CAP_SECONDS / HOUR}.`,
+    fourth: (s) => s.goals.fourth ? "You have it, for good." : "Four goals are open at a time instead of three, for good."
+  };
+  var thanks = {
+    breaker: () => "You have a steel breaker.",
+    income: (tokens) => `You got ${format(tokens)} tokens.`,
+    longer: () => "Ready for your next long time away.",
+    fourth: () => "A fourth goal is open."
+  };
+  function drawStars() {
+    const { state } = game;
+    const left = starsLeft(state);
+    const open = $("stars-open");
+    open.hidden = starsEarned(state) === 0;
+    open.setAttribute("aria-label", `You have ${starCount(left)}`);
+    setText($("stars-count"), formatCount(left));
+    if (!dialog3.open) return;
+    setText($("stars-left"), starCount(left));
+    setText($("stars-next"), formatCount(steelEnd(furthestRoom(state))));
+    const goal2 = nextStarGoal(state);
+    setText($("stars-goal"), goal2 === null ? "" : `Goal ${goal2} gives one too.`);
+    for (const id of OFFERS) {
+      const button2 = $(`treat-${id}`);
+      const can = canUseStars(state, id);
+      if (sure === id && !can) sure = null;
+      button2.classList.toggle("open", can);
+      button2.classList.toggle("sure", sure === id);
+      button2.setAttribute("aria-disabled", String(!can));
+      setText(button2.querySelector(".price"), starCount(STAR_COST[id]));
+      setText(button2.querySelector(".text"), sure === id ? `Tap again to use ${starCount(STAR_COST[id])}.` : about2[id](state));
+    }
+  }
+  function setUpStars() {
+    setText($("treat-income").querySelector("b"), `${STAR_HOURS} hours of tokens`);
+    const open = () => {
+      game.state.starsSeen = true;
+      sure = null;
+      setText($("stars-note"), "");
+      persist();
+      dialog3.showModal();
+      drawHud();
+    };
+    $("stars-open").addEventListener("click", open);
+    $("new-stars").addEventListener("click", open);
+    for (const id of OFFERS) {
+      $(`treat-${id}`).addEventListener("click", () => {
+        if (!canUseStars(game.state, id)) return;
+        if (sure !== id) {
+          sure = id;
+          second.ask();
+          setText($("stars-note"), "");
+        } else if (!second.tooSoon()) {
+          const tokens = treatIncome(game.state);
+          useStars(game.state, id);
+          sure = null;
+          setText($("stars-note"), thanks[id](tokens));
+          hearTap("buy");
+          persist();
+        }
+        drawHud();
+      });
+    }
+    $("stars-close").addEventListener("click", () => dialog3.close());
+  }
+
   // src/ui/goals-window.ts
-  var dialog2 = $("goals");
+  var dialog4 = $("goals");
   var button = $("goals-open");
   var fresh = $("goals-new");
-  var sure = false;
+  var sure2 = false;
   var NO_SWAP_MS = 1e3;
   var collectedAt = -Infinity;
-  var second = secondTap();
+  var second2 = secondTap();
   var say = {
     walls: (n) => `Break ${n} walls`,
     rooms: (n) => `Clear ${n} rooms`,
@@ -2779,7 +3020,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var percent = (part) => `${Math.round(part * 100)}%`;
   function rewardText(open) {
     const { bonus, tokens, star } = rewardOf(game.state, open);
-    return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens${star ? " and ★" : ""}`}`;
+    return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens${star ? " and ★" : ""}${open.run ? " and a boost" : ""}`}`;
   }
   function paused(open) {
     const each = neededOfEach(game.state, metricOf(open));
@@ -2787,13 +3028,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     const normal = normalBalls(game.state);
     return open.have > 0 && needsNoNormal(metricOf(open)) && normal > 0 ? `waits: ${formatCount(normal)} normal ${normal === 1 ? "ball" : "balls"} in the room` : "";
   }
-  var cards = Array.from({ length: MOST_OPEN_GOALS }, (_, slot) => {
+  var cards2 = Array.from({ length: MOST_OPEN_GOALS }, (_, slot) => {
     const root = document.createElement("div");
     root.className = "goal";
     root.innerHTML = '<b></b><span class="bar"><span></span></span><small></small><button type="button"></button>';
-    const [name, bar, about3, act] = root.children;
+    const [name, bar, about4, act] = root.children;
     act.addEventListener("click", () => {
-      sure = false;
+      sure2 = false;
       const open = game.state.goals.open[slot];
       if (!open) return;
       if (isDone(open)) {
@@ -2805,9 +3046,10 @@ dialog button.quiet{background:none;color:#ff8a80}
       else if (swapGoal(game.state, slot)) hearTap("buy");
       persist();
       drawHud();
+      if (open.run && perkOffer(game.state)) openPerks();
     });
     $("goal-list").append(root);
-    return { root, name, fill: bar.firstElementChild, about: about3, act };
+    return { root, name, fill: bar.firstElementChild, about: about4, act };
   });
   var nearest = (list) => list.reduce((best, g) => !best || g.have / g.goal > best.have / best.goal ? g : best, void 0);
   function drawGoals() {
@@ -2824,9 +3066,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText(button.querySelector(".waiting"), waiting > 0 ? String(waiting) : "");
     button.querySelector(".fill").style.transform = `scaleX(${shown2.have / shown2.goal})`;
     button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done` : `Goals. ${text(shown2)}: ${progress(shown2)}`;
-    if (!dialog2.open) return;
+    if (!dialog4.open) return;
     setText($("goals-bonus"), `+${percent(goalBonus(state) - 1)} tokens`);
-    cards.forEach(({ root, name, fill, about: about3, act }, slot) => {
+    cards2.forEach(({ root, name, fill, about: about4, act }, slot) => {
       const open = goals.open[slot];
       root.hidden = !open;
       if (!open) return;
@@ -2835,7 +3077,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       root.classList.toggle("run", !!open.run);
       setText(name, text(open));
       fill.style.transform = `scaleX(${open.have / open.goal})`;
-      setText(about3, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ""}${progress(open)} · ${open.double ? "double: " : ""}${!done && paused(open) || rewardText(open)}`);
+      setText(about4, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ""}${progress(open)} · ${open.double ? "double: " : ""}${!done && paused(open) || rewardText(open)}`);
       setText(act, done ? "Collect" : "Swap");
       const useless = !done && !(goals.swap && canReplace(open));
       act.classList.toggle("off", useless);
@@ -2843,38 +3085,38 @@ dialog button.quiet{background:none;color:#ff8a80}
       act.ariaLabel = `${act.textContent}: ${text(open)}`;
     });
     const can = canUseStars(state, "newGoals");
-    sure && (sure = can);
+    sure2 && (sure2 = can);
     fresh.hidden = starsEarned(state) === 0;
-    fresh.classList.toggle("sure", sure);
+    fresh.classList.toggle("sure", sure2);
     fresh.setAttribute("aria-disabled", String(!can));
-    setText(fresh, sure ? "Tap again" : `New goals: ${STAR_COST.newGoals} ★`);
+    setText(fresh, sure2 ? "Tap again" : `New goals: ${STAR_COST.newGoals} ★`);
     const count = unfinished(state);
-    setText($("goals-swap"), sure ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? "One goal waits until the green ones are done. " : ""}${goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again."}`);
+    setText($("goals-swap"), sure2 ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? "One goal waits until the green ones are done. " : ""}${goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again."}`);
   }
   function setUpGoals() {
     const open = () => {
       game.state.goals.seen = true;
-      sure = false;
+      sure2 = false;
       persist();
-      dialog2.showModal();
+      dialog4.showModal();
       drawHud();
     };
     button.addEventListener("click", open);
     $("new-goals").addEventListener("click", open);
     fresh.addEventListener("click", () => {
       if (!canUseStars(game.state, "newGoals")) return;
-      if (!sure) {
-        sure = true;
-        second.ask();
-      } else if (!second.tooSoon()) {
+      if (!sure2) {
+        sure2 = true;
+        second2.ask();
+      } else if (!second2.tooSoon()) {
         useStars(game.state, "newGoals");
-        sure = false;
+        sure2 = false;
         hearTap("buy");
         persist();
       }
       drawHud();
     });
-    $("goals-close").addEventListener("click", () => dialog2.close());
+    $("goals-close").addEventListener("click", () => dialog4.close());
     const tall = window.matchMedia("(min-height: 740px) and (orientation: portrait)");
     const put = () => tall.matches ? $("stage").before(button) : $("stage").append(button);
     tall.addEventListener?.("change", put);
@@ -2922,14 +3164,27 @@ dialog button.quiet{background:none;color:#ff8a80}
     };
     const b = { root, fill: part("span", "fill"), name: part("b", ""), cost: part("span", "cost"), what: part("span", "what") };
     b.name.textContent = name;
-    onTapOrHold(root, () => {
+    onTapOrHold(root, (times2) => {
       if (!buy()) return;
+      if (times2 >= 3) {
+        game.state.holdTold = true;
+        holdUntil = 0;
+      }
       hearTap(sound);
       persist();
       drawHud();
     });
     $("shop").append(root);
     return b;
+  }
+  var holdUntil = 0;
+  var HOLD_HINT_MS = 2e4;
+  var MANY = 10;
+  function sayHold() {
+    const { state } = game;
+    if (state.holdTold || !UPGRADES.some((u) => canBuyMany(state, u.id, MANY))) return;
+    state.holdTold = true;
+    holdUntil = performance.now() + HOLD_HINT_MS;
   }
   var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, "buy", () => buyUpgrade(game.state, u.id)) }));
   var boostButton = makeButton("boost", "Triple speed", "boost", () => buyBoost(game.state));
@@ -2973,7 +3228,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("rate"), `${income < 10 ? income.toFixed(1) : format(income)} / sec`);
     setText($("room"), `Room ${formatCount(roomOf(state) + 1)}`);
     $("back").hidden = !renderer.zoomedOut;
-    $("hint").hidden = renderer.zoomedOut || state.runs > 0 || Object.values(state.levels).some((n) => n > 0);
+    const hold = performance.now() < holdUntil;
+    setText($("hint"), hold ? "Hold to buy more" : "Hits pay tokens. Spend them below.");
+    $("hint").hidden = renderer.zoomedOut || !hold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0));
     for (const { id, ui } of upgradeButtons) {
       const level = state.levels[id];
       const maxed = isMaxed(state, id);
@@ -2983,8 +3240,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("balls-open").hidden = !unlocked;
     $("balls-open").classList.toggle("dot", talentWaiting(state));
     $("balls-open").classList.toggle("can", KIND_IDS.some((id) => (id === "normal" ? normalBalls(state) : state[id]) > 0 && canLevelBall(state, id)));
-    mixButton.hidden = !unlocked;
-    $("shop").classList.toggle("mixes", unlocked);
+    const mixes = unlocked && state.awayMet;
+    mixButton.hidden = !mixes;
+    $("shop").classList.toggle("mixes", mixes);
     const [now, next] = state.mix === "away" ? ["Away", "Playing"] : ["Playing", "Away"];
     setText(mixButton.querySelector("b"), `${now} mix`);
     setText(mixButton.querySelector(".what"), `Tap for ${next}`);
@@ -2992,11 +3250,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawStars();
     drawGoals();
     drawSurprise();
-    const balls = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : isUnlocked(state, "splitter") && !state.splitterSeen ? "New: splitters" : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? "New: ball levels" : "";
+    const balls = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : isUnlocked(state, "splitter") && !state.splitterSeen ? "New: splitters" : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? "New: ball levels" : mixes && !state.awaySeen ? "New: away mix" : "";
     if (balls) setText($("new-balls"), balls);
     setText($("new-goals"), state.runs > 0 ? "New: goals for this run" : "New: goals");
-    const news = goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : canStartNewRun(state) && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
-    for (const id of ["new-goals", "new-balls", "new-steel", "new-breaker", "new-stars", "new-run", "new-talents"]) $(id).hidden = id !== news || renderer.zoomedOut;
+    const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : canStartNewRun(state) && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
+    for (const id of ["new-perk", "new-goals", "new-balls", "new-steel", "new-breaker", "new-stars", "new-run", "new-talents"]) $(id).hidden = id !== news || renderer.zoomedOut;
     const left = Math.ceil(boostTimeLeft(state));
     const full = Math.round(BOOST_SECONDS / boostDrain(state));
     const normal = normalBalls(state);
@@ -3020,110 +3278,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawHud();
   }
 
-  // src/ui/steel-window.ts
-  function steelRoomsText(room, stretches) {
-    const parts = Array.from({ length: stretches }, (_, i) => {
-      const last = steelEndAfter(room, i + 1);
-      const first = i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1;
-      return first === last ? formatCount(last) : `${formatCount(first)} to ${formatCount(last)}`;
-    });
-    return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? "room" : "rooms"} ${parts.join(" and ")}`;
-  }
-  function setUpSteel() {
-    const dialog4 = $("steel");
-    $("new-steel").addEventListener("click", () => {
-      game.state.steelSeen = true;
-      const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
-      setText($("steel-rooms"), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
-      if (ballLevelsUnlocked(game.state)) {
-        setText($("steel-advice"), "Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix.");
-      }
-      drawHud();
-      persist();
-      dialog4.showModal();
-    });
-    $("steel-close").addEventListener("click", () => dialog4.close());
-  }
-
-  // src/ui/stars-window.ts
-  var dialog3 = $("stars");
-  var OFFERS = ["breaker", "income", "longer", "fourth"];
-  var sure2 = null;
-  var second2 = secondTap();
-  var starCount = (n) => `${formatCount(n)} ${n === 1 ? "star" : "stars"}`;
-  var HOUR = 3600;
-  var about = {
-    breaker: (s) => !breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? "You already have one." : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`,
-    income: (s) => `${format(treatIncome(s))} tokens at once. Upgrades raise it.`,
-    longer: (s) => s.longAway ? `Ready. Used up when you are away for ${LONG_AWAY_FROM / HOUR} hours or more.` : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${OFFLINE_CAP_SECONDS / HOUR}.`,
-    fourth: (s) => s.goals.fourth ? "You have it, for good." : "Four goals are open at a time instead of three, for good."
-  };
-  var thanks = {
-    breaker: () => "You have a steel breaker.",
-    income: (tokens) => `You got ${format(tokens)} tokens.`,
-    longer: () => "Ready for your next long time away.",
-    fourth: () => "A fourth goal is open."
-  };
-  function drawStars() {
-    const { state } = game;
-    const left = starsLeft(state);
-    const open = $("stars-open");
-    open.hidden = starsEarned(state) === 0;
-    open.setAttribute("aria-label", `You have ${starCount(left)}`);
-    setText($("stars-count"), formatCount(left));
-    if (!dialog3.open) return;
-    setText($("stars-left"), starCount(left));
-    setText($("stars-next"), formatCount(steelEnd(furthestRoom(state))));
-    const goal2 = nextStarGoal(state);
-    setText($("stars-goal"), goal2 === null ? "" : `Goal ${goal2} gives one too.`);
-    for (const id of OFFERS) {
-      const button2 = $(`treat-${id}`);
-      const can = canUseStars(state, id);
-      if (sure2 === id && !can) sure2 = null;
-      button2.classList.toggle("open", can);
-      button2.classList.toggle("sure", sure2 === id);
-      button2.setAttribute("aria-disabled", String(!can));
-      setText(button2.querySelector(".price"), starCount(STAR_COST[id]));
-      setText(button2.querySelector(".text"), sure2 === id ? `Tap again to use ${starCount(STAR_COST[id])}.` : about[id](state));
-    }
-  }
-  function setUpStars() {
-    setText($("treat-income").querySelector("b"), `${STAR_HOURS} hours of tokens`);
-    const open = () => {
-      game.state.starsSeen = true;
-      sure2 = null;
-      setText($("stars-note"), "");
-      persist();
-      dialog3.showModal();
-      drawHud();
-    };
-    $("stars-open").addEventListener("click", open);
-    $("new-stars").addEventListener("click", open);
-    for (const id of OFFERS) {
-      $(`treat-${id}`).addEventListener("click", () => {
-        if (!canUseStars(game.state, id)) return;
-        if (sure2 !== id) {
-          sure2 = id;
-          second2.ask();
-          setText($("stars-note"), "");
-        } else if (!second2.tooSoon()) {
-          const tokens = treatIncome(game.state);
-          useStars(game.state, id);
-          sure2 = null;
-          setText($("stars-note"), thanks[id](tokens));
-          hearTap("buy");
-          persist();
-        }
-        drawHud();
-      });
-    }
-    $("stars-close").addEventListener("click", () => dialog3.close());
-  }
-
   // src/ui/away.ts
-  var AWAY_REPORT_SECONDS = 60;
   function showAway(r) {
-    if (r.seconds < AWAY_REPORT_SECONDS || r.walls === 0 && r.tokens <= 0) return;
+    if (r.seconds < AWAY_NOTICED || r.walls === 0 && r.tokens <= 0) return;
     setText($("away-tokens"), `+${format(r.tokens)}`);
     const walls = `${formatCount(r.walls)} ${r.walls === 1 ? "wall" : "walls"} broken`;
     setText($("away-walls"), r.walls === 0 ? "No wall broke yet, but they are wearing down." : r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? "room" : "rooms"} further in.` : `${walls}.`);
@@ -3136,10 +3293,14 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("away-time"), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ""}${r.awayMix ? ", with your away mix" : ""}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ""}${r.breakerUsed ? " Your steel breaker is used up." : ""}${r.longer ? " Your longer time away is used up." : ""}`);
     $("away-tip").hidden = !lost || r.longer || r.away < LONG_AWAY_FROM || starsEarned(game.state) === 0;
     setText($("away-tip"), `For ${starCount(STAR_COST.longer)}, the next long time away counts for up to ${formatDuration(LONG_AWAY_SECONDS)}.`);
-    const dialog4 = $("away");
-    if (!dialog4.open) dialog4.showModal();
+    const dialog5 = $("away");
+    if (!dialog5.open) dialog5.showModal();
   }
   function setUpAway() {
+    $("away").addEventListener("close", () => {
+      sayHold();
+      drawHud();
+    });
     $("away-close").addEventListener("click", () => {
       $("away").close();
       $("app").inert = true;
@@ -3239,6 +3400,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   var drawChoice = () => {
     const state = withMix(game.state, shown);
     for (const id of ["playing", "away"]) $(`use-${id}`).setAttribute("aria-pressed", String(shown === id));
+    for (const id of ["mix-tabs", "mix-note"]) $(id).hidden = !game.state.awayMet;
+    $("talents-open").hidden = !talentsUnlocked(game.state);
     setText($("mix-note"), shown === game.state.mix ? "The away mix takes over when you leave." : shown === "away" ? "For when you leave. Your game keeps the playing mix until then." : "Your game is using the away mix now.");
     $("mix").classList.toggle("away", shown === "away");
     setText($("normal-count"), String(normalBalls(state)));
@@ -3265,14 +3428,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (isUnlocked(state, "collector")) state.collectorSeen = true;
     if (isUnlocked(state, "splitter")) state.splitterSeen = true;
     if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
-    shown = state.mix;
+    shown = state.awayMet && !state.awaySeen ? "away" : state.mix;
+    if (state.awayMet) state.awaySeen = true;
     for (const id of KIND_IDS) levelButton(id).classList.remove("jumped");
     drawChoice();
     drawHud();
-    const dialog4 = $("balls");
-    dialog4.showModal();
+    const dialog5 = $("balls");
+    dialog5.showModal();
     const timer = window.setInterval(drawLevels, 250);
-    dialog4.addEventListener("close", () => window.clearInterval(timer), { once: true });
+    dialog5.addEventListener("close", () => window.clearInterval(timer), { once: true });
   };
   function setUpBalls() {
     $("balls-open").addEventListener("click", openBalls);
@@ -3373,6 +3537,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       drawKinds();
       const { state } = game;
       $("run-open").hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
+      $("perks-open").hidden = state.runs === 0;
       $("menu-run").hidden = state.runs === 0;
       setText($("menu-run"), `Run ${state.runs + 1}, with ×${state.bonus} tokens. Furthest room: ${formatCount(furthestRoom(state) + 1)}.`);
       menu.showModal();
@@ -3396,7 +3561,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var SMALL_STEP = 1.5;
   var sure3 = false;
   var second4 = secondTap();
-  function draw() {
+  function draw2() {
     const { state } = game;
     const can = canStartNewRun(state);
     const bonus = nextBonus(state);
@@ -3405,6 +3570,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("run-terms").hidden = !can;
     setText($("run-furthest"), formatCount(furthestRoom(state) + 1));
     setText($("run-record"), formatCount(recordRoom(furthestRoom(state))));
+    $("run-boosts").hidden = state.perks.length === 0;
     $("run-breaker").hidden = !hasBreaker(state);
     $("run-hint").hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
     $("run-start").hidden = !can;
@@ -3412,25 +3578,25 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("run-close"), can ? "Not now" : "Back to the game");
   }
   function setUpRun() {
-    const dialog4 = $("run");
+    const dialog5 = $("run");
     const open = () => {
       $("menu").close();
       sure3 = false;
       if (furthestRoom(game.state) >= NEW_RUN_ROOM) game.state.newRunSeen = true;
-      draw();
+      draw2();
       drawHud();
-      dialog4.showModal();
-      const timer = window.setInterval(draw, 250);
-      dialog4.addEventListener("close", () => window.clearInterval(timer), { once: true });
+      dialog5.showModal();
+      const timer = window.setInterval(draw2, 250);
+      dialog5.addEventListener("close", () => window.clearInterval(timer), { once: true });
     };
     $("run-open").addEventListener("click", open);
     $("new-run").addEventListener("click", open);
-    $("run-close").addEventListener("click", () => dialog4.close());
+    $("run-close").addEventListener("click", () => dialog5.close());
     $("run-start").addEventListener("click", () => {
       if (!sure3) {
         sure3 = true;
         second4.ask();
-        draw();
+        draw2();
         return;
       }
       if (second4.tooSoon()) return;
@@ -3438,14 +3604,14 @@ dialog button.quiet{background:none;color:#ff8a80}
         replaceGame(game.state);
         refresh();
       }
-      dialog4.close();
+      dialog5.close();
     });
   }
 
   // src/ui/talents-window.ts
   var percent2 = (part) => `${Number((part * 100).toFixed(1))}%`;
   var times = (n) => n === 2 ? "twice" : `${n} times`;
-  var about2 = {
+  var about3 = {
     powerHit: () => `Every ${POWER_HIT_EVERY}th hit is ${times(POWER_HIT)} as hard.`,
     breakthrough: () => `When a normal ball breaks a wall, the next one starts with ${percent2(BREAKTHROUGH)} gone.`,
     longBoost: () => `Triple speed lasts ${formatDuration(BOOST_SECONDS * LONG_BOOST)} instead of ${formatDuration(BOOST_SECONDS)}.`,
@@ -3470,7 +3636,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     earlySplit: () => `Every ${EARLY_SPLIT_EVERY}th hit of a splitter splits it too. Best on tough walls.`
   };
   var pointsText = (n) => `${n} ${n === 1 ? "point" : "points"}`;
-  var cards2 = TALENTS.map((talent) => {
+  var cards3 = TALENTS.map((talent) => {
     const root = document.createElement("button");
     root.type = "button";
     root.id = `talent-${talent.id}`;
@@ -3482,13 +3648,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     root.addEventListener("click", () => {
       if (!toggleTalent(game.state, talent.id)) return;
       persist();
-      draw2();
+      draw3();
       drawHud();
     });
     return { talent, root, cost, text: text2 };
   });
   var branch = "normal";
-  function draw2() {
+  function draw3() {
     const { state } = game;
     setText($("talent-points"), `${pointsText(pointsLeft(state))} to spend`);
     const next = milestoneRoom(zoneOf(furthestRoom(state)));
@@ -3501,20 +3667,20 @@ dialog button.quiet{background:none;color:#ff8a80}
       tab2.classList.toggle("dot", talentWaiting(state, [id]));
       $(`tree-${id}`).hidden = id !== branch;
     }
-    for (const { talent, root, cost, text: text2 } of cards2) {
+    for (const { talent, root, cost, text: text2 } of cards3) {
       const chosen = hasTalent(state, talent.id);
       const can = canChoose(state, talent);
       root.setAttribute("aria-pressed", String(chosen));
       root.setAttribute("aria-disabled", String(!chosen && !can));
       root.classList.toggle("open", can);
       setText(cost, chosen ? "✓ Chosen" : pointsText(talentCost(talent)));
-      setText(text2, about2[talent.id](state));
+      setText(text2, about3[talent.id](state));
     }
   }
   var element = (tag, className, text2 = "") => Object.assign(document.createElement(tag), { className, textContent: text2 });
   function buildTree() {
     for (const branch2 of BRANCHES) {
-      const on2 = (step2) => cards2.filter(({ talent }) => talent.branch === branch2 && talent.step === step2).map(({ root }) => root);
+      const on2 = (step2) => cards3.filter(({ talent }) => talent.branch === branch2 && talent.step === step2).map(({ root }) => root);
       const [first, second5] = on2(3);
       const ultimate = element("div", "ultimate");
       ultimate.append(element("h3", "", "Ultimate: choose one"), first, element("div", "or", "or"), second5);
@@ -3526,21 +3692,21 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (const id of BRANCHES) {
       $(`branch-${id}`).addEventListener("click", () => {
         branch = id;
-        draw2();
+        draw3();
       });
     }
-    const dialog4 = $("talents");
+    const dialog5 = $("talents");
     const open = () => {
       game.state.talentsSeen = true;
       persist();
-      draw2();
+      draw3();
       drawHud();
       $("balls").close();
-      dialog4.showModal();
+      dialog5.showModal();
     };
     $("new-talents").addEventListener("click", open);
     $("talents-open").addEventListener("click", open);
-    $("talents-close").addEventListener("click", () => dialog4.close());
+    $("talents-close").addEventListener("click", () => dialog5.close());
   }
 
   // src/game/cheats.ts
@@ -3584,8 +3750,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   function makeSurprise(state, random) {
     state.surprise ?? (state.surprise = random() < 0.5 ? "star" : "tokens");
   }
-  function pretendAway(state, hours) {
-    state.countedTo -= hours * 36e5;
+  function pretendAway(state, hours2) {
+    state.countedTo -= hours2 * 36e5;
   }
   function finishGoals(state) {
     fillGoals(state);
@@ -3594,15 +3760,15 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/ui/test-mode.ts
   function setUpTestMode(comeBack2) {
-    const dialog4 = $("test");
+    const dialog5 = $("test");
     const room = $("test-room");
     const speed = $("test-speed");
     const tool = (id, use) => $(id).addEventListener("click", () => {
-      dialog4.close();
+      dialog5.close();
       use();
     });
     $("test-open").hidden = false;
-    $("test-open").addEventListener("click", () => dialog4.showModal());
+    $("test-open").addEventListener("click", () => dialog5.showModal());
     tool("test-close", () => {
     });
     tool("test-tokens", () => {
@@ -3640,7 +3806,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     $("test-jump").addEventListener("submit", (e) => {
       e.preventDefault();
-      dialog4.close();
+      dialog5.close();
       jumpToRoom(game.state, Number(room.value));
       refresh();
     });
@@ -3659,6 +3825,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   setUpBreaker();
   setUpStars();
   setUpGoals();
+  setUpPerks();
   setUpSurprise();
   setUpTalents();
   setUpSound();

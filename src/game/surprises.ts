@@ -1,8 +1,9 @@
 /** Surprises: now and then a gift waits in the room until the player opens it. */
 import {
-  SURPRISE_AWAY, SURPRISE_EVERY_SECONDS, SURPRISE_FIRST_SECONDS, SURPRISE_MINUTES, SURPRISE_STAR_CHANCE,
+  PERK_GIFT, SURPRISE_AWAY, SURPRISE_EVERY_SECONDS, SURPRISE_FIRST_SECONDS, SURPRISE_MINUTES, SURPRISE_STAR_CHANCE,
 } from './balance.ts';
 import { tally } from './goals.ts';
+import { hasPerk } from './perks.ts';
 import { plainIncome } from './shop.ts';
 import { addFoundStar } from './stars.ts';
 import type { GameState } from './state.ts';
@@ -36,7 +37,7 @@ export function openSurprise(state: GameState): { id: Surprise; tokens: number }
     addFoundStar(state);
     return { id, tokens: 0 };
   }
-  return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60)), 'surprise') };
+  return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60) * (hasPerk(state, 'gifts') ? PERK_GIFT : 1)), 'surprise') };
 }
 
 /** From a save. */

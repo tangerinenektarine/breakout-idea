@@ -26,6 +26,7 @@ function draw(): void {
   $('run-terms').hidden = !can;
   setText($('run-furthest'), formatCount(furthestRoom(state) + 1));
   setText($('run-record'), formatCount(recordRoom(furthestRoom(state))));
+  $('run-boosts').hidden = state.perks.length === 0;
   $('run-breaker').hidden = !hasBreaker(state);
   $('run-hint').hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
   $('run-start').hidden = !can;

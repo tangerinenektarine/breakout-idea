@@ -1,5 +1,6 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
-import { BALL_R, ballCountAt, ballStrength, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, SPLITTER, STEEL_DAMAGE } from './balance.ts';
+import { BALL_R, ballCountAt, ballStrength, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, PERK_KIND, SPLITTER, STEEL_DAMAGE } from './balance.ts';
+import { hasKindPerk } from './perks.ts';
 import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
 export interface Kind {
@@ -26,6 +27,9 @@ export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR, GIANT, SPLI
 export const SPLIT_KIND = KIND_LIST.indexOf(SPLITTER);
 export const isHeavy = (kind: Kind): boolean => kind === HEAVY || kind === GIANT;
 const idOf = (kind: Kind): KindId => (kind === NORMAL ? 'normal' : isHeavy(kind) ? 'heavy' : kind === COLLECTOR ? 'collector' : 'splitter');
+
+/** How many times as hard a boost of this run for its kind makes a ball hit. */
+export const perkForce = (state: GameState, kind: Kind): number => (hasKindPerk(state, idOf(kind)) ? PERK_KIND : 1);
 
 /** How many times as strong the level of its kind makes a ball. */
 export const strengthOf = (state: GameState, kind: Kind): number => ballStrength(state.ballLevels[idOf(kind)]);

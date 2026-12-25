@@ -330,7 +330,7 @@ export const TRIPLETS = 3;
 export const EARLY_SPLIT_EVERY = 30;
 
 /** What the treats cost in stars. */
-export const STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 5, newGoals: 1 } as const;
+export const STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 3, newGoals: 1 } as const;
 /** The income treat gives the tokens of this many hours. */
 export const STAR_HOURS = 3;
 /** A steel breaker for a star lasts for this many stretches of steel. */
@@ -364,3 +364,23 @@ export const RUN_GOAL_MINUTES = 5;
 export const RUN_RECORD = 1.1;
 /** A goal about several kinds of balls wants at least this part of an even share of each. */
 export const FAIR_SHARE = 0.5;
+
+/** Talents open once this many rooms are cleared: a little after the first heavy balls, so that not all comes at once. */
+export const TALENTS_ROOM = 31;
+
+/** Boosts for one run. One kind of ball hits this many times as hard, or finds as much more. */
+export const PERK_KIND = 1.5;
+/** All balls hit this many times as hard. */
+export const PERK_FORCE = 1.25;
+/** Upgrades and ball levels cost this part of the price. */
+export const PERK_DISCOUNT = 0.85;
+/** And Triple speed this part. */
+export const PERK_TRIPLE = 0.5;
+/** Every time away counts for up to this long. */
+export const PERK_AWAY_SECONDS = 12 * 3600;
+/** All balls hit steel this many times as hard. */
+export const PERK_STEEL = 2;
+/** Milestones, gifts and all tokens earned pay this many times as much. */
+export const MILESTONE_PERK = 5;
+export const PERK_GIFT = 8;
+export const PERK_PAY = 1.08;
