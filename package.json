@@ -8,6 +8,7 @@
     "test": "node --test test/*.test.ts",
     "test:screen": "node --test test/screen/*.test.ts",
     "pacing": "node scripts/pacing.ts",
+    "simulate": "node scripts/simulate.ts",
     "build": "npm run typecheck && node scripts/build.mjs"
   },
   "engines": {

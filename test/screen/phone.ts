@@ -10,7 +10,10 @@ import { KIND_IDS } from '../../src/game/kinds.ts';
 import { GAME_KEY, TEST_KEY } from '../../src/game/save.ts';
 import { type GameState, newGame } from '../../src/game/state.ts';
 
-const page = readFileSync(new URL('../../docs/index.html', import.meta.url));
+const built = readFileSync(new URL('../../docs/index.html', import.meta.url), 'utf8');
+/** WIDE=1 uses a wide font, like some phones and GitHub's computers, to find texts that only just fit. */
+const page = process.env.WIDE ? built.replace(/(font:[^;}]*?)(system-ui|ui-rounded)[^;}]*/g, '$1"DejaVu Sans"') : built;
+assert.ok(!process.env.WIDE || page !== built);
 const server = createServer((_request, response) => {
   response.setHeader('content-type', 'text/html; charset=utf-8');
   response.end(page);

@@ -7,7 +7,8 @@ core over more features.
 ## Project notes
 
 - `src/game/` holds the rules and knows nothing about the screen. `src/ui/` draws.
-- All tuning numbers are in `src/game/balance.ts`. After changing one, run `npm run pacing`.
+- All tuning numbers are in `src/game/balance.ts`. After changing one, run `npm run pacing`,
+  and compare ways to play with `npm run simulate` (see the top of `scripts/simulate.ts`).
 - `step()` (on screen) and `fastForward()` (time away) in `src/game/sim.ts` must earn the same,
   apart from the bonus for normal balls while the game is open (`openPay`).
 - Every token gained or spent goes through `src/game/tokens.ts`, and every star through `src/game/stars.ts`.
@@ -17,6 +18,8 @@ core over more features.
 - Before proposing a change, run `npm test`, `npm run build` and then
   `npm run test:screen`, and play it in a phone-sized browser. GitHub runs the same tests on every
   pull request. Add a screen test when a window or button changes.
+- After changing a window, also run `WIDE=1 npm run test:screen`: GitHub's font is wider.
+- Play-tests by agents (`scripts/play-test/README.md`) only when the owner asks: they are expensive.
 - The owner may not be a programmer: explain things in plain language.
 
 ## Working rules
