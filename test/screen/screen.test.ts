@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import { ballCountAt } from '../../src/game/balance.ts';
 import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
+import { currentBoostCost } from '../../src/game/shop.ts';
 import type { GameState } from '../../src/game/state.ts';
 import { gameAt, withPhone } from './phone.ts';
 
@@ -539,20 +540,37 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
-  test('Triple speed is gold when it earns more than it costs, and can be bought anyway', async () => {
-    const seen = { heavySeen: true, collectorSeen: true, tokens: 1e15 };
+  test('Triple speed looks the same with every mix, waiting and running, and says when it does not pay', async () => {
+    const seen = { heavySeen: true, collectorSeen: true };
     const heavy = ballCountAt(gameAt(60).levels.balls) - 1;
-    const looks = new Set<string>();
-    for (const change of [{}, { heavy }]) {
-      await withPhone({ save: gameAt(60, { ...seen, ...change }) }, async ({ page, text, tap }) => {
-        looks.add(await page.$eval('#boost', (b) => getComputedStyle(b).backgroundColor));
+    const [waiting, running] = [new Set<string>(), new Set<string>()];
+    // With enough tokens for many, and for one alone.
+    for (const change of [{}, { heavy }]) for (const tokens of [1e15, currentBoostCost(gameAt(60, change))]) {
+      await withPhone({ save: gameAt(60, { ...seen, ...change, tokens }) }, async ({ page, text, tap }) => {
+        const look = () => page.$eval('#boost', (b) => [b, b.querySelector('.what')!].map((e) => getComputedStyle(e)).map((c) => `${c.backgroundColor} ${c.color} ${c.boxShadow}`).join());
+        waiting.add(await look());
         assert.equal((await text('#boost .what')) === 'Costs more than it earns', 'heavy' in change);
         await tap('#boost');
         assert.match(await text('#boost .what'), /left$/);
+        running.add(await look());
       });
     }
-    assert.equal(looks.size, 2);
+    assert.deepEqual([waiting.size, running.size], [1, 1]);
   });
+
+  test('the bar of Triple speed runs from full to empty, and fills up when more is added', () => withPhone({
+    save: gameAt(60, { tokens: 1e15, heavySeen: true, collectorSeen: true, boostSeconds: 30 }),
+  }, async ({ page, tap }) => {
+    const bar = () => page.$eval('#boost', (b) => b.querySelector('.fill')!.getBoundingClientRect().width / b.getBoundingClientRect().width);
+    const near = async (part: number) => { const now = await bar(); assert.ok(Math.abs(now - part) < 0.06, `${now} ${part}`); };
+    await near(0.5);
+    await tap('#boost');
+    await near(1);
+    await page.waitForTimeout(7000);
+    assert.ok(await bar() < 0.95, 'it runs down');
+    await tap('#boost');
+    await near(1);
+  }));
 
   test('a later run has goals of its own that stand out, and cannot be swapped', async () => {
     const save = gameAt(150, { runs: 1, furthest: 330, bonus: 3, heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true });

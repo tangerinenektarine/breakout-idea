@@ -67,10 +67,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .buy.can .fill{display:none}
 .buy.can:active{transform:scale(.97)}
 #boost{grid-column:1/-1;min-height:52px}.mixes #boost{grid-column:span 6}#mix-switch{grid-column:span 4;color:var(--text)}#mix-switch:active{transform:scale(.97)}
-#boost.can.dull:not(.on){background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px var(--boost)}
-#boost.can:not(.dull){background:var(--boost);color:var(--boost-text)}
-#boost.can:not(.on,.dull) .coin{--coin:#fff6d6}
+#boost.can:not(.on){background:var(--boost);color:var(--boost-text)}
+#boost.can:not(.on) .coin{--coin:#fff6d6}
 #boost.on{background:var(--boost-off);color:var(--text)}
+#boost.on:not(.can) .cost{opacity:.5}
 #boost.on .fill{display:block;background:var(--boost);opacity:.35}
 dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:#25272c;color:var(--text);font-size:16px}
 dialog::backdrop{background:rgba(0,0,0,.65)}
@@ -132,7 +132,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="help-run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose one of two boosts for that run, and the last one gives a star.</p>
 <p>A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
 <p>Now and then a gift appears in the room. It waits until you tap it, and rarely holds a star. One can also be waiting when you come back.</p>
-<p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. It is gold when it earns more than it costs.</p>
+<p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. The button says so when it costs more than it earns.</p>
 <p>Power is how hard your balls hit. Payout is how many tokens walls pay.</p>
 <p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
 <p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder.</p>
