@@ -1,7 +1,8 @@
 /** The window with the talent tree: a tab with a branch for each kind of ball. */
 import {
-  ballCountAt, BOOST_SECONDS, BREAKTHROUGH, COMPANY_SPEED, FINDERS_FEE, FIRST_STRIKE, GIANT_DAMAGE, JACKPOT, JACKPOT_EVERY,
-  LONG_BOOST, POWER_HIT, POWER_HIT_EVERY, QUICK_HANDS, RARE_FIND, SHOCKWAVE, STEEL_DRILL,
+  ballCountAt, BOOST_SECONDS, BREAKTHROUGH, COMPANY_SPEED, EARLY_SPLIT_EVERY, FINDERS_FEE, FIRST_STRIKE, GIANT_DAMAGE, JACKPOT,
+  JACKPOT_EVERY, LONG_BOOST, LONG_SPLIT_SECONDS, POWER_HIT, POWER_HIT_EVERY, QUICK_HANDS, RARE_FIND, SHOCKWAVE, SPLIT_SECONDS, STEEL_DRILL,
+  STRONG_PAIR, TRIPLETS,
 } from '../game/balance.ts';
 import { normalBalls } from '../game/kinds.ts';
 import { formatCount, formatDuration } from '../game/numbers.ts';
@@ -37,6 +38,10 @@ const about: Record<TalentId, (state: GameState) => string> = {
     const balls = ballCountAt(s.levels.balls);
     return `The fewer collectors, the more their hits pay. With your ${s.collector} of ${balls} balls: ${percent(Math.round(100 * RARE_FIND * (1 - s.collector / balls)) / 100)} more.`;
   },
+  longSplit: () => `Splitters stay split for ${LONG_SPLIT_SECONDS} seconds instead of ${SPLIT_SECONDS}.`,
+  strongPair: () => `Splitters hit ${percent(STRONG_PAIR - 1)} harder while they are split.`,
+  triplets: () => `Splitters become ${TRIPLETS} balls instead of 2. Best while walls break quickly.`,
+  earlySplit: () => `Every ${EARLY_SPLIT_EVERY}th hit of a splitter splits it too. Best on tough walls.`,
 };
 
 const pointsText = (n: number): string => `${n} ${n === 1 ? 'point' : 'points'}`;
@@ -86,14 +91,16 @@ function draw(): void {
   }
 }
 
+const element = (tag: string, className: string, text = ''): HTMLElement =>
+  Object.assign(document.createElement(tag), { className, textContent: text });
+
 function buildTree(): void {
-  for (const { talent, root } of cards) {
-    const tree = $(`tree-${talent.branch}`);
-    // The second talent on a step is the other choice.
-    if (TALENTS.find((t) => t.branch === talent.branch && t.step === talent.step) !== talent) {
-      tree.append(Object.assign(document.createElement('div'), { className: 'or', textContent: 'or' }));
-    }
-    tree.append(root);
+  for (const branch of BRANCHES) {
+    const on = (step: number) => cards.filter(({ talent }) => talent.branch === branch && talent.step === step).map(({ root }) => root);
+    const [first, second] = on(3);
+    const ultimate = element('div', 'ultimate');
+    ultimate.append(element('h3', '', 'Ultimate: choose one'), first!, element('div', 'or', 'or'), second!);
+    $(`tree-${branch}`).append(...on(1), ...on(2), ultimate);
   }
 }
 

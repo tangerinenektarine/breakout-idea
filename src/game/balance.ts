@@ -237,6 +237,14 @@ export const FINDERS_FEE = 1.5;
 export const QUICK_HANDS = 1.15;
 /** Rare find: how much more collectors pay when hardly any ball is one. Nothing more when all are. */
 export const RARE_FIND = 0.3;
+/** Long split: how long splitters stay split. */
+export const LONG_SPLIT_SECONDS = 12;
+/** Strong pair: how many times as hard the parts of a splitter hit while it is split. */
+export const STRONG_PAIR = 1.1;
+/** Triplets: into how many balls a splitter splits. */
+export const TRIPLETS = 3;
+/** Early split: every so many hits of a splitter, that one splits by itself. */
+export const EARLY_SPLIT_EVERY = 30;
 
 /** What the treats cost in stars. For most mixes, the hours of tokens are worth more than two breakers. */
 export const STAR_COST = { breaker: 1, income: 2 } as const;

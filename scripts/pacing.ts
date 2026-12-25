@@ -8,6 +8,7 @@ import { type Ball, incomePerSecond, scatterBalls, secondsPerRoom, step, syncBal
 import { nextBonus } from '../src/game/runs.ts';
 import { furthestRoom, type GameState, roomOf } from '../src/game/state.ts';
 import type { TalentId } from '../src/game/talents.ts';
+import { isSteel } from '../src/game/zones.ts';
 import { describe, mixOf, type Options, play, switchForSteel } from './player.ts';
 
 const H = 3600;
@@ -80,12 +81,16 @@ if (part('talents')) {
   const n: TalentId[] = ['powerHit', 'breakthrough'];
   const h: TalentId[] = ['firstStrike', 'steelDrill'];
   const c: TalentId[] = ['jackpot', 'findersFee'];
+  const s: TalentId[] = ['longSplit', 'strongPair'];
+  const splitters = (state: GameState): void => (isSteel(roomOf(state)) ? mixOf(0.5, 0.5) : mixOf(0, 0, 1))(state);
   const builds: [string, (state: GameState) => void, TalentId[]][] = [
     ['Normal, no talents', switchForSteel, []],
     ['Normal, Long boost', switchForSteel, [...n, 'longBoost', ...h]], ['Normal, Good company', switchForSteel, [...n, 'company', ...h]],
     ['Half and half, no talents', mixOf(0.5, 0.5), []],
     ['Half and half, Shockwave', mixOf(0.5, 0.5), [...h, 'shockwave', ...c]], ['Half and half, Giant', mixOf(0.5, 0.5), [...h, 'giant', ...c]],
     ['Half and half, Quick hands', mixOf(0.5, 0.5), [...c, 'quickHands', ...h]], ['Half and half, Rare find', mixOf(0.5, 0.5), [...c, 'rareFind', ...h]],
+    ['Splitters, no talents', splitters, []],
+    ['Splitters, Triplets', splitters, [...s, 'triplets', ...h]], ['Splitters, Early split', splitters, [...s, 'earlySplit', ...h]],
   ];
   console.log('\nRoom after 6 h with talents   2 boosts per 15 min   never   closed all the time');
   for (const [name, mix, talents] of builds) {

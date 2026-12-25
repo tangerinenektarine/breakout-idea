@@ -139,6 +139,8 @@ test('collectors earn more than normal balls while away, but slow the rooms down
 const N: TalentId[] = ['powerHit', 'breakthrough'];
 const HV: TalentId[] = ['firstStrike', 'steelDrill'];
 const C: TalentId[] = ['jackpot', 'findersFee'];
+const S: TalentId[] = ['longSplit', 'strongPair'];
+const splitForSteel = (s: GameState): void => (isSteel(roomOf(s)) ? mixOf(0.5, 0.5) : mixOf(0, 0, 1))(s);
 /** The room after 6 hours with these talents, chosen in this order as the points come in. */
 const build = (mix: (s: GameState) => void, talents: TalentId[], o: object = {}) =>
   roomOf(play(6 * H, [], { style: 'cheapest', mix, talents, ...o }).state);
@@ -170,6 +172,17 @@ test('no branch is always best: normal balls lead a little while playing, mixes 
   assert.ok(Math.abs(away.heavy / away.collector - 1) < 0.05, text);
   // Every branch is worth having, and none makes the game run away.
   assert.ok(away.heavy > away.untalented * 1.05 && open.normal < open.untalented * 1.25, text);
+});
+
+test('splitters with talents keep up with the other builds, and both last talents have their time', () => {
+  const rooms = (mix: (s: GameState) => void, talents: TalentId[]) => play(6 * H, [3 * H, 6 * H], { style: 'cheapest', mix, talents }).marks.map((m) => roomOf(m.state));
+  const triplets = rooms(splitForSteel, [...S, 'triplets', ...HV]);
+  const early = rooms(splitForSteel, [...S, 'earlySplit', ...HV]);
+  const normal = rooms(switchForSteel, [...N, 'company', ...HV]);
+  const plain = rooms(splitForSteel, []);
+  const text = JSON.stringify({ triplets, early, normal, plain });
+  assert.ok(triplets[0]! > early[0]! && early[1]! > triplets[1]!, text);
+  for (const own of [triplets, early]) assert.ok(own[1]! > normal[1]! * 0.94 && own[1]! < normal[1]! * 1.03 && own[1]! > plain[1]! * 1.1, text);
 });
 
 test('with talents, the pace still slows down instead of running away', () => {

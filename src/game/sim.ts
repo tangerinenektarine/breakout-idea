@@ -11,6 +11,7 @@ import {
   COLLECTOR,
   COLLECTOR_CURVE,
   damageAt,
+  EARLY_SPLIT_EVERY,
   FINDERS_FEE,
   FIRST_STRIKE,
   JACKPOT,
@@ -26,17 +27,18 @@ import {
   ROOM_W,
   roomBonus,
   SHOCKWAVE,
-  SPLIT_SECONDS,
   speedAt,
   STEEL_DRILL,
+  SPLITTER,
+  STRONG_PAIR,
   wallHealth,
   wallReward,
   paidByWear,
 } from './balance.ts';
-import { extraBalls, isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, SPLIT_KIND, useMix } from './kinds.ts';
+import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, SPLIT_KIND, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
-import { boostDrain, boostTimeLeft, companySpeed, hasTalent } from './talents.ts';
+import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds } from './talents.ts';
 import { grantTokens } from './tokens.ts';
 import { isMilestone, isSteel, steelCleared } from './zones.ts';
 
@@ -48,6 +50,12 @@ export interface Ball {
   dy: number;
   /** Hits so far, for Power hit and Jackpot. */
   hits: number;
+  /** Seconds that this splitter stays split because of Early split. */
+  splitFor: number;
+  /** The balls that split off this one. They come after all own balls in the list. */
+  others: Ball[];
+  /** 0 for a ball you own, 1 or 2 for one that split off. */
+  part: number;
 }
 
 export type GameEvent =
@@ -72,31 +80,49 @@ export function makeBall(index: number): Ball {
     dy: Math.sin(a) * (quadrant < 2 ? -1 : 1),
     // Spread out, so that the special hits do not all come at once.
     hits: (index * 7) % JACKPOT_EVERY,
+    splitFor: 0,
+    others: [],
+    part: 0,
   };
 }
 
 /**
- * The other half of a splitter turns left, right or back, at a slope of its own, so that the two
- * do not move in line. It looks random, but the same `seed` always gives the same direction.
+ * A ball that splits off turns left, right or back, at a slope of its own, so that no two parts
+ * move in line. It looks random, but the same `seed` always gives the same direction.
  */
-function otherHalf(half: Ball, seed: number): Ball {
-  const turn = Math.floor(((seed * 0.754878) % 1) * 3);
-  const angle = ((35 + 20 * ((seed * 0.618034) % 1)) * Math.PI) / 180;
+function splitOff(ball: Ball, part: number, seed: number): Ball {
+  // The first two that split off never turn the same way.
+  const turn = (Math.floor(((seed * 0.754878) % 1) * 3) + part) % 3;
+  const angle = ((35 + 20 * (((seed + part) * 0.618034) % 1)) * Math.PI) / 180;
   return {
-    ...half,
-    dx: Math.cos(angle) * Math.sign(half.dx) * (turn === 0 ? 1 : -1),
-    dy: Math.sin(angle) * Math.sign(half.dy) * (turn === 1 ? 1 : -1),
+    ...ball,
+    dx: Math.cos(angle) * Math.sign(ball.dx) * (turn === 0 ? 1 : -1),
+    dy: Math.sin(angle) * Math.sign(ball.dy) * (turn === 1 ? 1 : -1),
+    splitFor: 0,
+    others: [],
+    part,
   };
 }
 
+export const isSplit = (ball: Ball): boolean => ball.part > 0 || ball.others.length > 0;
+
+/** Bring the list in line with the balls you own, followed by what split off them. */
 export function syncBalls(balls: Ball[], state: GameState): void {
   const want = ballCountAt(state.levels.balls);
+  const own = balls.findIndex((b) => b.part > 0);
+  if (own >= 0) balls.length = own;
   while (balls.length < want) balls.push(makeBall(balls.length));
-  const extra = extraBalls(state);
-  while (balls.length < want + extra) {
-    balls.push(otherHalf(balls[state.heavy + balls.length - want]!, balls.length + state.wallsBroken));
+  balls.length = want;
+  const early = hasTalent(state, 'earlySplit');
+  for (let i = 0; i < want; i++) {
+    const ball = balls[i]!;
+    const splitter = i >= state.heavy && i < state.heavy + state.splitter;
+    if (!splitter || !early) ball.splitFor = 0;
+    const others = splitter && (state.split > 0 || ball.splitFor > 0) ? splitParts(state) - 1 : 0;
+    while (ball.others.length < others) ball.others.push(splitOff(ball, ball.others.length + 1, i + want + state.wallsBroken + ball.hits));
+    ball.others.length = others;
+    if (others > 0) balls.push(...ball.others);
   }
-  balls.length = want + extra;
 }
 
 /** Spread the balls out, for picking up a game that was already running. */
@@ -131,6 +157,9 @@ const strikesFirst = (state: GameState, kind: Kind): boolean => isHeavy(kind) &&
 /** Is this hit of a ball, counted from 1, a Power hit? */
 const isPowerHit = (state: GameState, kind: Kind, hit: number): boolean =>
   kind === NORMAL && hit % POWER_HIT_EVERY === 0 && hasTalent(state, 'powerHit');
+
+/** How many times as hard a splitter hits while it is split. */
+const splitForce = (state: GameState): number => (hasTalent(state, 'strongPair') ? STRONG_PAIR : 1);
 
 /** The part a new wall has already lost when a ball of this kind broke the one before. */
 const headStart = (state: GameState, kind: Kind): number =>
@@ -179,7 +208,8 @@ function hitWall(state: GameState, open: boolean, kind: Kind, ball: Ball, bounce
   const power = isPowerHit(state, kind, ball.hits);
   const jackpot = isJackpot(state, kind, ball.hits);
   const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1), 'hit');
-  const damage = hitDamage(state, kind, layer) * (power ? POWER_HIT : 1);
+  const damage = hitDamage(state, kind, layer) * (power ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1);
+  if (kind === SPLITTER && ball.part === 0 && ball.hits % EARLY_SPLIT_EVERY === 0 && hasTalent(state, 'earlySplit')) ball.splitFor = splitSeconds(state);
   hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: power || jackpot }, events);
   if (isHeavy(kind) && hasTalent(state, 'shockwave')) {
     const opposite = damagedSide(state, ((bounced + 2) % 4) as Side);
@@ -215,7 +245,7 @@ function hurtWall(
   wall.hp = freshWall(wall.layer, start);
   worn += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, extra), 'wall');
   state.wallsBroken += 1;
-  if (state.splitter > 0) state.split = SPLIT_SECONDS;
+  if (state.splitter > 0) state.split = splitSeconds(state);
   events.push({ type: 'break', side, at, layer, reward, paid, worn, start });
   if (roomOf(state) > roomBefore) {
     const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
@@ -238,12 +268,15 @@ export function step(state: GameState, balls: Ball[], seconds: number, open = tr
     const boosted = state.boostSeconds > 0;
     if (state.splitter > 0 || balls.length > ballCountAt(state.levels.balls)) syncBalls(balls, state);
     const { split, wallsBroken } = state;
-    const dt = Math.min(left, boosted ? boostTimeLeft(state) : left, split > 0 ? split : left);
+    let dt = Math.min(left, boosted ? boostTimeLeft(state) : left, split > 0 ? split : left);
+    const timed = state.splitter > 0 ? balls.filter((b) => b.splitFor > 0).map((ball) => ({ ball, before: ball.splitFor })) : [];
+    for (const { before } of timed) dt = Math.min(dt, before);
     balls.forEach((ball, i) => {
       const kind = kindOfBall(state, i);
       moveBall(state, open, kind, ball, ballSpeed(state, kind, boosted) * dt, events);
     });
     if (boosted) state.boostSeconds = Math.max(0, state.boostSeconds - dt * boostDrain(state));
+    for (const { ball, before } of timed) if (ball.splitFor === before) ball.splitFor = Math.max(0, before - dt);
     if (state.wallsBroken === wallsBroken) state.split = Math.max(0, split - dt);
     left -= dt;
   }
@@ -329,14 +362,23 @@ function breakShares(state: GameState, rates: number[]): number[] {
   return damage.map((d) => d / sum(damage));
 }
 
-/** The same with the extra halves, for as much of the room as they are there. */
+/** The part of the time that a splitter is split because of Early split alone. */
+function earlyPart(state: GameState, rates: number[]): number {
+  if (state.splitter === 0 || !hasTalent(state, 'earlySplit')) return 0;
+  return Math.min(1, (splitSeconds(state) * rates[SPLIT_KIND]!) / state.splitter / EARLY_SPLIT_EVERY);
+}
+
+/** The same with everything that splits off, counted in hits as hard as those of a whole splitter. */
 function splitRates(state: GameState, boosted: boolean): number[] {
   const rates = hitRates(state, boosted);
   if (state.splitter === 0) return rates;
-  const all = rates.map((rate, i) => (i === SPLIT_KIND ? 2 * rate : rate));
-  const [alone, split] = [roomTime(state, rates), roomTime(state, all)];
-  const time = Math.max(split, alone - SPLIT_SECONDS * (alone / split - 1));
-  return rates.map((rate, i) => (i === SPLIT_KIND ? rate * (1 + Math.min(1, SPLIT_SECONDS / time)) : rate));
+  const full = splitParts(state) * splitForce(state);
+  const between = 1 + earlyPart(state, rates) * (full - 1);
+  const at = (n: number) => rates.map((rate, i) => (i === SPLIT_KIND ? n * rate : rate));
+  // Split for a while after each wall, and in between only as much as Early split does.
+  const [slow, fast] = [roomTime(state, at(between)), roomTime(state, at(full))];
+  const time = Math.max(fast, slow - splitSeconds(state) * (slow / fast - 1));
+  return at(between + (full - between) * Math.min(1, splitSeconds(state) / time));
 }
 
 /** Estimated seconds for the current room, starting from full walls. */
@@ -409,7 +451,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
     wall.hp = freshWall(wall.layer, headStart(state, kind));
     tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, 1), 'wall');
     state.wallsBroken += 1;
-    if (state.splitter > 0) state.split = SPLIT_SECONDS;
+    if (state.splitter > 0) state.split = splitSeconds(state);
     if (roomOf(state) > room) {
       room = roomOf(state);
       damage = KIND_LIST.map((each) => hitDamage(state, each, room));
@@ -417,7 +459,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
     }
   };
 
-  const hit = (k: number): void => {
+  const hit = (k: number, force = 1): void => {
     // The left and right walls are hit more often, as on screen, so the walls do not break all at once.
     // Those that are done for this room pass their hits on.
     sideways += toSides;
@@ -428,12 +470,15 @@ export function fastForward(state: GameState, seconds: number): Progress {
     const kind = KIND_LIST[k]!;
     count[k]!++;
     if (pay[k]! > 0) tokens += grantTokens(state, pay[k]! * (isJackpot(state, kind, count[k]!) ? JACKPOT : 1), 'hit');
-    hurt(state.walls[side], k, damage[k]! * (isPowerHit(state, kind, count[k]!) ? POWER_HIT : 1));
+    hurt(state.walls[side], k, damage[k]! * (isPowerHit(state, kind, count[k]!) ? POWER_HIT : 1) * force);
     if (shock[k]) hurt(state.walls[damagedSide(state, ((side + 2) % 4) as Side)], k, Math.ceil(damage[k]! * SHOCKWAVE));
   };
 
-  // While the splitters are split, their other halves hit as well.
+  // While splitters are split, what split off them hits as well.
   const perHit = seconds / total;
+  const parts = splitParts(state) - 1;
+  const strong = splitForce(state);
+  const early = earlyPart(state, normalRates);
   let halves = 0;
   for (let n = 0; n < total; n++) {
     let k = 0;
@@ -443,11 +488,17 @@ export function fastForward(state: GameState, seconds: number): Progress {
     }
     turn[k]! -= total;
 
-    hit(k);
-    if (state.split <= 0) continue;
-    halves += normalRates[SPLIT_KIND]! * Math.min(perHit, state.split);
+    if (state.splitter === 0) {
+      hit(k);
+      continue;
+    }
+    // The part of the splitters that is split right now.
+    const now = state.split > 0 ? 1 : early;
+    hit(k, k === SPLIT_KIND ? 1 + now * (strong - 1) : 1);
+    if (now === 0) continue;
+    halves += normalRates[SPLIT_KIND]! * perHit * parts * now;
     state.split = Math.max(0, state.split - perHit);
-    for (; halves >= 1; halves--) hit(SPLIT_KIND);
+    for (; halves >= 1; halves--) hit(SPLIT_KIND, strong);
   }
   const roomAfter = roomOf(state);
   const milestones: number[] = [];

@@ -1,8 +1,9 @@
 /** Draws the room. Reads the game state but never changes it. */
-import { ballCountAt, COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth } from '../game/balance.ts';
+import { COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth } from '../game/balance.ts';
 import { isHeavy, kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import { type Ball, ballSpeed, type GameEvent, sideLength } from '../game/sim.ts';
+import { type Ball, ballSpeed, type GameEvent, isSplit, sideLength } from '../game/sim.ts';
+import { splitParts } from '../game/talents.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
 import { isMilestone, isSteel, milestoneRoom, nextSteel, STEEL_ROOMS, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
@@ -500,14 +501,19 @@ export class Renderer {
         continue;
       }
       if (kind === SPLITTER) {
-        // Two halves with a gap. Once split, each ball shows only its own half, a little larger.
-        const extra = i >= ballCountAt(state.levels.balls);
-        const split = balls.length > ballCountAt(state.levels.balls);
+        // Pieces with gaps between them. Once split, each ball shows only its own piece, a little larger.
+        const pieces = splitParts(state);
+        const split = isSplit(b);
         ctx.fillStyle = SPLIT;
-        for (const half of split ? [extra ? 1 : -1] : [-1, 1]) {
-          const r = kind.radius;
+        for (const piece of split ? [b.part] : Array.from({ length: pieces }, (_, n) => n)) {
+          // Two halves lie left and right. Of three, one is on top.
+          const middle = pieces === 2 ? Math.PI * (1 - piece) : Math.PI * ((2 * piece) / pieces - 0.5);
+          const size = split ? kind.radius * (pieces === 2 ? 1 : 1.35) : kind.radius - 0.6;
+          const out = split ? -size * (pieces === 2 ? 0.4 : 0.55) : 0.6;
+          const [x, y] = [b.x + Math.cos(middle) * out, b.y + Math.sin(middle) * out];
           ctx.beginPath();
-          ctx.arc(b.x + half * (split ? -r * 0.4 : 0.6), b.y, split ? r : r - 0.6, half * -Math.PI / 2, half * Math.PI / 2);
+          ctx.moveTo(x, y);
+          ctx.arc(x, y, size, middle - Math.PI / pieces, middle + Math.PI / pieces);
           ctx.fill();
         }
         continue;

@@ -63,7 +63,7 @@ dialog h2{margin:0 0 12px;font-size:24px;line-height:1.1}
 dialog p{margin:0 0 12px}#steel svg{display:block;width:100%;margin:0 0 14px}#run .big{margin-bottom:10px;font-size:32px;white-space:nowrap}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:4px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--coin);border-radius:8px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
-#breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--boost);color:var(--boost-text);font-weight:800}dialog button.outline{background:none;color:var(--text);border:2px solid var(--fill)}#talent-points{font-size:18px}.tree{margin-bottom:14px}dialog button.talent{position:relative;margin:0 0 16px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;font-weight:500;background:var(--ground);color:var(--card-text);border:2px solid var(--fill)}.talent b{color:var(--text)}.talent .price{font-size:14px;font-weight:800;white-space:nowrap}.talent .text{grid-column:1/-1;font-size:14px}.talent:not(:last-child)::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);width:3px;height:16px;background:var(--fill)}.talent:has(+.or)::after{display:none}.talent.open{border-color:var(--can)}.talent.open .price{color:var(--can)}.talent[aria-pressed=true]{border-color:var(--boost);background:var(--boost-off);color:var(--text)}.talent[aria-pressed=true] .price{color:var(--boost)}.talent[aria-disabled=true]{opacity:.6}.or{margin:-12px 0 4px;text-align:center;color:var(--card-text);font-size:14px}.tree>:last-child{margin-bottom:0}#talents .tabs button{padding:0 2px;flex:1 1 auto}#balls-open,.tabs button{position:relative}.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:var(--boost);border:2px solid var(--ground)}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
+#breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--boost);color:var(--boost-text);font-weight:800}dialog button.outline{background:none;color:var(--text);border:2px solid var(--fill)}#talent-points{font-size:18px}.tree{margin-bottom:14px}dialog button.talent{position:relative;margin:0 0 16px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;font-weight:500;background:var(--ground);color:var(--card-text);border:2px solid var(--fill)}.talent b{color:var(--text)}.talent .price{font-size:14px;font-weight:800;white-space:nowrap}.talent .text{grid-column:1/-1;font-size:14px}.talent:not(:last-child)::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);width:3px;height:16px;background:var(--fill)}.talent:has(+.or)::after{display:none}.talent.open{border-color:var(--can)}.talent.open .price{color:var(--can)}.talent[aria-pressed=true]{border-color:var(--boost);background:var(--boost-off);color:var(--text)}.talent[aria-pressed=true] .price{color:var(--boost)}.talent[aria-disabled=true]{opacity:.6}.or{margin:-12px 0 4px;text-align:center;color:var(--card-text);font-size:14px}.tree>:last-child,.ultimate>:last-child{margin-bottom:0}.ultimate{padding:10px;border-radius:18px;border:2px solid var(--boost)}.ultimate h3{margin:0 0 8px;font-size:16px;color:var(--boost);text-align:center}.ultimate .or{margin:-8px 0 8px}#talents .tabs{gap:0;padding:3px}#talents .tabs button{width:auto;padding:0 3px;flex:1 1 auto;font-size:15px}#balls-open,.tabs button{position:relative}.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:var(--boost);border:2px solid var(--ground)}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
 dialog button.quiet{background:none;color:#ff8a80}
 #test-open{min-height:44px;border-radius:12px;background:#d6409f;color:#fff;font-weight:800}
 #test-jump{display:flex;align-items:center;gap:8px}#test-jump button{width:auto;padding:0 20px;margin:0}
@@ -71,6 +71,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:389px){#boost b,#boost .cost,#mix-switch b{font-size:14px}#mix-switch svg{width:15px}}
 @media (max-width:374px),(orientation:landscape) and (max-width:700px){
+#talents{padding:18px 14px}#talents .tabs button{font-size:13px;padding:0 1px}
 #talents .tabs{gap:0;padding:3px}#talents .tabs button{font-size:14px}#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
@@ -161,10 +162,11 @@ dialog button.quiet{background:none;color:#ff8a80}
 <dialog id="talents" aria-labelledby="talents-title">
 <h2 id="talents-title">Talents</h2>
 <p><b id="talent-points"></b><br><span id="talent-next"></span></p>
-<div class="tabs"><button id="branch-normal" type="button">Normal</button><button id="branch-heavy" type="button">Heavy</button><button id="branch-collector" type="button">Collector</button></div>
+<div class="tabs"><button id="branch-normal" type="button">Normal</button><button id="branch-heavy" type="button">Heavy</button><button id="branch-collector" type="button">Collector</button><button id="branch-splitter" type="button">Splitter</button></div>
 <div id="tree-normal" class="tree"></div>
 <div id="tree-heavy" class="tree"></div>
 <div id="tree-collector" class="tree"></div>
+<div id="tree-splitter" class="tree"></div>
 <p>Tap a chosen talent to take it back. Changing is always free, and a new run keeps your points and talents.</p>
 <button id="talents-close" type="button">Done</button>
 </dialog>
@@ -388,6 +390,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   var FINDERS_FEE = 1.5;
   var QUICK_HANDS = 1.15;
   var RARE_FIND = 0.3;
+  var LONG_SPLIT_SECONDS = 12;
+  var STRONG_PAIR = 1.1;
+  var TRIPLETS = 3;
+  var EARLY_SPLIT_EVERY = 30;
   var STAR_COST = { breaker: 1, income: 2 };
   var STAR_HOURS = 3;
   var SURPRISE_EVERY_SECONDS = [30 * 60, 90 * 60];
@@ -396,7 +402,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var SURPRISE_STAR_CHANCE = 0.05;
 
   // src/game/talents.ts
-  var BRANCHES = ["normal", "heavy", "collector"];
+  var BRANCHES = ["normal", "heavy", "collector", "splitter"];
   var TALENTS = [
     { id: "powerHit", branch: "normal", step: 1, name: "Power hit" },
     { id: "breakthrough", branch: "normal", step: 2, name: "Breakthrough" },
@@ -409,7 +415,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     { id: "jackpot", branch: "collector", step: 1, name: "Jackpot" },
     { id: "findersFee", branch: "collector", step: 2, name: "Finder’s fee" },
     { id: "quickHands", branch: "collector", step: 3, name: "Quick hands" },
-    { id: "rareFind", branch: "collector", step: 3, name: "Rare find" }
+    { id: "rareFind", branch: "collector", step: 3, name: "Rare find" },
+    { id: "longSplit", branch: "splitter", step: 1, name: "Long split" },
+    { id: "strongPair", branch: "splitter", step: 2, name: "Strong pair" },
+    { id: "triplets", branch: "splitter", step: 3, name: "Triplets" },
+    { id: "earlySplit", branch: "splitter", step: 3, name: "Early split" }
   ];
   var talentCost = (talent) => TALENT_COSTS[talent.step - 1];
   function hasTalent(state, id) {
@@ -459,6 +469,12 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function boostTimeLeft(state) {
     return state.boostSeconds / boostDrain(state);
+  }
+  function splitSeconds(state) {
+    return hasTalent(state, "longSplit") ? LONG_SPLIT_SECONDS : SPLIT_SECONDS;
+  }
+  function splitParts(state) {
+    return hasTalent(state, "triplets") ? TRIPLETS : 2;
   }
 
   // src/game/state.ts
@@ -530,7 +546,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
     s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
     s.splitter = int(r.splitter, ballCountAt(s.levels.balls) - s.heavy - s.collector);
-    s.split = Math.min(SPLIT_SECONDS, Math.max(0, num(r.split, 0)));
+    s.split = Math.min(LONG_SPLIT_SECONDS, Math.max(0, num(r.split, 0)));
     const mixes = r.mixes ?? {};
     const balls = ballCountAt(s.levels.balls);
     s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls, collector: s.collector / balls, splitter: s.splitter / balls };
@@ -619,9 +635,6 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (index < state.heavy + state.splitter || index >= balls) return SPLITTER;
     return index >= balls - state.collector ? COLLECTOR : NORMAL;
   }
-  function extraBalls(state) {
-    return state.split > 0 ? state.splitter : 0;
-  }
 
   // src/game/tokens.ts
   var EARNED = /* @__PURE__ */ new Set(["wall", "room", "milestone", "hit"]);
@@ -650,26 +663,41 @@ dialog button.quiet{background:none;color:#ff8a80}
       dx: Math.cos(a) * (quadrant === 0 || quadrant === 3 ? 1 : -1),
       dy: Math.sin(a) * (quadrant < 2 ? -1 : 1),
       // Spread out, so that the special hits do not all come at once.
-      hits: index * 7 % JACKPOT_EVERY
+      hits: index * 7 % JACKPOT_EVERY,
+      splitFor: 0,
+      others: [],
+      part: 0
     };
   }
-  function otherHalf(half, seed) {
-    const turn = Math.floor(seed * 0.754878 % 1 * 3);
-    const angle = (35 + 20 * (seed * 0.618034 % 1)) * Math.PI / 180;
+  function splitOff(ball, part, seed) {
+    const turn = (Math.floor(seed * 0.754878 % 1 * 3) + part) % 3;
+    const angle = (35 + 20 * ((seed + part) * 0.618034 % 1)) * Math.PI / 180;
     return {
-      ...half,
-      dx: Math.cos(angle) * Math.sign(half.dx) * (turn === 0 ? 1 : -1),
-      dy: Math.sin(angle) * Math.sign(half.dy) * (turn === 1 ? 1 : -1)
+      ...ball,
+      dx: Math.cos(angle) * Math.sign(ball.dx) * (turn === 0 ? 1 : -1),
+      dy: Math.sin(angle) * Math.sign(ball.dy) * (turn === 1 ? 1 : -1),
+      splitFor: 0,
+      others: [],
+      part
     };
   }
+  var isSplit = (ball) => ball.part > 0 || ball.others.length > 0;
   function syncBalls(balls, state) {
     const want = ballCountAt(state.levels.balls);
+    const own = balls.findIndex((b) => b.part > 0);
+    if (own >= 0) balls.length = own;
     while (balls.length < want) balls.push(makeBall(balls.length));
-    const extra = extraBalls(state);
-    while (balls.length < want + extra) {
-      balls.push(otherHalf(balls[state.heavy + balls.length - want], balls.length + state.wallsBroken));
+    balls.length = want;
+    const early2 = hasTalent(state, "earlySplit");
+    for (let i = 0; i < want; i++) {
+      const ball = balls[i];
+      const splitter = i >= state.heavy && i < state.heavy + state.splitter;
+      if (!splitter || !early2) ball.splitFor = 0;
+      const others = splitter && (state.split > 0 || ball.splitFor > 0) ? splitParts(state) - 1 : 0;
+      while (ball.others.length < others) ball.others.push(splitOff(ball, ball.others.length + 1, i + want + state.wallsBroken + ball.hits));
+      ball.others.length = others;
+      if (others > 0) balls.push(...ball.others);
     }
-    balls.length = want + extra;
   }
   function scatterBalls(balls, random) {
     for (const ball of balls) {
@@ -689,6 +717,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var FRESH = 0.5;
   var strikesFirst = (state, kind) => isHeavy(kind) && hasTalent(state, "firstStrike");
   var isPowerHit = (state, kind, hit) => kind === NORMAL && hit % POWER_HIT_EVERY === 0 && hasTalent(state, "powerHit");
+  var splitForce = (state) => hasTalent(state, "strongPair") ? STRONG_PAIR : 1;
   var headStart = (state, kind) => kind === NORMAL && hasTalent(state, "breakthrough") ? BREAKTHROUGH : 0;
   var isJackpot = (state, kind, hit) => kind === COLLECTOR && hit % JACKPOT_EVERY === 0 && hasTalent(state, "jackpot");
   var breakPay = (state, kind) => kind === COLLECTOR && hasTalent(state, "findersFee") ? FINDERS_FEE : 1;
@@ -719,7 +748,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     const power = isPowerHit(state, kind, ball.hits);
     const jackpot = isJackpot(state, kind, ball.hits);
     const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1), "hit");
-    const damage = hitDamage(state, kind, layer) * (power ? POWER_HIT : 1);
+    const damage = hitDamage(state, kind, layer) * (power ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1);
+    if (kind === SPLITTER && ball.part === 0 && ball.hits % EARLY_SPLIT_EVERY === 0 && hasTalent(state, "earlySplit")) ball.splitFor = splitSeconds(state);
     hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: power || jackpot }, events);
     if (isHeavy(kind) && hasTalent(state, "shockwave")) {
       const opposite = damagedSide(state, (bounced + 2) % 4);
@@ -750,7 +780,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     wall.hp = freshWall(wall.layer, start2);
     worn += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, extra), "wall");
     state.wallsBroken += 1;
-    if (state.splitter > 0) state.split = SPLIT_SECONDS;
+    if (state.splitter > 0) state.split = splitSeconds(state);
     events.push({ type: "break", side, at, layer, reward, paid, worn, start: start2 });
     if (roomOf(state) > roomBefore) {
       const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), "room");
@@ -768,12 +798,15 @@ dialog button.quiet{background:none;color:#ff8a80}
       const boosted = state.boostSeconds > 0;
       if (state.splitter > 0 || balls.length > ballCountAt(state.levels.balls)) syncBalls(balls, state);
       const { split, wallsBroken: wallsBroken2 } = state;
-      const dt = Math.min(left, boosted ? boostTimeLeft(state) : left, split > 0 ? split : left);
+      let dt = Math.min(left, boosted ? boostTimeLeft(state) : left, split > 0 ? split : left);
+      const timed = state.splitter > 0 ? balls.filter((b) => b.splitFor > 0).map((ball) => ({ ball, before: ball.splitFor })) : [];
+      for (const { before } of timed) dt = Math.min(dt, before);
       balls.forEach((ball, i) => {
         const kind = kindOfBall(state, i);
         moveBall(state, open, kind, ball, ballSpeed(state, kind, boosted) * dt, events);
       });
       if (boosted) state.boostSeconds = Math.max(0, state.boostSeconds - dt * boostDrain(state));
+      for (const { ball, before } of timed) if (ball.splitFor === before) ball.splitFor = Math.max(0, before - dt);
       if (state.wallsBroken === wallsBroken2) state.split = Math.max(0, split - dt);
       left -= dt;
     }
@@ -846,13 +879,19 @@ dialog button.quiet{background:none;color:#ff8a80}
     const damage = damageRates(state, rates, false);
     return damage.map((d) => d / sum(damage));
   }
+  function earlyPart(state, rates) {
+    if (state.splitter === 0 || !hasTalent(state, "earlySplit")) return 0;
+    return Math.min(1, splitSeconds(state) * rates[SPLIT_KIND] / state.splitter / EARLY_SPLIT_EVERY);
+  }
   function splitRates(state, boosted) {
     const rates = hitRates(state, boosted);
     if (state.splitter === 0) return rates;
-    const all = rates.map((rate, i) => i === SPLIT_KIND ? 2 * rate : rate);
-    const [alone, split] = [roomTime(state, rates), roomTime(state, all)];
-    const time = Math.max(split, alone - SPLIT_SECONDS * (alone / split - 1));
-    return rates.map((rate, i) => i === SPLIT_KIND ? rate * (1 + Math.min(1, SPLIT_SECONDS / time)) : rate);
+    const full = splitParts(state) * splitForce(state);
+    const between = 1 + earlyPart(state, rates) * (full - 1);
+    const at = (n) => rates.map((rate, i) => i === SPLIT_KIND ? n * rate : rate);
+    const [slow, fast] = [roomTime(state, at(between)), roomTime(state, at(full))];
+    const time = Math.max(fast, slow - splitSeconds(state) * (slow / fast - 1));
+    return at(between + (full - between) * Math.min(1, splitSeconds(state) / time));
   }
   function secondsPerRoom(state, boosted = false) {
     return roomTime(state, splitRates(state, boosted));
@@ -904,14 +943,14 @@ dialog button.quiet{background:none;color:#ff8a80}
       wall.hp = freshWall(wall.layer, headStart(state, kind));
       tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, 1), "wall");
       state.wallsBroken += 1;
-      if (state.splitter > 0) state.split = SPLIT_SECONDS;
+      if (state.splitter > 0) state.split = splitSeconds(state);
       if (roomOf(state) > room) {
         room = roomOf(state);
         damage = KIND_LIST.map((each) => hitDamage(state, each, room));
         pay = KIND_LIST.map((each) => hitPay(state, each, room));
       }
     };
-    const hit = (k) => {
+    const hit = (k, force = 1) => {
       sideways += toSides;
       const leftRight = sideways >= 1;
       if (leftRight) sideways -= 1;
@@ -920,10 +959,13 @@ dialog button.quiet{background:none;color:#ff8a80}
       const kind = KIND_LIST[k];
       count[k]++;
       if (pay[k] > 0) tokens += grantTokens(state, pay[k] * (isJackpot(state, kind, count[k]) ? JACKPOT : 1), "hit");
-      hurt(state.walls[side], k, damage[k] * (isPowerHit(state, kind, count[k]) ? POWER_HIT : 1));
+      hurt(state.walls[side], k, damage[k] * (isPowerHit(state, kind, count[k]) ? POWER_HIT : 1) * force);
       if (shock[k]) hurt(state.walls[damagedSide(state, (side + 2) % 4)], k, Math.ceil(damage[k] * SHOCKWAVE));
     };
     const perHit = seconds / total;
+    const parts = splitParts(state) - 1;
+    const strong = splitForce(state);
+    const early2 = earlyPart(state, normalRates);
     let halves = 0;
     for (let n = 0; n < total; n++) {
       let k = 0;
@@ -932,11 +974,16 @@ dialog button.quiet{background:none;color:#ff8a80}
         if (turn[i] > turn[k]) k = i;
       }
       turn[k] -= total;
-      hit(k);
-      if (state.split <= 0) continue;
-      halves += normalRates[SPLIT_KIND] * Math.min(perHit, state.split);
+      if (state.splitter === 0) {
+        hit(k);
+        continue;
+      }
+      const now = state.split > 0 ? 1 : early2;
+      hit(k, k === SPLIT_KIND ? 1 + now * (strong - 1) : 1);
+      if (now === 0) continue;
+      halves += normalRates[SPLIT_KIND] * perHit * parts * now;
       state.split = Math.max(0, state.split - perHit);
-      for (; halves >= 1; halves--) hit(SPLIT_KIND);
+      for (; halves >= 1; halves--) hit(SPLIT_KIND, strong);
     }
     const roomAfter = roomOf(state);
     const milestones = [];
@@ -1688,13 +1735,17 @@ dialog button.quiet{background:none;color:#ff8a80}
           continue;
         }
         if (kind === SPLITTER) {
-          const extra = i >= ballCountAt(state.levels.balls);
-          const split = balls.length > ballCountAt(state.levels.balls);
+          const pieces = splitParts(state);
+          const split = isSplit(b);
           ctx.fillStyle = SPLIT;
-          for (const half of split ? [extra ? 1 : -1] : [-1, 1]) {
-            const r = kind.radius;
+          for (const piece of split ? [b.part] : Array.from({ length: pieces }, (_, n) => n)) {
+            const middle = pieces === 2 ? Math.PI * (1 - piece) : Math.PI * (2 * piece / pieces - 0.5);
+            const size = split ? kind.radius * (pieces === 2 ? 1 : 1.35) : kind.radius - 0.6;
+            const out = split ? -size * (pieces === 2 ? 0.4 : 0.55) : 0.6;
+            const [x, y] = [b.x + Math.cos(middle) * out, b.y + Math.sin(middle) * out];
             ctx.beginPath();
-            ctx.arc(b.x + half * (split ? -r * 0.4 : 0.6), b.y, split ? r : r - 0.6, half * -Math.PI / 2, half * Math.PI / 2);
+            ctx.moveTo(x, y);
+            ctx.arc(x, y, size, middle - Math.PI / pieces, middle + Math.PI / pieces);
             ctx.fill();
           }
           continue;
@@ -2505,7 +2556,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     rareFind: (s) => {
       const balls = ballCountAt(s.levels.balls);
       return `The fewer collectors, the more their hits pay. With your ${s.collector} of ${balls} balls: ${percent(Math.round(100 * RARE_FIND * (1 - s.collector / balls)) / 100)} more.`;
-    }
+    },
+    longSplit: () => `Splitters stay split for ${LONG_SPLIT_SECONDS} seconds instead of ${SPLIT_SECONDS}.`,
+    strongPair: () => `Splitters hit ${percent(STRONG_PAIR - 1)} harder while they are split.`,
+    triplets: () => `Splitters become ${TRIPLETS} balls instead of 2. Best while walls break quickly.`,
+    earlySplit: () => `Every ${EARLY_SPLIT_EVERY}th hit of a splitter splits it too. Best on tough walls.`
   };
   var pointsText = (n) => `${n} ${n === 1 ? "point" : "points"}`;
   var cards = TALENTS.map((talent) => {
@@ -2549,13 +2604,14 @@ dialog button.quiet{background:none;color:#ff8a80}
       setText(text, about2[talent.id](state));
     }
   }
+  var element = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
   function buildTree() {
-    for (const { talent, root } of cards) {
-      const tree = $(`tree-${talent.branch}`);
-      if (TALENTS.find((t) => t.branch === talent.branch && t.step === talent.step) !== talent) {
-        tree.append(Object.assign(document.createElement("div"), { className: "or", textContent: "or" }));
-      }
-      tree.append(root);
+    for (const branch2 of BRANCHES) {
+      const on2 = (step2) => cards.filter(({ talent }) => talent.branch === branch2 && talent.step === step2).map(({ root }) => root);
+      const [first, second] = on2(3);
+      const ultimate = element("div", "ultimate");
+      ultimate.append(element("h3", "", "Ultimate: choose one"), first, element("div", "or", "or"), second);
+      $(`tree-${branch2}`).append(...on2(1), ...on2(2), ultimate);
     }
   }
   function setUpTalents() {

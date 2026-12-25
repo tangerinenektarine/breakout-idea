@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ballCountAt, BOOST_MAX_SECONDS, HEAVY, SPLIT_SECONDS, SPLITTER, wallHealth } from '../src/game/balance.ts';
+import { ballCountAt, BOOST_MAX_SECONDS, EARLY_SPLIT_EVERY, HEAVY, LONG_SPLIT_SECONDS, SPLIT_SECONDS, SPLITTER, wallHealth } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
-import { addNormalBall, extraBalls, isUnlocked, kindOfBall, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
+import { addNormalBall, isUnlocked, kindOfBall, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { type Ball, catchUp, fastForward, incomePerSecond, scatterBalls, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, restore } from '../src/game/state.ts';
+import type { TalentId } from '../src/game/talents.ts';
 
 /** `power`: levels more than usual for the room, so that walls break faster. */
 function at(room: number, kinds: { heavy?: number; collector?: number; splitter?: number }, power = 0): GameState {
@@ -46,7 +47,7 @@ test('when a wall breaks each becomes two, never more, for a fixed time after th
     step(s, balls, 0.01);
   };
   breakOne(0);
-  assert.deepEqual([balls.length, extraBalls(s)], [own + 4, 4]);
+  assert.equal(balls.length, own + 4);
   assert.ok(balls.slice(own).every((_, i) => kindOfBall(s, own + i) === SPLITTER));
   step(s, balls, SPLIT_SECONDS - 1);
   breakOne(1);
@@ -151,6 +152,123 @@ test('a save keeps splitters, and older or broken saves still load', () => {
   const old = reload({ ...s, splitter: undefined, split: undefined, splitterSeen: undefined, mixes: { playing: { heavy: 0.1, collector: 0 }, away: null } });
   assert.deepEqual([old.heavy, old.splitter, old.split, old.splitterSeen, old.mixes.playing.splitter], [3, 0, 0, false, 0]);
   const bad = reload({ ...s, splitter: 1e9, split: 1e9, mixes: { playing: { heavy: 0.5, collector: 0.2, splitter: 9 } } });
-  assert.deepEqual([normalBalls(bad), bad.split], [0, SPLIT_SECONDS]);
+  assert.deepEqual([normalBalls(bad), bad.split], [0, LONG_SPLIT_SECONDS]);
   assert.ok(Math.abs(bad.mixes.playing.splitter - 0.3) < 1e-9);
+});
+
+/** A game in which no wall ever breaks. */
+function tough(talents: TalentId[]): { s: GameState; balls: Ball[]; own: number } {
+  const s = at(401, { splitter: 6 });
+  s.talents = talents;
+  s.walls.forEach((w) => { w.hp = wallHealth(w.layer) * 1e6; });
+  const balls: Ball[] = [];
+  syncBalls(balls, s);
+  return { s, balls, own: balls.length };
+}
+
+test('Long split: splitters stay split for 12 seconds', () => {
+  for (const [talents, seconds] of [[[], 10], [['longSplit'], 12]] as [TalentId[], number][]) {
+    const s = at(200, { splitter: 4 });
+    s.talents = talents;
+    s.walls[0].hp = 1;
+    const balls: Ball[] = [];
+    syncBalls(balls, s);
+    while (s.split === 0) step(s, balls, 0.01);
+    assert.equal(s.split, seconds);
+    assert.equal(reload(s).split, seconds);
+  }
+});
+
+test('Strong pair: every part hits a tenth harder, but only while split', () => {
+  const { s, balls } = tough(['longSplit', 'strongPair']);
+  const shares = () => {
+    const found = new Set<string>();
+    for (const e of step(s, balls, 3)) if (e.type === 'hit' && e.kind === SPLITTER) found.add(e.share.toPrecision(6));
+    return [...found].map(Number);
+  };
+  const whole = shares();
+  s.split = 9;
+  const split = shares();
+  assert.deepEqual([whole.length, split.length], [1, 1]);
+  assert.ok(Math.abs(split[0]! / whole[0]! - 1.1) < 1e-4);
+});
+
+test('Triplets: three balls, that all go different ways', () => {
+  const { s, balls, own } = tough(['longSplit', 'strongPair', 'triplets']);
+  s.split = 5;
+  syncBalls(balls, s);
+  assert.equal(balls.length, own + 12);
+  for (const ball of balls.slice(0, own).filter((b) => b.others.length > 0)) {
+    const three = [ball, ...ball.others];
+    assert.deepEqual(three.map((b) => b.part), [0, 1, 2]);
+    for (const [a, b] of [[0, 1], [0, 2], [1, 2]] as const) {
+      assert.ok(three[a]!.dx * three[b]!.dx + three[a]!.dy * three[b]!.dy < 0.4);
+    }
+  }
+  s.talents = [];
+  syncBalls(balls, s);
+  assert.equal(balls.length, own + 6, 'taking it back leaves two');
+  step(s, balls, 5.1);
+  step(s, balls, 0.01);
+  assert.equal(balls.length, own);
+});
+
+test('Early split: a splitter also splits by itself after every 30th hit of its own', () => {
+  const { s, balls, own } = tough(['longSplit', 'strongPair', 'earlySplit']);
+  const counts = new Set<number>();
+  for (let i = 0; i < 3000; i++) {
+    const before = balls.slice(0, own).map((b) => b.hits);
+    step(s, balls, 0.02);
+    counts.add(balls.length - own);
+    balls.slice(0, own).forEach((b, n) => {
+      const turned30 = Math.floor(b.hits / EARLY_SPLIT_EVERY) > Math.floor(before[n]! / EARLY_SPLIT_EVERY);
+      if (kindOfBall(s, n) !== SPLITTER) assert.equal(b.splitFor, 0);
+      else if (turned30) assert.ok(b.splitFor > 11.9);
+    });
+  }
+  assert.equal(s.split, 0);
+  assert.ok(counts.size > 2 && Math.max(...counts) <= 6, `${[...counts]}`); // one by one, not all together
+  s.talents = ['longSplit', 'strongPair'];
+  syncBalls(balls, s);
+  assert.equal(balls.length, own);
+});
+
+test('time away goes as fast as time on screen with every splitter talent', () => {
+  for (const last of ['triplets', 'earlySplit'] as const) for (const [power, kinds] of [[14, { splitter: 99 }], [0, { splitter: 99 }], [8, { heavy: 6, collector: 6, splitter: 8 }]] as const) {
+    const start = at(330, kinds, power);
+    start.talents = ['longSplit', 'strongPair', last];
+    const balls: Ball[] = [];
+    syncBalls(balls, start);
+    let seed = 7;
+    scatterBalls(balls, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+    // The first few splits come at uneven times, so start with a game that runs already.
+    for (let t = 0; t < 60; t += 0.05) step(start, balls, 0.05, false);
+    while (start.walls.some((w) => w.layer !== start.walls[0].layer)) step(start, balls, 0.05, false);
+    start.tokens = 0;
+    const away = structuredClone(start);
+    const goal = start.wallsBroken + 32;
+    let seconds = 0;
+    for (; start.wallsBroken < goal; seconds += 0.05) step(start, balls, 0.05, false);
+    let [early, late, end] = [0, 2 * seconds, away];
+    while (late - early > 0.02) {
+      const middle = (early + late) / 2;
+      const s = structuredClone(away);
+      fastForward(s, middle);
+      if (s.wallsBroken >= goal) [late, end] = [middle, s];
+      else early = middle;
+    }
+    const about = `${last}, power +${power}, ${JSON.stringify(kinds)}`;
+    assert.ok(Math.abs(late / seconds - 1) < 0.03, `${about}: ${seconds} s on screen, ${late} s away`);
+    assert.ok(Math.abs(end.tokens / start.tokens - 1) < 0.03, `${about}: ${start.tokens} tokens on screen, ${end.tokens} away`);
+  }
+});
+
+test('Triplets is best while walls break quickly, Early split on tough walls', () => {
+  const time = (last: TalentId, power: number) => {
+    const s = at(330, { splitter: 99 }, power);
+    s.talents = ['longSplit', 'strongPair', last];
+    return secondsPerRoom(s);
+  };
+  assert.ok(time('triplets', 20) < time('earlySplit', 20) * 0.9);
+  assert.ok(time('earlySplit', 0) < time('triplets', 0) * 0.9);
 });
