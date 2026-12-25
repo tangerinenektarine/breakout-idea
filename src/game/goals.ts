@@ -89,8 +89,6 @@ export interface OpenGoal {
   run?: true;
   /** Does it give double? Bought with a star. */
   double?: true;
-  /** The tokens it gives, from when it was done: waiting to collect it changes nothing. */
-  pay?: number;
 }
 
 export interface GoalState {
@@ -223,11 +221,17 @@ function runGoal(state: GameState, done: number): OpenGoal {
 
 const runGoalsLeft = (state: GameState): boolean => state.runs > 0 && state.goals.runDone < RUN_GOAL_COUNT;
 
-/** Puts the goal of this run in the place of another, which is kept as it is. One that gets done by itself stays. */
+/** The fourth place always holds a goal that gives double. */
+function doubleFourth(goals: GoalState): void {
+  const fourth = goals.open[OPEN_GOALS];
+  if (fourth && !fourth.run) fourth.double = true;
+}
+
+/** Puts the goal of this run in the place of another, which is kept as it is. One that gets done by itself stays, and so does the fourth. */
 function placeRunGoal(state: GameState): void {
   const { goals } = state;
   if (!runGoalsLeft(state) || goals.open.some((g) => g.run)) return;
-  const free = goals.open.filter((g, i) => !isDone(g) && goals.open.some((o, j) => j !== i && sortOf(o) === 'itself'));
+  const free = goals.open.filter((g, i) => i < OPEN_GOALS && !isDone(g) && goals.open.some((o, j) => j !== i && sortOf(o) === 'itself'));
   if (free.length === 0) return; // after collecting one
   const away = free.reduce((a, b) => (b.have / b.goal < a.have / a.goal ? b : a));
   goals.aside = away;
@@ -238,13 +242,13 @@ function placeRunGoal(state: GameState): void {
 function look(state: GameState): void {
   for (const open of state.goals.open) {
     if (metricOf(open) === 'reach') open.have = Math.min(open.goal, Math.max(open.have, roomOf(state) + 1));
-    settle(state, open);
   }
 }
 
 /** A new run has goals of its own. What was done in the one before is collected first. */
-export function startRunGoals(state: GameState): void {
+export function startRunGoals(state: GameState, collected: readonly number[]): void {
   const { goals } = state;
+  for (const i of collected) replace(state, i);
   const slot = goals.open.findIndex((g) => g.run);
   goals.runDone = 0;
   goals.shares = null;
@@ -252,19 +256,15 @@ export function startRunGoals(state: GameState): void {
   if (slot >= 0) goals.open[slot] = runGoal(state, 0);
 }
 
-/**
- * Before a new run: collects every goal that is done, so that its tokens stay in the run they were earned in.
- * fillGoals() fills the empty places afterwards.
- */
-export function collectAllGoals(state: GameState): void {
+/** Before a new run: collects every goal that is done, so that nothing is lost. The places of others get new goals after it. */
+export function collectAllGoals(state: GameState): number[] {
   look(state);
   const { open } = state.goals;
   let slot: number;
   while ((slot = open.findIndex((g) => g.run && isDone(g))) >= 0) collectGoal(state, slot);
-  while ((slot = open.findIndex(isDone)) >= 0) {
-    collectGoal(state, slot);
-    open.splice(slot, 1);
-  }
+  const done = open.flatMap((g, i) => (isDone(g) ? [i] : []));
+  for (const i of done) collectGoal(state, i);
+  return done;
 }
 
 /** Makes sure that three goals are open. */
@@ -272,6 +272,7 @@ export function fillGoals(state: GameState): void {
   if (!goalsUnlocked(state)) return;
   const { open } = state.goals;
   while (open.length < slotsOf(state.goals)) open.push(nextGoal(state, open));
+  doubleFourth(state.goals);
   placeRunGoal(state);
   look(state);
 }
@@ -281,7 +282,6 @@ export function tally(state: GameState, metric: Metric, times = 1): void {
   for (const open of state.goals.open) {
     if (metricOf(open) !== metric) continue;
     open.have = Math.min(open.goal, open.have + times);
-    settle(state, open);
   }
 }
 
@@ -359,16 +359,11 @@ export interface Reward {
   star: boolean;
 }
 
-/** A goal that has just been done keeps what it gives. */
-function settle(state: GameState, open: OpenGoal): void {
-  if (isDone(open) && open.pay === undefined && (open.again || open.run)) open.pay = rewardOf(state, open).tokens;
-}
-
-/** What collecting this goal gives, if it is done now. */
+/** What collecting this goal gives now: the tokens follow what you earn now, and not when it was done. */
 export function rewardOf(state: GameState, open: OpenGoal): Reward {
   const times = open.double ? 2 : 1;
   const minutes = open.run ? RUN_GOAL_MINUTES : open.again ? GOAL_REPEAT_MINUTES * times : 0;
-  if (minutes > 0) return { bonus: 0, tokens: open.pay ?? Math.round(plainIncome(state) * minutes * 60), star: !!open.run && state.goals.runDone === RUN_GOAL_COUNT - 1 };
+  if (minutes > 0) return { bonus: 0, tokens: Math.round(plainIncome(state) * minutes * 60), star: !!open.run && state.goals.runDone === RUN_GOAL_COUNT - 1 };
   return { bonus: GOAL_BONUS * times, tokens: 0, star: (state.goals.done.length + 1) % GOAL_STAR_EVERY === 0 };
 }
 
@@ -445,6 +440,7 @@ export function replaceUnfinished(state: GameState): void {
 function replace(state: GameState, slot: number, last?: Metric): void {
   const { open } = state.goals;
   open[slot] = nextGoal(state, open.filter((_, i) => i !== slot), [], last);
+  doubleFourth(state.goals);
 }
 
 function sharesFrom(raw: unknown): Shares | null {
@@ -476,8 +472,7 @@ export function goalsFrom(raw: unknown): GoalState {
     const again = o.again === true;
     const run = RUN_GOALS.some((g) => g.id === o.id);
     if (!again && !run && goals.done.includes(o.id)) return null;
-    return { id: o.id, goal: count(o.goal), have: Math.min(count(o.goal), count(o.have)), again, ...(run && { run }), ...(o.double === true && !run && { double: true }),
-      ...(typeof o.pay === 'number' && o.pay >= 0 && Number.isFinite(o.pay) && count(o.have) >= count(o.goal) && { pay: o.pay }) };
+    return { id: o.id, goal: count(o.goal), have: Math.min(count(o.goal), count(o.have)), again, ...(run && { run }), ...(o.double === true && !run && { double: true }) };
   };
   for (const item of Array.isArray(r.open) ? r.open : []) {
     const open = goalFrom(item);

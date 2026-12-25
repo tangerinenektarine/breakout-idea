@@ -24,9 +24,10 @@ export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, r
  * player sees what they do, also next to Triple speed. It fades out room by room, and is over at `until`.
  */
 export const FIRST_HEAVY = { strength: 2.5, until: 60 };
-export function firstHeavy(room: number): number {
-  const left = (FIRST_HEAVY.until - room) / (FIRST_HEAVY.until - HEAVY.unlockRoom);
-  return room < HEAVY.unlockRoom || left <= 0 ? 1 : FIRST_HEAVY.strength ** left;
+export const firstHeavy = (room: number): number => fading(FIRST_HEAVY, HEAVY.unlockRoom, room);
+function fading({ strength, until }: { strength: number; until: number }, from: number, room: number): number {
+  const left = (until - room) / (until - from);
+  return room < from || left <= 0 ? 1 : strength ** left;
 }
 
 /**
@@ -37,6 +38,12 @@ export function firstHeavy(room: number): number {
  */
 export const COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7, steel: STEEL_DAMAGE };
 export const COLLECTOR_CURVE = 0.8;
+/**
+ * The first collectors find this many times as much in the room where they unlock, like the first heavy
+ * balls, so that a few of them pay off next to normal balls. It is over when they pay off by themselves.
+ */
+export const FIRST_COLLECTOR = { strength: 2, until: 120 };
+export const firstCollector = (room: number): number => fading(FIRST_COLLECTOR, COLLECTOR.unlockRoom, room);
 /** The same for how far ahead their ball level is. Much higher, and staying in one room to collect would never stop paying off. */
 export const COLLECTOR_LEVEL_CURVE = 0.3;
 
@@ -368,7 +375,11 @@ export const FAIR_SHARE = 0.5;
 /** Talents open once this many rooms are cleared: a little after the first heavy balls, so that not all comes at once. */
 export const TALENTS_ROOM = 31;
 
-/** Boosts for one run. One kind of ball hits this many times as hard, or finds as much more. */
+/** After the goals of a run, every so many rooms past the old record give one more boost for that run. */
+export const PERK_ROOMS = 100;
+/** The most boosts in one run. Without an end, one endless run would be better than starting new ones. */
+export const MAX_PERKS = 12;
+/** Boosts for one run. Choosing one again adds less every time: see PERK_EFFECT. One kind of ball hits this many times as hard, or finds as much more. */
 export const PERK_KIND = 1.5;
 /** All balls hit this many times as hard. */
 export const PERK_FORCE = 1.25;
@@ -378,9 +389,13 @@ export const PERK_DISCOUNT = 0.85;
 export const PERK_TRIPLE = 0.5;
 /** Every time away counts for up to this long. */
 export const PERK_AWAY_SECONDS = 12 * 3600;
+/** And this much longer when it is chosen again. */
+export const PERK_AWAY_MORE = 4 * 3600;
 /** All balls hit steel this many times as hard. */
 export const PERK_STEEL = 2;
 /** Milestones, gifts and all tokens earned pay this many times as much. */
 export const MILESTONE_PERK = 5;
-export const PERK_GIFT = 8;
+export const PERK_GIFT = 2;
 export const PERK_PAY = 1.08;
+/** And gifts come this many times as often: how much they hold alone hardly matters. */
+export const PERK_GIFT_OFTEN = 2;

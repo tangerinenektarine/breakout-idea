@@ -1,5 +1,5 @@
 /** The window where you choose your kinds of balls. */
-import { ballCountAt, FIRST_HEAVY, firstHeavy, JUMP_EVERY } from '../game/balance.ts';
+import { ballCountAt, FIRST_COLLECTOR, FIRST_HEAVY, firstCollector, firstHeavy, JUMP_EVERY } from '../game/balance.ts';
 import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type Special, withMix } from '../game/kinds.ts';
 import { format, formatDuration } from '../game/numbers.ts';
 import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLevelCost } from '../game/shop.ts';
@@ -57,6 +57,8 @@ const drawChoice = () => {
   setText($('talents-open'), talentWaiting(state) ? `Talents (${pointsLeft(state)})` : 'Talents');
   setText($('heavy-about'), state.runs === 0 && firstHeavy(roomOf(state)) > 1
     ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : 'Slow, but hit much harder.');
+  setText($('collector-about'), state.runs === 0 && firstCollector(roomOf(state)) > 1
+    ? `Hit weakly, but get paid extra. Even more until room ${FIRST_COLLECTOR.until}.` : 'Hit weakly, but get paid extra.');
   drawLevels();
   for (const boosted of [false, true]) {
     const end = boosted ? '-boosted' : '';

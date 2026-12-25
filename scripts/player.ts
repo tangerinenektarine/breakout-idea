@@ -1,8 +1,8 @@
 /** A simple pretend player, used by the pacing report and the tests. */
-import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, PERK_AWAY_SECONDS, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { canReplace, collectGoal, fillGoals, metricOf, sortOf, swapGoal } from '../src/game/goals.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
-import { choosePerk, hasPerk, type PerkId, perkOffer } from '../src/game/perks.ts';
+import { awayCap, choosePerk, type PerkId, perkOffer } from '../src/game/perks.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
 import { boostFits, breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, hasBreaker, isMaxed, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
@@ -109,7 +109,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
     const here = o.present?.(t) ?? true;
     if (here && gone >= LONG_AWAY_FROM) state.longAway = false;
     gone = here ? 0 : gone + tick;
-    if (!o.cap || gone <= (state.longAway ? LONG_AWAY_SECONDS : hasPerk(state, 'longDay') ? PERK_AWAY_SECONDS : OFFLINE_CAP_SECONDS)) {
+    if (!o.cap || gone <= (state.longAway ? LONG_AWAY_SECONDS : awayCap(state))) {
       syncBalls(balls, state);
       step(state, balls, tick, o.open ?? here);
     }

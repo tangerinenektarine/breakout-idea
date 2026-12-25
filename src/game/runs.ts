@@ -25,7 +25,7 @@ export function roomForMoreThan(bonus: number): number {
 
 export function startNewRun(state: GameState): boolean {
   if (!canStartNewRun(state)) return false;
-  collectAllGoals(state);
+  const collected = collectAllGoals(state);
   const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
   const breaker = breakerStretches(state);
   const kept = {
@@ -39,6 +39,6 @@ export function startNewRun(state: GameState): boolean {
   };
   Object.assign(state, newGame(countedTo), kept);
   useMix(state, 'playing');
-  startRunGoals(state);
+  startRunGoals(state, collected);
   return true;
 }

@@ -1,4 +1,4 @@
-import { NEW_RUN_ROOM } from '../game/balance.ts';
+import { MAX_PERKS, NEW_RUN_ROOM, PERK_ROOMS } from '../game/balance.ts';
 import { GOALS } from '../game/goals.ts';
 import { isUnlocked, SPECIALS } from '../game/kinds.ts';
 import { formatCount } from '../game/numbers.ts';
@@ -21,6 +21,8 @@ function drawKinds(): void {
   $('help-normal').hidden = !isUnlocked(game.state, 'heavy');
   for (const id of SPECIALS) $(`help-${id}`).hidden = !isUnlocked(game.state, id);
   setText($('help-goals'), String(GOALS.length));
+  setText($('help-perks'), String(PERK_ROOMS));
+  setText($('help-perks-most'), String(MAX_PERKS));
   $('help-run').hidden = furthestRoom(game.state) < NEW_RUN_ROOM;
   $('help-levels').hidden = !ballLevelsUnlocked(game.state);
 }
