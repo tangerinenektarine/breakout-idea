@@ -48,6 +48,7 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
   onTapOrHold(root, () => {
     if (!buy()) return;
     hearTap(sound);
+    persist(); // so that another tab that takes over has it
     drawHud();
   });
   $('shop').append(root);
@@ -132,6 +133,7 @@ export function drawHud(): void {
     : isUnlocked(state, 'splitter') && !state.splitterSeen ? 'New: splitters'
     : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? 'New: ball levels' : '';
   if (balls) setText($('new-balls'), balls);
+  setText($('new-goals'), state.runs > 0 ? 'New: goals for this run' : 'New: goals');
   const news = goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'

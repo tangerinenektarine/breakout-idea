@@ -101,6 +101,7 @@ export function setUpBalls(): void {
       if (now === before) return true;
       const jumped = now % JUMP_EVERY === 0;
       hearTap(jumped ? 'milestone' : 'buy');
+      persist();
       if (jumped) {
         button.classList.remove('jumped');
         void button.offsetWidth; // starts the flash again

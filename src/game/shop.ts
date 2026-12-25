@@ -62,11 +62,16 @@ export function levelBall(state: GameState, id: KindId): boolean {
 }
 
 /**
- * Tokens per second with normal balls and without steel: changing balls or waiting for a moment changes nothing.
- * They count as having your best level, so that prices and gifts do not depend on which kind that is.
+ * The game with only normal balls and without steel: changing balls or waiting for a moment changes nothing.
+ * They count as having your best level, so that prices, gifts and goals do not depend on which kind that is.
  */
+export function plainly(state: GameState): GameState {
+  return { ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } };
+}
+
+/** Tokens per second like that. */
 export function plainIncome(state: GameState): number {
-  return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } });
+  return incomePerSecond(plainly(state));
 }
 
 export function currentBoostCost(state: GameState): number {

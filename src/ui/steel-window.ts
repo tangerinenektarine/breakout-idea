@@ -7,13 +7,14 @@ import { $, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
 
-/** "rooms 211 to 220 and 311 to 320": the next stretches of steel from this room on. */
+/** "rooms 211 to 220 and 311 to 320", or "room 220" in the last one: the next stretches of steel from this room on. */
 export function steelRoomsText(room: number, stretches: number): string {
   const parts = Array.from({ length: stretches }, (_, i) => {
     const last = steelEndAfter(room, i + 1);
-    return `${formatCount(i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1)} to ${formatCount(last)}`;
+    const first = i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1;
+    return first === last ? formatCount(last) : `${formatCount(first)} to ${formatCount(last)}`;
   });
-  return `rooms ${parts.join(' and ')}`;
+  return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? 'room' : 'rooms'} ${parts.join(' and ')}`;
 }
 
 export function setUpSteel(): void {

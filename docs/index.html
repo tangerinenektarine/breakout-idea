@@ -1215,8 +1215,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     tally(state, "level");
     return true;
   }
+  function plainly(state) {
+    return { ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } };
+  }
   function plainIncome(state) {
-    return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } });
+    return incomePerSecond(plainly(state));
   }
   function currentBoostCost(state) {
     return boostCost(plainIncome(state), state.recentBoosts);
@@ -1431,7 +1434,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function roomsWithoutBuying(state, seconds) {
     const room = roomOf(state);
     const slower = Math.max(1.01, (wallHealth(room + 20) / wallHealth(room)) ** (1 / 20));
-    return Math.log(1 + seconds * (slower - 1) / secondsPerRoom({ ...state, breaker: Infinity })) / Math.log(slower);
+    return Math.log(1 + seconds * (slower - 1) / secondsPerRoom(plainly(state))) / Math.log(slower);
   }
   var PER_ROOM = { walls: 4, byHeavy: 2, byCollector: 1.5, bySplitter: 2, whileSplit: 2 };
   var TIMELESS = ["buy", "gift", "level", "steelBare"];
@@ -1484,13 +1487,17 @@ dialog button.quiet{background:none;color:#ff8a80}
     goals.open[goals.open.indexOf(away)] = runGoal(state, goals.runDone);
   }
   function look(state) {
-    for (const open of state.goals.open) if (metricOf(open) === "reach") open.have = Math.min(open.goal, Math.max(open.have, roomOf(state) + 1));
+    for (const open of state.goals.open) {
+      if (metricOf(open) === "reach") open.have = Math.min(open.goal, Math.max(open.have, roomOf(state) + 1));
+      settle(state, open);
+    }
   }
   function startRunGoals(state) {
     const { goals } = state;
     const slot = goals.open.findIndex((g) => g.run);
     goals.runDone = 0;
     goals.shares = null;
+    goals.seen = false;
     if (slot >= 0) goals.open[slot] = runGoal(state, 0);
   }
   function collectRunGoals(state) {
@@ -1506,7 +1513,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     look(state);
   }
   function tally(state, metric, times2 = 1) {
-    for (const open of state.goals.open) if (metricOf(open) === metric) open.have = Math.min(open.goal, open.have + times2);
+    for (const open of state.goals.open) {
+      if (metricOf(open) !== metric) continue;
+      open.have = Math.min(open.goal, open.have + times2);
+      settle(state, open);
+    }
   }
   var BY = { heavy: "byHeavy", collector: "byCollector", splitter: "bySplitter" };
   var ONLY = { normal: "onlyNormal", heavy: "onlyHeavy", collector: "onlyCollector", splitter: "onlySplitter" };
@@ -1560,10 +1571,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     tally(state, "steel");
     if (room >= state.breaker) tally(state, "steelBare");
   }
+  function settle(state, open) {
+    if (isDone(open) && open.pay === void 0 && (open.again || open.run)) open.pay = rewardOf(state, open).tokens;
+  }
   function rewardOf(state, open) {
     const times2 = open.double ? 2 : 1;
     const minutes = open.run ? RUN_GOAL_MINUTES : open.again ? GOAL_REPEAT_MINUTES * times2 : 0;
-    if (minutes > 0) return { bonus: 0, tokens: Math.round(plainIncome(state) * minutes * 60), star: !!open.run && state.goals.runDone === RUN_GOAL_COUNT - 1 };
+    if (minutes > 0) return { bonus: 0, tokens: open.pay ?? Math.round(plainIncome(state) * minutes * 60), star: !!open.run && state.goals.runDone === RUN_GOAL_COUNT - 1 };
     return { bonus: GOAL_BONUS * times2, tokens: 0, star: (state.goals.done.length + 1) % GOAL_STAR_EVERY === 0 };
   }
   function nextStarGoal(state) {
@@ -1628,6 +1642,16 @@ dialog button.quiet{background:none;color:#ff8a80}
     const { open } = state.goals;
     open[slot] = nextGoal(state, open.filter((_, i) => i !== slot), [], last);
   }
+  function sharesFrom(raw) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const all = raw;
+    const ok = (x) => typeof x === "number" && x >= 0 && x <= 1;
+    if (!KIND_IDS.every((id) => {
+      const share = all[id];
+      return Array.isArray(share) && share.length === 2 && share.every(ok);
+    })) return null;
+    return Object.fromEntries(KIND_IDS.map((id) => [id, [...all[id]]]));
+  }
   function goalsFrom(raw) {
     const goals = newGoals();
     if (typeof raw !== "object" || raw === null) return goals;
@@ -1648,13 +1672,22 @@ dialog button.quiet{background:none;color:#ff8a80}
       const again = o.again === true;
       const run = RUN_GOALS.some((g) => g.id === o.id);
       if (!again && !run && goals.done.includes(o.id)) return null;
-      return { id: o.id, goal: count(o.goal), have: Math.min(count(o.goal), count(o.have)), again, ...run && { run }, ...o.double === true && !run && { double: true } };
+      return {
+        id: o.id,
+        goal: count(o.goal),
+        have: Math.min(count(o.goal), count(o.have)),
+        again,
+        ...run && { run },
+        ...o.double === true && !run && { double: true },
+        ...typeof o.pay === "number" && o.pay >= 0 && Number.isFinite(o.pay) && count(o.have) >= count(o.goal) && { pay: o.pay }
+      };
     };
     for (const item of Array.isArray(r.open) ? r.open : []) {
       const open = goalFrom(item);
       if (!open || goals.open.length === slotsOf(goals) || goals.open.some((g) => g.id === open.id || g.run && open.run)) continue;
       goals.open.push(open);
     }
+    goals.shares = sharesFrom(r.shares);
     const aside = goalFrom(r.aside);
     if (aside && !aside.run && goals.open.some((g) => g.run)) goals.aside = aside;
     return goals;
@@ -1968,8 +2001,8 @@ dialog button.quiet{background:none;color:#ff8a80}
           continue;
         }
         if (e.milestone > 0) {
-          this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 2.6, size: 9 });
-          this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone)} bonus`, life: 2.6, size: 9 });
+          this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 4, size: 9 });
+          this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone)} bonus`, life: 4, size: 9 });
         }
         if (e.stars > 0) this.announce("★ You got a star");
         if (!calm) {
@@ -2077,8 +2110,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       const view = this.walls[side];
       const { layer, hp } = state.walls[side];
       const length = sideLength(side);
-      const front = layer - 1 + settle(view.slide);
-      const room = roomOf(state) - 1 + settle(this.roomSlide);
+      const front = layer - 1 + settle2(view.slide);
+      const room = roomOf(state) - 1 + settle2(this.roomSlide);
       const lead = Math.max(0, front - room);
       const open = smooth((1 - this.zoom) / 0.25);
       const edge = (l) => {
@@ -2375,7 +2408,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const x = Math.min(1, Math.max(0, t));
     return x * x * (3 - 2 * x);
   };
-  function settle(secondsLeft) {
+  function settle2(secondsLeft) {
     const left = secondsLeft / SLIDE_TIME;
     return 1 - left ** 3 * (1 - 1.6 * (1 - left));
   }
@@ -2746,7 +2779,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var percent = (part) => `${Math.round(part * 100)}%`;
   function rewardText(open) {
     const { bonus, tokens, star } = rewardOf(game.state, open);
-    return `${open.double ? "double: " : ""}${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens`}${star ? " and ★" : ""}`;
+    return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens${star ? " and ★" : ""}`}`;
   }
   function paused(open) {
     const each = neededOfEach(game.state, metricOf(open));
@@ -2802,7 +2835,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       root.classList.toggle("run", !!open.run);
       setText(name, text(open));
       fill.style.transform = `scaleX(${open.have / open.goal})`;
-      setText(about3, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ""}${progress(open)} · ${!done && paused(open) || rewardText(open)}`);
+      setText(about3, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ""}${progress(open)} · ${open.double ? "double: " : ""}${!done && paused(open) || rewardText(open)}`);
       setText(act, done ? "Collect" : "Swap");
       const useless = !done && !(goals.swap && canReplace(open));
       act.classList.toggle("off", useless);
@@ -2816,7 +2849,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     fresh.setAttribute("aria-disabled", String(!can));
     setText(fresh, sure ? "Tap again" : `New goals: ${STAR_COST.newGoals} ★`);
     const count = unfinished(state);
-    setText($("goals-swap"), sure ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again.");
+    setText($("goals-swap"), sure ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? "One goal waits until the green ones are done. " : ""}${goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again."}`);
   }
   function setUpGoals() {
     const open = () => {
@@ -2892,6 +2925,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     onTapOrHold(root, () => {
       if (!buy()) return;
       hearTap(sound);
+      persist();
       drawHud();
     });
     $("shop").append(root);
@@ -2960,6 +2994,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawSurprise();
     const balls = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : isUnlocked(state, "splitter") && !state.splitterSeen ? "New: splitters" : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? "New: ball levels" : "";
     if (balls) setText($("new-balls"), balls);
+    setText($("new-goals"), state.runs > 0 ? "New: goals for this run" : "New: goals");
     const news = goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : canStartNewRun(state) && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
     for (const id of ["new-goals", "new-balls", "new-steel", "new-breaker", "new-stars", "new-run", "new-talents"]) $(id).hidden = id !== news || renderer.zoomedOut;
     const left = Math.ceil(boostTimeLeft(state));
@@ -2989,9 +3024,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   function steelRoomsText(room, stretches) {
     const parts = Array.from({ length: stretches }, (_, i) => {
       const last = steelEndAfter(room, i + 1);
-      return `${formatCount(i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1)} to ${formatCount(last)}`;
+      const first = i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1;
+      return first === last ? formatCount(last) : `${formatCount(first)} to ${formatCount(last)}`;
     });
-    return `rooms ${parts.join(" and ")}`;
+    return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? "room" : "rooms"} ${parts.join(" and ")}`;
   }
   function setUpSteel() {
     const dialog4 = $("steel");
@@ -3257,6 +3293,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         if (now === before) return true;
         const jumped = now % JUMP_EVERY === 0;
         hearTap(jumped ? "milestone" : "buy");
+        persist();
         if (jumped) {
           button2.classList.remove("jumped");
           void button2.offsetWidth;
@@ -3414,7 +3451,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     longBoost: () => `Triple speed lasts ${formatDuration(BOOST_SECONDS * LONG_BOOST)} instead of ${formatDuration(BOOST_SECONDS)}.`,
     company: (s) => {
       const others = Math.max(0, normalBalls(s) - 1);
-      return `Each normal ball makes the others ${percent2(COMPANY_SPEED)} faster. With your ${others + 1}: ${percent2(COMPANY_SPEED * others)}.`;
+      return `Each normal ball makes the others ${percent2(COMPANY_SPEED)} faster. With your ${normalBalls(s)}: ${percent2(COMPANY_SPEED * others)}.`;
     },
     firstStrike: () => `Heavy balls hit ${percent2(FIRST_STRIKE - 1)} harder while a wall has more than half left.`,
     steelDrill: () => `Heavy balls hit steel ${times(STEEL_DRILL)} as hard.`,
