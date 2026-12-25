@@ -43,6 +43,8 @@ export interface Phone {
   page: Page;
   text(selector: string): Promise<string>;
   tap(selector: string): Promise<void>;
+  /** The second tap on a button that asks to tap again, after a moment to read it. */
+  tapAgain(selector: string): Promise<void>;
   /** Waits until the check holds, and fails if it does not within a few seconds. */
   until(what: string, check: () => Promise<boolean>): Promise<void>;
   saved(key?: string): Promise<GameState>;
@@ -84,6 +86,10 @@ export async function withPhone(options: Options, use: (phone: Phone) => Promise
       page: tab,
       text: (selector) => tab.innerText(selector),
       tap: (selector) => tab.tap(selector),
+      async tapAgain(selector) {
+        await tab.waitForTimeout(850);
+        await tab.tap(selector);
+      },
       async until(what, check) {
         const end = Date.now() + 8000;
         while (!(await check())) {

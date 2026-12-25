@@ -5,7 +5,7 @@ import { breakerUnlocked, hasBreaker } from '../game/shop.ts';
 import { canUseStars, starsEarned, starsLeft, type TreatId, TREATS, treatIncome, useStars } from '../game/stars.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
 import { nextSteel, STEEL_AFTER, steelEnd } from '../game/zones.ts';
-import { $, setText } from './dom.ts';
+import { $, secondTap, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
@@ -13,6 +13,7 @@ import { hearTap } from './sound.ts';
 const dialog = $<HTMLDialogElement>('stars');
 /** The treat that was tapped once and waits for a second tap. */
 let sure: TreatId | null = null;
+const second = secondTap();
 
 export const starCount = (n: number): string => `${formatCount(n)} ${n === 1 ? 'star' : 'stars'}`;
 
@@ -63,8 +64,9 @@ export function setUpStars(): void {
       if (!canUseStars(game.state, id)) return;
       if (sure !== id) {
         sure = id;
+        second.ask();
         setText($('stars-note'), '');
-      } else {
+      } else if (!second.tooSoon()) {
         const tokens = treatIncome(game.state);
         useStars(game.state, id);
         sure = null;

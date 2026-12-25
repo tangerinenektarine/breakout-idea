@@ -23,5 +23,10 @@ export function showAway(r: AwayReport): void {
 }
 
 export function setUpAway(): void {
-  $('away-close').addEventListener('click', () => $<HTMLDialogElement>('away').close());
+  $('away-close').addEventListener('click', () => {
+    $<HTMLDialogElement>('away').close();
+    // The second tap of a double tap must not press what was behind the window.
+    $('app').inert = true;
+    window.setTimeout(() => { $('app').inert = false; }, 400);
+  });
 }

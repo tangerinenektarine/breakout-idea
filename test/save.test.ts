@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { wallHealth } from '../src/game/balance.ts';
-import { fromText, GAME_KEY, load, save, type Store, TEST_KEY, toText } from '../src/game/save.ts';
+import { claim, fromText, GAME_KEY, load, save, type Store, takenOver, TEST_KEY, toText } from '../src/game/save.ts';
 import { newGame } from '../src/game/state.ts';
 
 function memory(initial: string | null = null): Store & { text: string | null } {
@@ -121,4 +121,16 @@ test('text that is empty, damaged or from the other mode is refused', () => {
   }
   assert.deepEqual(fromText(text, 1, TEST_KEY), { problem: 'other-mode' });
   assert.deepEqual(fromText(toText(newGame(5), TEST_KEY), 1), { problem: 'other-mode' });
+});
+
+test('the tab that opened the game last owns the save', () => {
+  const kept = new Map<string, string>();
+  const store: Store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) };
+  assert.equal(takenOver(store, 'a'), false, 'nobody has it');
+  assert.equal(claim(store, 'a'), true);
+  assert.equal(takenOver(store, 'a'), false);
+  assert.equal(claim(store, 'b'), true);
+  assert.deepEqual([takenOver(store, 'a'), takenOver(store, 'b')], [true, false]);
+  assert.equal(takenOver(store, 'a', TEST_KEY), false, 'test mode is apart');
+  assert.deepEqual([claim(null, 'a'), takenOver(null, 'a')], [false, false]);
 });

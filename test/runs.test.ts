@@ -53,6 +53,7 @@ test('a new run takes tokens, upgrades and rooms, and keeps the rest', () => {
   assert.deepEqual([s.bonus, s.runs, s.furthest, furthestRoom(s)], [bonus, 1, 420, 420]);
   assert.deepEqual(s.mixes, mixes);
   assert.equal(s.mix, 'playing');
+  assert.equal(s.breaker, 120, 'the breaker waits for the first steel');
   assert.ok(isUnlocked(s, 'heavy') && isUnlocked(s, 'collector') && s.heavySeen && s.collectorSeen && s.steelSeen && s.breakerSeen && s.talentsSeen);
   assert.deepEqual(s.talents, ['powerHit', 'breakthrough', 'company']);
   assert.equal(talentPoints(s), 8); // the same milestones do not count again

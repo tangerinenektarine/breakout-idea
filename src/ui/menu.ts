@@ -1,7 +1,9 @@
 import { NEW_RUN_ROOM } from '../game/balance.ts';
+import { isUnlocked, SPECIALS } from '../game/kinds.ts';
 import { formatCount } from '../game/numbers.ts';
+import { ballLevelsUnlocked } from '../game/shop.ts';
 import { furthestRoom, newGame } from '../game/state.ts';
-import { $, setText } from './dom.ts';
+import { $, secondTap, setText } from './dom.ts';
 import { refresh, wallsBroken } from './hud.ts';
 import { game, replaceGame } from './session.ts';
 
@@ -13,24 +15,38 @@ export function startOver(): void {
   refresh();
 }
 
+/** The help explains only the balls the player has. */
+function drawKinds(): void {
+  $('help-normal').hidden = !isUnlocked(game.state, 'heavy');
+  for (const id of SPECIALS) $(`help-${id}`).hidden = !isUnlocked(game.state, id);
+  $('help-levels').hidden = !ballLevelsUnlocked(game.state);
+}
+
 export function setUpMenu(): void {
   const menu = $<HTMLDialogElement>('menu');
   const restart = $('restart');
+  const second = secondTap();
+  const drawWalls = () => setText($('menu-walls'), `${wallsBroken(game.state)} so far.`);
   $('menu-open').addEventListener('click', () => {
     restart.textContent = ERASE;
-    setText($('menu-walls'), `${wallsBroken(game.state)} so far.`);
+    drawWalls();
+    drawKinds();
     const { state } = game;
     $('run-open').hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
     $('menu-run').hidden = state.runs === 0;
     setText($('menu-run'), `Run ${state.runs + 1}, with ×${state.bonus} tokens. Furthest room: ${formatCount(furthestRoom(state) + 1)}.`);
     menu.showModal();
+    const timer = window.setInterval(drawWalls, 250);
+    menu.addEventListener('close', () => window.clearInterval(timer), { once: true });
   });
   $('menu-close').addEventListener('click', () => menu.close());
   restart.addEventListener('click', () => {
     if (restart.textContent === ERASE) {
       restart.textContent = 'Tap again to erase everything';
+      second.ask();
       return;
     }
+    if (second.tooSoon()) return;
     startOver();
     menu.close();
   });

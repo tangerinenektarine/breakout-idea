@@ -2,8 +2,9 @@
 import { NEW_RUN_ROOM } from '../game/balance.ts';
 import { formatCount } from '../game/numbers.ts';
 import { canStartNewRun, nextBonus, roomForMoreThan, startNewRun } from '../game/runs.ts';
+import { hasBreaker } from '../game/shop.ts';
 import { furthestRoom } from '../game/state.ts';
-import { $, setText } from './dom.ts';
+import { $, secondTap, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, replaceGame } from './session.ts';
 
@@ -11,6 +12,7 @@ import { game, replaceGame } from './session.ts';
 const SMALL_STEP = 1.5;
 
 let sure = false; // tapped once already
+const second = secondTap();
 
 function draw(): void {
   const { state } = game;
@@ -22,6 +24,7 @@ function draw(): void {
     : `Go back to room 1, and earn ×${bonus} from then on instead of ×${state.bonus}. For good.`);
   $('run-terms').hidden = !can;
   setText($('run-furthest'), formatCount(furthestRoom(state) + 1));
+  $('run-breaker').hidden = !hasBreaker(state);
   $('run-hint').hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
   $('run-start').hidden = !can;
   setText($('run-start'), sure ? 'Tap again. This can’t be undone' : 'Start a new run');
@@ -47,9 +50,11 @@ export function setUpRun(): void {
   $('run-start').addEventListener('click', () => {
     if (!sure) {
       sure = true;
+      second.ask();
       draw();
       return;
     }
+    if (second.tooSoon()) return;
     if (startNewRun(game.state)) {
       replaceGame(game.state);
       refresh();

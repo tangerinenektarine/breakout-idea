@@ -13,7 +13,7 @@ import { setUpRun } from './run-window.ts';
 import { hear, setUpSound } from './sound.ts';
 import { setUpSteel } from './steel-window.ts';
 import { setUpStars } from './stars-window.ts';
-import { game, persist, placeBalls, renderer, testMode } from './session.ts';
+import { elsewhere, game, persist, placeBalls, renderer, testMode } from './session.ts';
 import { setUpSurprise } from './surprise.ts';
 import { setUpTalents } from './talents-window.ts';
 import { setUpTestMode } from './test-mode.ts';
@@ -46,7 +46,23 @@ if (game.state.wallsBroken > 0) navigator.storage?.persist?.().catch(() => {});
 window.addEventListener('pagehide', persist);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) persist();
+  else if (elsewhere()) location.reload(); // back in this tab: go on with the newest progress
 });
+
+// ---- Open in another tab ----
+
+let stopped = false;
+const checkTabs = () => {
+  if (stopped || !elsewhere()) return;
+  stopped = true;
+  for (const open of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) open.close();
+  $<HTMLDialogElement>('elsewhere').showModal();
+};
+window.addEventListener('storage', checkTabs);
+window.addEventListener('pageshow', checkTabs); // the back button can bring back a page that stood still
+$('elsewhere').addEventListener('cancel', (e) => e.preventDefault());
+$('elsewhere').addEventListener('close', () => location.reload());
+$('play-here').addEventListener('click', () => location.reload());
 
 // ---- Screen ----
 
@@ -90,6 +106,7 @@ function frame(time: number): void {
   requestAnimationFrame(frame);
   const dt = Math.min(AWAY_GAP_SECONDS, Math.max(0, (time - lastFrame) / 1000));
   lastFrame = time;
+  if (stopped) return;
   const now = Date.now();
   syncBalls(game.balls, game.state);
   if ((now - game.state.countedTo) / 1000 > AWAY_GAP_SECONDS) {

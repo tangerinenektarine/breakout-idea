@@ -1,14 +1,18 @@
 /** The window where you choose your kinds of balls. */
 import { ballCountAt, JUMP_EVERY } from '../game/balance.ts';
-import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKind, SPECIALS, type Special } from '../game/kinds.ts';
+import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type Special, withMix } from '../game/kinds.ts';
 import { format, formatDuration } from '../game/numbers.ts';
 import { ballLevelsUnlocked, canLevelBall, levelBall, nextBallLevelCost } from '../game/shop.ts';
 import { incomePerSecond, secondsPerRoom } from '../game/sim.ts';
+import type { MixId } from '../game/state.ts';
 import { pointsLeft, talentWaiting } from '../game/talents.ts';
 import { $, onTapOrHold, setText } from './dom.ts';
-import { chooseMix, drawHud } from './hud.ts';
+import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
+
+/** The mix shown in the window. Looking at one does not put it to use. */
+let shown: MixId = 'playing';
 
 const slider = (id: Special) => $<HTMLInputElement>(id);
 const NAMES: Record<KindId, string> = { normal: 'Normal', heavy: 'Heavy', collector: 'Collector', splitter: 'Splitter' };
@@ -22,7 +26,7 @@ const drawLevels = () => {
     const [level, cost, jump] = button.children as unknown as HTMLElement[];
     const now = state.ballLevels[id];
     button.hidden = !open;
-    setText(level!, `Level ${now}`);
+    setText(level!, `${now < 10000 ? 'Level' : 'Lv'} ${now}`);
     setText(cost!, format(nextBallLevelCost(state, id)));
     setText(jump!, `Jump in ${JUMP_EVERY - (now % JUMP_EVERY)}`);
     const can = canLevelBall(state, id);
@@ -33,8 +37,11 @@ const drawLevels = () => {
   }
 };
 const drawChoice = () => {
-  const { state } = game;
-  for (const id of ['playing', 'away'] as const) $(`use-${id}`).setAttribute('aria-pressed', String(state.mix === id));
+  const state = withMix(game.state, shown);
+  for (const id of ['playing', 'away'] as const) $(`use-${id}`).setAttribute('aria-pressed', String(shown === id));
+  setText($('mix-note'), shown === game.state.mix ? 'The away mix takes over when you leave.'
+    : shown === 'away' ? 'For when you leave. Your game keeps the playing mix until then.' : 'Your game is using the away mix now.');
+  $('mix').classList.toggle('away', shown === 'away');
   setText($('normal-count'), String(normalBalls(state)));
   for (const id of SPECIALS) {
     $(`${id}-row`).hidden = !isUnlocked(state, id);
@@ -48,7 +55,7 @@ const drawChoice = () => {
     const end = boosted ? '-boosted' : '';
     const time = secondsPerRoom(state, boosted);
     // The away mix is for when the game is closed, so without the bonus for playing.
-    const income = incomePerSecond(state, boosted, state.mix === 'playing');
+    const income = incomePerSecond(state, boosted, shown === 'playing');
     setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
     setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : 'over a day');
   }
@@ -59,6 +66,8 @@ const openBalls = () => {
   if (isUnlocked(state, 'collector')) state.collectorSeen = true;
   if (isUnlocked(state, 'splitter')) state.splitterSeen = true;
   if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
+  shown = state.mix;
+  for (const id of KIND_IDS) levelButton(id).classList.remove('jumped'); // closing the window may have cut a flash short
   drawChoice();
   drawHud();
   const dialog = $<HTMLDialogElement>('balls');
@@ -73,7 +82,7 @@ export function setUpBalls(): void {
   $('new-balls').addEventListener('click', openBalls);
   for (const id of SPECIALS) {
     slider(id).addEventListener('input', () => {
-      setKind(game.state, id, Number(slider(id).value));
+      setKindIn(game.state, shown, id, Number(slider(id).value));
       drawChoice();
       drawHud();
     });
@@ -82,10 +91,10 @@ export function setUpBalls(): void {
     const button = levelButton(id);
     onTapOrHold(button, (times) => {
       const before = game.state.ballLevels[id];
-      // Holding soon goes faster, for a kind that is far behind. It never runs past a jump unseen.
+      // Holding soon goes faster, for a kind that is far behind.
       for (let n = times < 10 ? 1 : 3; n > 0 && levelBall(game.state, id); n--) if (game.state.ballLevels[id] % JUMP_EVERY === 0) break;
       const now = game.state.ballLevels[id];
-      if (now === before) return;
+      if (now === before) return true;
       const jumped = now % JUMP_EVERY === 0;
       hearTap(jumped ? 'milestone' : 'buy');
       if (jumped) {
@@ -95,12 +104,13 @@ export function setUpBalls(): void {
       }
       drawChoice();
       drawHud();
+      return !jumped; // holding stops at a jump, so that it is seen before more is spent
     });
     button.addEventListener('animationend', () => button.classList.remove('jumped'));
   }
   for (const id of ['playing', 'away'] as const) {
     $(`use-${id}`).addEventListener('click', () => {
-      chooseMix(id);
+      shown = id;
       drawChoice();
     });
   }

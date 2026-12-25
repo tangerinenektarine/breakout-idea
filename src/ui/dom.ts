@@ -4,15 +4,37 @@ export const setText = (el: HTMLElement, text: string) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
-/** Tap does it once; holding keeps doing it. `times` is how often this press has done it already. */
-export function onTapOrHold(button: HTMLElement, action: (times: number) => void): void {
+const READ_MS = 800;
+
+/**
+ * For buttons that ask to tap again: a quick double tap must not count as a yes. Call `ask` at the
+ * first tap. `tooSoon` says whether the next one came before the question could be read, and then asks again.
+ */
+export function secondTap(): { ask(): void; tooSoon(): boolean } {
+  let asked = 0;
+  const ask = () => { asked = performance.now(); };
+  return {
+    ask,
+    tooSoon() {
+      const soon = performance.now() - asked < READ_MS;
+      if (soon) ask();
+      return soon;
+    },
+  };
+}
+
+/**
+ * Tap does it once; holding keeps doing it, until the action returns false.
+ * `times` is how often this press has done it already.
+ */
+export function onTapOrHold(button: HTMLElement, action: (times: number) => boolean | void): void {
   let timer = 0;
   let times = 0;
   const release = () => window.clearTimeout(timer);
   const repeat = () => {
-    action(times);
+    const more = action(times);
     times += 1;
-    timer = window.setTimeout(repeat, 90);
+    if (more !== false) timer = window.setTimeout(repeat, 90);
   };
   button.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;

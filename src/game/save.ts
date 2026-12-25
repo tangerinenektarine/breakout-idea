@@ -43,6 +43,31 @@ export function load(store: Store | null, now: number, key = GAME_KEY): { state:
   return spare ? { state: spare.state, isNew: false } : { state: newGame(now), isNew: true };
 }
 
+const tabKey = (key: string): string => `${key}/tab`;
+
+/**
+ * The tab that opened the game last is the one that plays and saves. Without this, a forgotten
+ * older tab would write its old progress over the newer one.
+ */
+export function claim(store: Store | null, tab: string, key = GAME_KEY): boolean {
+  try {
+    store?.setItem(tabKey(key), tab);
+    return store?.getItem(tabKey(key)) === tab;
+  } catch {
+    return false;
+  }
+}
+
+/** Has another tab opened the game since this one claimed it? */
+export function takenOver(store: Store | null, tab: string, key = GAME_KEY): boolean {
+  try {
+    const owner = store?.getItem(tabKey(key));
+    return !!owner && owner !== tab;
+  } catch {
+    return false;
+  }
+}
+
 /** Returns false if progress could not be stored. */
 export function save(store: Store | null, state: GameState, key = GAME_KEY): boolean {
   if (!store) return false;
