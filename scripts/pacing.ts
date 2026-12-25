@@ -115,7 +115,7 @@ if (part('talents')) {
 
 if (part('runs')) {
   console.log('\nMean room before each visit, days 3 to 5, for each use of stars   10 min every 24 h   every 12 h');
-  for (const stars of [undefined, 'breaker', 'income', 'longer', 'fourth'] as (TreatId | undefined)[]) {
+  for (const stars of [undefined, 'breaker', 'income', 'longer', 'fourth', 'newGoals'] as (TreatId | undefined)[]) {
     const mean = (hours: number) => {
       const at = Array.from({ length: 5 * (24 / hours) }, (_, i) => (i + 1) * hours * H - 1);
       const later = play(5 * 24 * H, at, {

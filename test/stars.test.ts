@@ -5,7 +5,7 @@ import { jumpToRoom } from '../src/game/cheats.ts';
 import { fillGoals, GOALS, isDone } from '../src/game/goals.ts';
 import { setKind } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
-import { hasBreaker } from '../src/game/shop.ts';
+import { breakerStretches, hasBreaker } from '../src/game/shop.ts';
 import { type Ball, catchUp, step, syncBalls } from '../src/game/sim.ts';
 import { canUseStars, starsEarned, starsLeft, treatIncome, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
@@ -45,6 +45,7 @@ test('a star is earned on screen and away, and not again after a new run', () =>
   useStars(again, 'breaker');
   useStars(again, 'longer');
   startNewRun(again);
+  assert.equal(breakerStretches(again), 2);
   assert.equal(starsLeft(again), 1);
   for (const wall of again.walls) wall.layer = 119;
   assert.equal(catchUp(again, 3600_000).stars, 0);
@@ -56,6 +57,10 @@ test('treats cost what they say, and do nothing when they cannot be used', () =>
   assert.ok(!hasBreaker(s) && useStars(s, 'breaker') && hasBreaker(s));
   assert.equal(starsLeft(s), 4 - STAR_COST.breaker);
   assert.equal(useStars(s, 'breaker'), false, 'one at a time');
+  assert.deepEqual([s.breaker, breakerStretches(s)], [620, 2], 'for two stretches of steel');
+  assert.equal(reload(s).breaker, 620);
+  const [between, last] = [510, 600].map((layer) => { const later = structuredClone(s); for (const w of later.walls) w.layer = layer + 15; return breakerStretches(later); });
+  assert.deepEqual([between, last], [1, 1]);
   const amount = treatIncome(s);
   assert.equal(useStars(s, 'income'), true);
   assert.deepEqual([s.tokens, starsLeft(s)], [amount, 0]);
@@ -134,10 +139,11 @@ test('new goals replace those that are not done, and keep the free swap', () => 
     assert.deepEqual([starsLeft(s), s.goals.swap, s.goals.open.length], [4 - STAR_COST.newGoals, true, fourth ? 4 : 3]);
     assert.deepEqual(s.goals.open[1], before.open[1], 'a goal that is done stays');
     const others = s.goals.open.filter((_, i) => i !== 1);
+    assert.ok(others.every((g) => g.double) && !s.goals.open[1]!.double);
     const same = others.filter((g) => before.open.some((b) => b.id === g.id));
     // Only when there is nothing else that gets done by itself.
     assert.ok(same.length <= (undone === 40 ? 0 : 1), `${undone}: ${same.map((g) => g.id)}`);
-    for (const g of same) assert.deepEqual(g, before.open.find((b) => b.id === g.id), 'and then it keeps how far it was');
+    for (const g of same) assert.deepEqual(g, { ...before.open.find((b) => b.id === g.id), double: true }, 'and then it keeps how far it was');
     assert.equal(new Set(s.goals.open.map((g) => g.id)).size, s.goals.open.length);
     for (const g of s.goals.open) g.have = g.goal;
     assert.ok(s.goals.open.every(isDone) && !canUseStars(s, 'newGoals'), 'nothing to replace');

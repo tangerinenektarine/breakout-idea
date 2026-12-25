@@ -1,11 +1,20 @@
 /** The window that explains steel walls, once. */
 import { formatCount } from '../game/numbers.ts';
 import { roomOf } from '../game/state.ts';
-import { nextSteel, STEEL_ROOMS } from '../game/zones.ts';
+import { nextSteel, STEEL_ROOMS, steelEndAfter } from '../game/zones.ts';
 import { ballLevelsUnlocked } from '../game/shop.ts';
 import { $, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
+
+/** "rooms 211 to 220 and 311 to 320": the next stretches of steel from this room on. */
+export function steelRoomsText(room: number, stretches: number): string {
+  const parts = Array.from({ length: stretches }, (_, i) => {
+    const last = steelEndAfter(room, i + 1);
+    return `${formatCount(i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1)} to ${formatCount(last)}`;
+  });
+  return `rooms ${parts.join(' and ')}`;
+}
 
 export function setUpSteel(): void {
   const dialog = $<HTMLDialogElement>('steel');

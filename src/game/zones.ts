@@ -56,3 +56,8 @@ export function steelEnd(layer: number): number {
   const steel = nextSteel(layer);
   return steel - (steel % STEEL_EVERY) + STEEL_FROM + STEEL_ROOMS;
 }
+
+/** The same for this many stretches. */
+export function steelEndAfter(layer: number, stretches: number): number {
+  return steelEnd(layer) + STEEL_EVERY * (stretches - 1);
+}

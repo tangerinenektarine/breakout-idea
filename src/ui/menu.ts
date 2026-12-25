@@ -1,4 +1,5 @@
 import { NEW_RUN_ROOM } from '../game/balance.ts';
+import { GOALS } from '../game/goals.ts';
 import { isUnlocked, SPECIALS } from '../game/kinds.ts';
 import { formatCount } from '../game/numbers.ts';
 import { ballLevelsUnlocked } from '../game/shop.ts';
@@ -19,6 +20,8 @@ export function startOver(): void {
 function drawKinds(): void {
   $('help-normal').hidden = !isUnlocked(game.state, 'heavy');
   for (const id of SPECIALS) $(`help-${id}`).hidden = !isUnlocked(game.state, id);
+  setText($('help-goals'), String(GOALS.length));
+  $('help-run').hidden = furthestRoom(game.state) < NEW_RUN_ROOM;
   $('help-levels').hidden = !ballLevelsUnlocked(game.state);
 }
 

@@ -30,6 +30,7 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.starsFound = 0;
   state.longAway = false;
   state.goals.fourth = false;
+  state.goals.shares = null;
   state.goals.open.length = Math.min(state.goals.open.length, slotsOf(state.goals));
   state.starsSeen = false;
   state.talentsSeen = false;

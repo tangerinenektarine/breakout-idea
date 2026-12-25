@@ -49,9 +49,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #goals-open{position:relative;overflow:hidden;flex:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:14px;background:var(--card);color:var(--card-text);font-size:14px;text-align:left}#goals-open>*{position:relative}#goals-open svg{flex:none}#goals-open .fill{position:absolute;inset:0;background:var(--fill);transform:scaleX(0);transform-origin:left}#goals-open .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#goals-open .count{white-space:nowrap;font-variant-numeric:tabular-nums}#goals-open .waiting{display:none}
 #goals-open.can{background:var(--boost);color:var(--boost-text);font-weight:800}#goals-open.can .fill{display:none}
 #stage>#goals-open{position:absolute;left:0;bottom:50px;width:44px;height:44px;padding:0;justify-content:center;gap:2px;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#stage>#goals-open.can{background:var(--boost);color:var(--boost-text)}#stage>#goals-open :is(.name,.count){display:none}#stage>#goals-open.can .waiting{display:block}
-#goals .pair{margin-top:4px}#goals .pair button{flex:1;margin:0;padding-inline:4px}#goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--boost-off);border-color:var(--boost);color:var(--text)}#goals .big{font-size:30px}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--can);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal button{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal button.off{visibility:hidden}.goal.done{border-color:var(--boost);background:var(--boost-off)}.goal.done .bar span{background:var(--boost)}.goal.done button{background:var(--boost);border-color:var(--boost);color:var(--boost-text)}
-@media (max-height:700px){:is(#goals,#stars){padding:14px 18px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:22px}#stars .big .star{width:24px;height:24px}#goals .big+p{display:none}}
-@media (max-height:640px){#goals,#stars{padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}#stars .big .star{width:22px;height:22px}#stars .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}#stars .talent .text,#stars p{font-size:13px;line-height:1.25}#stars p{margin-bottom:7px}#stars-close{margin-top:4px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:5px;font-size:13px}.goal{padding:4px 10px;margin-bottom:4px;gap:3px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}}
+#goals .pair{margin-top:4px}#goals .pair button{flex:1;margin:0;padding-inline:4px}#goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--boost-off);border-color:var(--boost);color:var(--text)}#goals .big{font-size:30px}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal.run:not(.done){border-color:#3f8f86}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--can);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal button{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal button.off{visibility:hidden}.goal.done{border-color:var(--boost);background:var(--boost-off)}.goal.done .bar span{background:var(--boost)}.goal.done button{background:var(--boost);border-color:var(--boost);color:var(--boost-text)}
+@media (max-height:780px){:is(#goals,#stars){padding:14px 18px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:22px}#stars .big .star{width:24px;height:24px}#goals .big+p{display:none}}
+@media (max-height:700px){.goal{padding:7px 12px;margin-bottom:7px}}
+@media (max-height:640px){#run{padding:14px 18px}#run p{margin-bottom:8px;font-size:14px}#goals,#stars{padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}#stars .big .star{width:22px;height:22px}#stars .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}#stars .talent .text,#stars p{font-size:13px;line-height:1.25}#stars p{margin-bottom:7px}#stars-close{margin-top:4px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
 .buy{grid-column:span 5;position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
@@ -65,8 +66,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .buy.can .fill{display:none}
 .buy.can:active{transform:scale(.97)}
 #boost{grid-column:1/-1;min-height:52px}.mixes #boost{grid-column:span 6}#mix-switch{grid-column:span 4;color:var(--text)}#mix-switch:active{transform:scale(.97)}
-#boost.can{background:var(--boost);color:var(--boost-text)}
-#boost.can:not(.on) .coin{--coin:#fff6d6}
+#boost.can.dull:not(.on){background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px var(--boost)}
+#boost.can:not(.dull){background:var(--boost);color:var(--boost-text)}
+#boost.can:not(.on,.dull) .coin{--coin:#fff6d6}
 #boost.on{background:var(--boost-off);color:var(--text)}
 #boost.on .fill{display:block;background:var(--boost);opacity:.35}
 dialog{width:min(340px,calc(100vw - 32px));border:0;border-radius:20px;padding:22px;background:#25272c;color:var(--text);font-size:16px}
@@ -125,9 +127,11 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
 <p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it. You keep unused stars in a new run. The goals window has new goals for a star.</p>
-<p>Every goal you finish gives 1% more tokens for good, also in a new run. After the first 40 there are harder ones for tokens.</p>
+<p>Every goal you finish gives 1% more tokens for good, also in a new run. After the first <span id="help-goals"></span> there are harder ones for tokens.</p>
+<p id="help-run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. The last one gives a star.</p>
+<p>A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
 <p>Now and then a gift appears in the room. It waits until you tap it, and rarely holds a star. One can also be waiting when you come back.</p>
-<p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes.</p>
+<p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. It is gold when it earns more than it costs.</p>
 <p>Power is how hard your balls hit. Payout is how many tokens walls pay.</p>
 <p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
 <p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder.</p>
@@ -151,6 +155,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p><b>You lose</b> your tokens, your upgrades, the levels of your balls and the rooms you cleared.</p>
 <p><b>You keep</b> the bonus, your furthest room (<span id="run-furthest"></span>), your stars, goals, talents, both mixes and the balls you unlocked.<span id="run-breaker"> Your steel breaker waits for the first steel walls.</span></p>
 </div>
+<p id="run-goals"><b>You get</b> four goals for this run, with a star for reaching room <span id="run-record"></span>.</p>
 <p id="run-hint">This is only a small step up. Play further first, and a new run gives you much more.</p>
 <button id="run-start" type="button">Start a new run</button>
 <button id="run-close" type="button" class="plain">Not now</button>
@@ -311,6 +316,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   function steelEnd(layer) {
     const steel2 = nextSteel(layer);
     return steel2 - steel2 % STEEL_EVERY + STEEL_FROM + STEEL_ROOMS;
+  }
+  function steelEndAfter(layer, stretches) {
+    return steelEnd(layer) + STEEL_EVERY * (stretches - 1);
   }
 
   // src/game/balance.ts
@@ -480,6 +488,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var EARLY_SPLIT_EVERY = 30;
   var STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 5, newGoals: 1 };
   var STAR_HOURS = 3;
+  var STAR_BREAKER_STRETCHES = 2;
   var SURPRISE_EVERY_SECONDS = [30 * 60, 90 * 60];
   var SURPRISE_FIRST_SECONDS = 20 * 60;
   var SURPRISE_AWAY = 1 / 8;
@@ -489,6 +498,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   var GOAL_BONUS = 0.01;
   var GOAL_STAR_EVERY = 10;
   var GOAL_REPEAT_MINUTES = 3;
+  var RUN_GOAL_MINUTES = 5;
+  var RUN_RECORD = 1.1;
+  var FAIR_SHARE = 0.5;
 
   // src/game/talents.ts
   var BRANCHES = ["normal", "heavy", "collector", "splitter"];
@@ -671,7 +683,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.ballLevelsSeen = r.ballLevelsSeen === true;
     s.talentsSeen = r.talentsSeen === true;
     setTalents(s, r.talents);
-    s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEnd(roomOf(s)));
+    s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
     s.starsFound = int(r.starsFound, MAX_LAYER);
     s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound);
     Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
@@ -880,9 +892,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (kind === SPLITTER && ball.part === 0 && ball.hits % EARLY_SPLIT_EVERY === 0 && hasTalent(state, "earlySplit")) ball.splitFor = splitSeconds(state);
     hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: strong || jackpot }, events);
     if (isHeavy(kind) && hasTalent(state, "shockwave")) {
-      const opposite = damagedSide(state, (bounced + 2) % 4);
-      const shock = Math.ceil(hitDamage(state, kind, state.walls[opposite].layer) * SHOCKWAVE);
-      hurtWall(state, open, kind, opposite, at, shock, { bounced: opposite, paid: 0, special: false }, events);
+      const opposite2 = damagedSide(state, (bounced + 2) % 4);
+      const shock = Math.ceil(hitDamage(state, kind, state.walls[opposite2].layer) * SHOCKWAVE);
+      hurtWall(state, open, kind, opposite2, at, shock, { bounced: opposite2, paid: 0, special: false }, events);
     }
   }
   function hurtWall(state, open, kind, side, where, full, hit, events) {
@@ -923,6 +935,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function step(state, balls, seconds, open = true) {
     state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
+    noteMix(state);
     const events = [];
     let left = seconds;
     while (left > 0) {
@@ -1046,6 +1059,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function fastForward(state, seconds) {
     state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
+    if (seconds > 0) noteMix(state);
     const wallsBefore = state.wallsBroken;
     const roomBefore = roomOf(state);
     const boosted = Math.min(seconds, boostTimeLeft(state));
@@ -1207,6 +1221,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   function currentBoostCost(state) {
     return boostCost(plainIncome(state), state.recentBoosts);
   }
+  function boostEarns(state) {
+    return (incomePerSecond(state, true) - incomePerSecond(state)) * BOOST_SECONDS / boostDrain(state);
+  }
   function boostFits(state) {
     return state.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
   }
@@ -1232,8 +1249,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     giveBreaker(state);
     return true;
   }
-  function giveBreaker(state) {
-    state.breaker = steelEnd(roomOf(state));
+  function breakerStretches(state) {
+    return hasBreaker(state) ? steelCleared(state.breaker) - steelCleared(roomOf(state)) : 0;
+  }
+  function giveBreaker(state, stretches = 1) {
+    state.breaker = steelEndAfter(roomOf(state), stretches);
     tally(state, "breaker");
   }
 
@@ -1271,7 +1291,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     tally(state, "star");
     switch (id) {
       case "breaker":
-        giveBreaker(state);
+        giveBreaker(state, STAR_BREAKER_STRETCHES);
         break;
       case "income":
         grantTokens(state, treatIncome(state), "star");
@@ -1311,6 +1331,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     goal("try", "onlyHeavy", 5, 25),
     goal("now", "buy", 25, 25),
     goal("itself", "walls", 150, 25),
+    goal("now", "payout", 5, 35),
+    goal("try", "byHeavy", 60, 35),
     goal("try", "byCollector", 15, 50),
     goal("now", "roomsBoost", 10, 50),
     goal("try", "onlyNormal", 10, 50),
@@ -1334,7 +1356,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     goal("now", "level", 25, 200),
     goal("itself", "walls", 300, 200)
   ];
-  var byId = new Map(GOALS.map((g) => [g.id, g]));
+  var RUN_GOALS = ["runStart", "runTry", "runKinds", "runHalf", "runRecord"].map((id) => ({
+    id,
+    sort: id === "runTry" || id === "runKinds" ? "try" : "itself",
+    metric: id === "runTry" ? "roomsBoost" : id === "runKinds" ? "twoKinds" : "reach",
+    goal: 1,
+    from: 0
+  }));
+  var RUN_GOAL_COUNT = 4;
+  var byId = new Map([...GOALS, ...RUN_GOALS].map((g) => [g.id, g]));
   var FAR_ROOM = 100;
   var FAR_LEAST = { walls: 80, rooms: 20, buy: 20, power: 10, payout: 3, roomsBoost: 5, byHeavy: 40, byCollector: 25, twoKinds: 10, onlyHeavy: 10 };
   var AGAIN = {
@@ -1358,7 +1388,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   };
   var REPEATED = GOALS.filter((g, i) => AGAIN[g.metric] && GOALS.findIndex((other) => other.metric === g.metric) === i);
   var HARDEST_AFTER = 30;
-  var newGoals = () => ({ open: [], done: [], again: 0, skipped: [], swap: true, seen: false, fourth: false });
+  var newGoals = () => ({ open: [], done: [], doubled: 0, again: 0, skipped: [], swap: true, seen: false, fourth: false, runDone: 0, aside: null, shares: null });
   var OPEN_GOALS = 3;
   var slotsOf = (goals) => OPEN_GOALS + (goals.fourth ? 1 : 0);
   var MOST_OPEN_GOALS = OPEN_GOALS + 1;
@@ -1369,7 +1399,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return furthestRoom(state) >= GOALS_ROOM;
   }
   function goalBonus(state) {
-    return 1 + GOAL_BONUS * state.goals.done.length;
+    return 1 + GOAL_BONUS * (state.goals.done.length + state.goals.doubled);
   }
   function fits(state, g) {
     if (furthestRoom(state) < g.from) return false;
@@ -1393,32 +1423,87 @@ dialog button.quiet{background:none;color:#ff8a80}
         return true;
     }
   }
-  function nextGoal(state, others, not = []) {
-    const { done, skipped, again } = state.goals;
-    const sorts = new Set(others.map(sortOf));
-    const metrics = new Set(others.map(metricOf));
+  var OPPOSITE = [
+    ["breaker", "steelBare"],
+    ["onlyNormal", "onlyHeavy", "onlyCollector", "onlySplitter", "twoKinds", "threeKinds", "fourKinds"]
+  ];
+  var opposite = (a, b) => OPPOSITE.some((group) => group.includes(a) && group.includes(b));
+  function roomsWithoutBuying(state, seconds) {
+    const room = roomOf(state);
+    const slower = Math.max(1.01, (wallHealth(room + 20) / wallHealth(room)) ** (1 / 20));
+    return Math.log(1 + seconds * (slower - 1) / secondsPerRoom({ ...state, breaker: Infinity })) / Math.log(slower);
+  }
+  var PER_ROOM = { walls: 4, byHeavy: 2, byCollector: 1.5, bySplitter: 2, whileSplit: 2 };
+  var TIMELESS = ["buy", "gift", "level", "steelBare"];
+  var REACH_OF_EIGHT_HOURS = 3;
+  function askFor(state, metric) {
+    const [least, most] = AGAIN[metric];
+    let n = least + (most - least) * Math.min(1, state.goals.again / HARDEST_AFTER);
+    if (!TIMELESS.includes(metric)) n = Math.max(5, Math.min(n, (PER_ROOM[metric] ?? 1) * REACH_OF_EIGHT_HOURS * roomsWithoutBuying(state, 8 * 3600)));
+    return n < 50 ? Math.round(n) : Math.round(n / 10) * 10;
+  }
+  function nextGoal(state, others, not = [], last) {
+    const { done, skipped, again, aside } = state.goals;
+    const sorts = new Set(others.filter((g) => !g.run).map(sortOf));
+    const metrics = [...others, ...aside ? [aside] : []].map(metricOf);
     const pick = (list) => {
-      const can = list.filter((g) => fits(state, g) && !metrics.has(g.metric) && (sorts.has("itself") || g.sort === "itself"));
+      const can = list.filter((g) => fits(state, g) && !metrics.some((m) => m === g.metric || opposite(m, g.metric)) && (sorts.has("itself") || g.sort === "itself"));
       const fresh2 = can.filter((g) => !skipped.includes(g.id));
       const from = fresh2.length > 0 ? fresh2 : can.sort((a, b) => skipped.indexOf(a.id) - skipped.indexOf(b.id));
       return from.find((g) => !sorts.has(g.sort)) ?? from[0];
     };
     const first = pick(GOALS.filter((g) => !done.includes(g.id) && !not.includes(g.id)));
     if (first) {
-      const least2 = furthestRoom(state) >= FAR_ROOM ? FAR_LEAST[first.metric] ?? 0 : 0;
-      return { id: first.id, goal: Math.max(first.goal, least2), have: 0, again: false };
+      const least = furthestRoom(state) >= FAR_ROOM ? FAR_LEAST[first.metric] ?? 0 : 0;
+      return { id: first.id, goal: Math.max(first.goal, least), have: 0, again: false };
     }
     const start2 = again * 5 % REPEATED.length;
     const turns = [...REPEATED.slice(start2), ...REPEATED.slice(0, start2)];
-    const repeated = pick(turns.filter((g) => !not.includes(g.id))) ?? pick(turns) ?? GOALS[0];
-    const [least, most] = AGAIN[repeated.metric];
-    const exact = least + (most - least) * Math.min(1, again / HARDEST_AFTER);
-    return { id: repeated.id, goal: exact < 50 ? Math.round(exact) : Math.round(exact / 10) * 10, have: 0, again: true };
+    const repeated = pick(turns.filter((g) => !not.includes(g.id) && g.metric !== last)) ?? pick(turns) ?? GOALS[0];
+    return { id: repeated.id, goal: askFor(state, repeated.metric), have: 0, again: true };
+  }
+  var tens = (n) => Math.ceil(n / 10 - 1e-9) * 10;
+  var recordRoom = (furthest) => tens((furthest + 1) * RUN_RECORD);
+  function runGoal(state, done) {
+    const before = state.furthest + 1;
+    const choices = [{ id: "runTry", goal: 5 }, { id: "runKinds", goal: 20 }];
+    if (state.runs % 2 === 0) choices.reverse();
+    const others = state.goals.open.filter((g) => !g.run).map(metricOf);
+    const second5 = choices.find((c) => !others.some((m) => m === byId.get(c.id).metric || opposite(m, byId.get(c.id).metric))) ?? choices[0];
+    const { id, goal: goal2 } = [{ id: "runStart", goal: tens(before * 0.2) }, second5, { id: "runHalf", goal: tens(before * 0.6) }, { id: "runRecord", goal: recordRoom(state.furthest) }][done];
+    return { id, goal: goal2, have: 0, again: false, run: true };
+  }
+  var runGoalsLeft = (state) => state.runs > 0 && state.goals.runDone < RUN_GOAL_COUNT;
+  function placeRunGoal(state) {
+    const { goals } = state;
+    if (!runGoalsLeft(state) || goals.open.some((g) => g.run)) return;
+    const free = goals.open.filter((g, i) => !isDone(g) && goals.open.some((o, j) => j !== i && sortOf(o) === "itself"));
+    if (free.length === 0) return;
+    const away = free.reduce((a, b) => b.have / b.goal < a.have / a.goal ? b : a);
+    goals.aside = away;
+    goals.open[goals.open.indexOf(away)] = runGoal(state, goals.runDone);
+  }
+  function look(state) {
+    for (const open of state.goals.open) if (metricOf(open) === "reach") open.have = Math.min(open.goal, Math.max(open.have, roomOf(state) + 1));
+  }
+  function startRunGoals(state) {
+    const { goals } = state;
+    const slot = goals.open.findIndex((g) => g.run);
+    goals.runDone = 0;
+    goals.shares = null;
+    if (slot >= 0) goals.open[slot] = runGoal(state, 0);
+  }
+  function collectRunGoals(state) {
+    look(state);
+    let slot;
+    while ((slot = state.goals.open.findIndex((g) => g.run && isDone(g))) >= 0) collectGoal(state, slot);
   }
   function fillGoals(state) {
     if (!goalsUnlocked(state)) return;
     const { open } = state.goals;
     while (open.length < slotsOf(state.goals)) open.push(nextGoal(state, open));
+    placeRunGoal(state);
+    look(state);
   }
   function tally(state, metric, times2 = 1) {
     for (const open of state.goals.open) if (metricOf(open) === metric) open.have = Math.min(open.goal, open.have + times2);
@@ -1432,22 +1517,54 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (kind !== NORMAL) tally(state, BY[isHeavy(kind) ? "heavy" : kind === SPECIAL.collector ? "collector" : "splitter"]);
     if (state.splitter > 0 && state.split > 0) tally(state, "whileSplit");
   }
+  function noteMix(state) {
+    if (state.goals.open.length === 0) return;
+    const balls = ballCountAt(state.levels.balls);
+    const now = { normal: normalBalls(state) / balls, heavy: state.heavy / balls, collector: state.collector / balls, splitter: state.splitter / balls };
+    const { shares } = state.goals;
+    if (!shares) {
+      state.goals.shares = { normal: [now.normal, now.normal], heavy: [now.heavy, now.heavy], collector: [now.collector, now.collector], splitter: [now.splitter, now.splitter] };
+      return;
+    }
+    for (const id of KIND_IDS) {
+      const share = shares[id];
+      if (now[id] < share[0]) share[0] = now[id];
+      if (now[id] > share[1]) share[1] = now[id];
+    }
+  }
+  var HOW_MANY = { twoKinds: 2, threeKinds: 3, fourKinds: 4 };
+  var fairPart = (kinds) => FAIR_SHARE / kinds - 1e-9;
+  function neededOfEach(state, metric) {
+    const kinds = HOW_MANY[metric];
+    if (!kinds) return 0;
+    const balls = ballCountAt(state.levels.balls);
+    const enough = [normalBalls(state), state.heavy, state.collector, state.splitter].filter((n) => n / balls >= fairPart(kinds)).length;
+    return enough >= kinds ? 0 : Math.max(1, Math.ceil(balls * fairPart(kinds)));
+  }
   function tallyRoom(state, room, boosted) {
     if (state.goals.open.length === 0) return;
     tally(state, "rooms");
     if (boosted) tally(state, "roomsBoost");
-    const kinds = KIND_IDS.filter((id) => (id === "normal" ? normalBalls(state) : state[id]) > 0);
-    if (kinds.length === 1) tally(state, ONLY[kinds[0]]);
-    if (kinds.length >= 2) tally(state, "twoKinds");
-    if (kinds.length >= 3) tally(state, "threeKinds");
-    if (kinds.length >= 4) tally(state, "fourKinds");
+    look(state);
+    noteMix(state);
+    const shares = state.goals.shares;
+    const used = KIND_IDS.filter((id) => shares[id][1] > 0);
+    if (used.length === 1) tally(state, ONLY[used[0]]);
+    for (const metric of ["twoKinds", "threeKinds", "fourKinds"]) {
+      const kinds = HOW_MANY[metric];
+      if (KIND_IDS.filter((id) => shares[id][0] >= fairPart(kinds)).length >= kinds) tally(state, metric);
+    }
+    state.goals.shares = null;
+    noteMix(state);
     if (!isSteel(room)) return;
     tally(state, "steel");
     if (room >= state.breaker) tally(state, "steelBare");
   }
   function rewardOf(state, open) {
-    if (open.again) return { bonus: 0, tokens: Math.round(plainIncome(state) * GOAL_REPEAT_MINUTES * 60), star: false };
-    return { bonus: GOAL_BONUS, tokens: 0, star: (state.goals.done.length + 1) % GOAL_STAR_EVERY === 0 };
+    const times2 = open.double ? 2 : 1;
+    const minutes = open.run ? RUN_GOAL_MINUTES : open.again ? GOAL_REPEAT_MINUTES * times2 : 0;
+    if (minutes > 0) return { bonus: 0, tokens: Math.round(plainIncome(state) * minutes * 60), star: !!open.run && state.goals.runDone === RUN_GOAL_COUNT - 1 };
+    return { bonus: GOAL_BONUS * times2, tokens: 0, star: (state.goals.done.length + 1) % GOAL_STAR_EVERY === 0 };
   }
   function nextStarGoal(state) {
     const next = (Math.floor(state.goals.done.length / GOAL_STAR_EVERY) + 1) * GOAL_STAR_EVERY;
@@ -1458,50 +1575,64 @@ dialog button.quiet{background:none;color:#ff8a80}
     const open = goals.open[slot];
     if (!open || !isDone(open)) return null;
     const reward = rewardOf(state, open);
-    if (open.again) {
-      goals.again += 1;
-      grantTokens(state, reward.tokens, "goal");
-    } else {
-      goals.done.push(open.id);
-      if (reward.star) addFoundStar(state);
-    }
+    if (reward.star) addFoundStar(state);
+    grantTokens(state, reward.tokens, "goal");
     goals.swap = true;
+    if (open.run) {
+      goals.runDone += 1;
+      const back = goals.aside;
+      if (runGoalsLeft(state)) goals.open[slot] = runGoal(state, goals.runDone);
+      else {
+        goals.aside = null;
+        if (back) goals.open[slot] = back;
+        else replace(state, slot);
+      }
+      look(state);
+      return reward;
+    }
+    if (open.again) goals.again += 1;
+    else {
+      goals.done.push(open.id);
+      if (open.double) goals.doubled += 1;
+    }
     goals.skipped = goals.skipped.filter((id) => id !== open.id);
-    replace(state, slot);
+    replace(state, slot, metricOf(open));
     return reward;
   }
   function swapGoal(state, slot) {
     const { goals } = state;
     const open = goals.open[slot];
-    if (!open || !goals.swap || isDone(open)) return false;
+    if (!open || !goals.swap || !canReplace(open)) return false;
     goals.swap = false;
     goals.skipped = [...goals.skipped.filter((id) => id !== open.id), open.id];
-    replace(state, slot);
+    replace(state, slot, metricOf(open));
+    if (open.double) goals.open[slot].double = true;
     return true;
   }
-  var unfinished = (state) => state.goals.open.filter((g) => !isDone(g)).length;
+  var canReplace = (open) => !isDone(open) && !open.run;
+  var unfinished = (state) => state.goals.open.filter(canReplace).length;
   function replaceUnfinished(state) {
     const { goals } = state;
-    const old = goals.open.filter((g) => !isDone(g));
+    const old = goals.open.filter(canReplace);
     const not = old.map((g) => g.id);
     goals.skipped = [...goals.skipped.filter((id) => !not.includes(id)), ...not];
-    const next = goals.open.filter(isDone);
+    const next = goals.open.filter((g) => !canReplace(g));
     while (next.length < slotsOf(goals)) {
       const goal2 = nextGoal(state, next, not);
       next.push(old.find((g) => g.id === goal2.id && g.again === goal2.again) ?? goal2);
     }
-    const fresh2 = next.filter((g) => !isDone(g));
-    goals.open = Array.from({ length: slotsOf(goals) }, (_, i) => goals.open[i] && isDone(goals.open[i]) ? goals.open[i] : fresh2.shift());
+    const fresh2 = next.filter(canReplace).map((g) => ({ ...g, double: true }));
+    goals.open = Array.from({ length: slotsOf(goals) }, (_, i) => goals.open[i] && !canReplace(goals.open[i]) ? goals.open[i] : fresh2.shift());
   }
-  function replace(state, slot) {
+  function replace(state, slot, last) {
     const { open } = state.goals;
-    open[slot] = nextGoal(state, open.filter((_, i) => i !== slot));
+    open[slot] = nextGoal(state, open.filter((_, i) => i !== slot), [], last);
   }
   function goalsFrom(raw) {
     const goals = newGoals();
     if (typeof raw !== "object" || raw === null) return goals;
     const r = raw;
-    const ids = (list) => Array.isArray(list) ? [...new Set(list)].filter((id) => byId.has(id)) : [];
+    const ids = (list) => Array.isArray(list) ? [...new Set(list)].filter((id) => GOALS.some((g) => g.id === id)) : [];
     const count = (x) => typeof x === "number" && x > 0 && x < 1e9 ? Math.floor(x) : 0;
     goals.done = ids(r.done);
     goals.skipped = ids(r.skipped);
@@ -1509,13 +1640,23 @@ dialog button.quiet{background:none;color:#ff8a80}
     goals.swap = r.swap !== false;
     goals.seen = r.seen === true;
     goals.fourth = r.fourth === true;
-    for (const item of Array.isArray(r.open) ? r.open : []) {
-      const o = item ?? {};
+    goals.doubled = Math.min(goals.done.length, count(r.doubled));
+    goals.runDone = Math.min(RUN_GOAL_COUNT, count(r.runDone));
+    const goalFrom = (raw2) => {
+      const o = typeof raw2 === "object" && raw2 ? raw2 : {};
+      if (typeof o.id !== "string" || !byId.has(o.id) || count(o.goal) === 0) return null;
       const again = o.again === true;
-      if (typeof o.id !== "string" || !byId.has(o.id) || goals.open.some((g) => g.id === o.id) || goals.open.length === slotsOf(goals)) continue;
-      if (!again && goals.done.includes(o.id) || count(o.goal) === 0) continue;
-      goals.open.push({ id: o.id, goal: count(o.goal), have: Math.min(count(o.goal), count(o.have)), again });
+      const run = RUN_GOALS.some((g) => g.id === o.id);
+      if (!again && !run && goals.done.includes(o.id)) return null;
+      return { id: o.id, goal: count(o.goal), have: Math.min(count(o.goal), count(o.have)), again, ...run && { run }, ...o.double === true && !run && { double: true } };
+    };
+    for (const item of Array.isArray(r.open) ? r.open : []) {
+      const open = goalFrom(item);
+      if (!open || goals.open.length === slotsOf(goals) || goals.open.some((g) => g.id === open.id || g.run && open.run)) continue;
+      goals.open.push(open);
     }
+    const aside = goalFrom(r.aside);
+    if (aside && !aside.run && goals.open.some((g) => g.run)) goals.aside = aside;
     return goals;
   }
 
@@ -2286,7 +2427,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function startNewRun(state) {
     if (!canStartNewRun(state)) return false;
+    collectRunGoals(state);
     const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, countedTo } = state;
+    const breaker = breakerStretches(state);
     const kept = {
       wallsBroken: wallsBroken2,
       mixes,
@@ -2310,12 +2453,13 @@ dialog button.quiet{background:none;color:#ff8a80}
       furthest: furthestRoom(state),
       runs: state.runs + 1,
       newRunSeen: true,
-      breaker: hasBreaker(state) ? steelEnd(0) : 0,
+      breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0,
       // it may have cost a star, so it waits for the first steel
       refill: Math.max(state.refill, ballCountAt(state.levels.balls))
     };
     Object.assign(state, newGame(countedTo), kept);
     useMix(state, "playing");
+    startRunGoals(state);
     return true;
   }
 
@@ -2531,11 +2675,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     label.hidden = isUnlocked(state, "heavy") && !steel2 && !unlocked;
     if (!dialog.open) return;
     const last = steelEnd(room);
-    setText($("breaker-rooms"), `rooms ${formatCount(nextSteel(room) + 1)} to ${formatCount(last)}`);
+    const stretches = Math.max(1, breakerStretches(state));
+    setText($("breaker-rooms"), steelRoomsText(room, stretches));
     $("breaker-tip").hidden = has;
     setText($("breaker-tip"), ballLevelsUnlocked(state) ? "Heavy balls do that already. But with few levels they can be slower than your best balls, also on steel." : "Heavy balls do that already, so it helps most if you keep normal balls or collectors.");
     $("breaker-status").hidden = !has;
-    setText($("breaker-status"), steel2 ? `It is working now, until you clear room ${formatCount(last)}.` : "You have it. It starts by itself when you reach the steel.");
+    setText($("breaker-status"), steel2 ? `It is working now, until you clear room ${formatCount(last)}${stretches > 1 ? ", and again in the next steel" : ""}.` : "You have it. It starts by itself when you reach the steel.");
     const buy = $("breaker-buy");
     buy.hidden = has;
     buy.setAttribute("aria-disabled", String(!can));
@@ -2593,16 +2738,19 @@ dialog button.quiet{background:none;color:#ff8a80}
     threeKinds: (n) => `Clear ${n} rooms with three kinds of balls`,
     fourKinds: (n) => `Clear ${n} rooms with all four kinds of balls`,
     steel: (n) => `Clear ${n} steel rooms`,
-    steelBare: (n) => `Clear ${n} steel rooms without a steel breaker`
+    steelBare: (n) => `Clear ${n} steel rooms without a steel breaker`,
+    reach: (n) => `Reach room ${n}`
   };
   var text = (open) => say[metricOf(open)](formatCount(open.goal), open.goal === 1);
   var progress = (open) => `${formatCount(open.have)} / ${formatCount(open.goal)}`;
   var percent = (part) => `${Math.round(part * 100)}%`;
   function rewardText(open) {
     const { bonus, tokens, star } = rewardOf(game.state, open);
-    return bonus > 0 ? `+${percent(bonus)} for good${star ? " and ★" : ""}` : `${format(tokens)} tokens`;
+    return `${open.double ? "double: " : ""}${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens`}${star ? " and ★" : ""}`;
   }
   function paused(open) {
+    const each = neededOfEach(game.state, metricOf(open));
+    if (each > 0) return `needs ${formatCount(each)} or more of each`;
     const normal = normalBalls(game.state);
     return open.have > 0 && needsNoNormal(metricOf(open)) && normal > 0 ? `waits: ${formatCount(normal)} normal ${normal === 1 ? "ball" : "balls"} in the room` : "";
   }
@@ -2644,19 +2792,21 @@ dialog button.quiet{background:none;color:#ff8a80}
     button.querySelector(".fill").style.transform = `scaleX(${shown2.have / shown2.goal})`;
     button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done` : `Goals. ${text(shown2)}: ${progress(shown2)}`;
     if (!dialog2.open) return;
-    setText($("goals-bonus"), `+${percent(goals.done.length * GOAL_BONUS)} tokens`);
+    setText($("goals-bonus"), `+${percent(goalBonus(state) - 1)} tokens`);
     cards.forEach(({ root, name, fill, about: about3, act }, slot) => {
       const open = goals.open[slot];
       root.hidden = !open;
       if (!open) return;
       const done = isDone(open);
       root.classList.toggle("done", done);
+      root.classList.toggle("run", !!open.run);
       setText(name, text(open));
       fill.style.transform = `scaleX(${open.have / open.goal})`;
-      setText(about3, `${progress(open)} · ${!done && paused(open) || rewardText(open)}`);
+      setText(about3, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ""}${progress(open)} · ${!done && paused(open) || rewardText(open)}`);
       setText(act, done ? "Collect" : "Swap");
-      act.classList.toggle("off", !done && !goals.swap);
-      act.disabled = !done && !goals.swap;
+      const useless = !done && !(goals.swap && canReplace(open));
+      act.classList.toggle("off", useless);
+      act.disabled = useless;
       act.ariaLabel = `${act.textContent}: ${text(open)}`;
     });
     const can = canUseStars(state, "newGoals");
@@ -2666,7 +2816,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     fresh.setAttribute("aria-disabled", String(!can));
     setText(fresh, sure ? "Tap again" : `New goals: ${STAR_COST.newGoals} ★`);
     const count = unfinished(state);
-    setText($("goals-swap"), sure ? `${count === 1 ? "Another goal" : `${count} other goals`} for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again.");
+    setText($("goals-swap"), sure ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again.");
   }
   function setUpGoals() {
     const open = () => {
@@ -2817,11 +2967,14 @@ dialog button.quiet{background:none;color:#ff8a80}
     const normal = normalBalls(state);
     const canBoost = normal > 0;
     boostButton.root.classList.toggle("on", boosting);
+    const cost = currentBoostCost(state);
+    const pays = boostEarns(state) > cost;
+    boostButton.root.classList.toggle("dull", !pays);
     const dear = boostPriceFactor(state.recentBoosts) > 1.05;
     drawButton(
       boostButton,
-      boostFits(state) && canBoost ? currentBoostCost(state) : null,
-      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left${dear ? ", price up" : ""}` : !canBoost ? "Normal balls only" : dear ? `Price up for ${Math.ceil(boostRestLeft(state.recentBoosts) / 60)} min` : !unlocked ? `All balls, for ${full} seconds` : `${normal} normal ${normal === 1 ? "ball" : "balls"}, ${full} s`,
+      boostFits(state) && canBoost ? cost : null,
+      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left${dear ? ", price up" : ""}` : !canBoost ? "Normal balls only" : dear ? `Price up for ${Math.ceil(boostRestLeft(state.recentBoosts) / 60)} min` : !pays && unlocked ? "Costs more than it earns" : !unlocked ? `All balls, for ${full} seconds` : `${normal} normal ${normal === 1 ? "ball" : "balls"}, ${full} s`,
       boosting ? state.boostSeconds / BOOST_MAX_SECONDS : void 0,
       canBoost ? "Max" : "–"
     );
@@ -2832,6 +2985,30 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawHud();
   }
 
+  // src/ui/steel-window.ts
+  function steelRoomsText(room, stretches) {
+    const parts = Array.from({ length: stretches }, (_, i) => {
+      const last = steelEndAfter(room, i + 1);
+      return `${formatCount(i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1)} to ${formatCount(last)}`;
+    });
+    return `rooms ${parts.join(" and ")}`;
+  }
+  function setUpSteel() {
+    const dialog4 = $("steel");
+    $("new-steel").addEventListener("click", () => {
+      game.state.steelSeen = true;
+      const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
+      setText($("steel-rooms"), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
+      if (ballLevelsUnlocked(game.state)) {
+        setText($("steel-advice"), "Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix.");
+      }
+      drawHud();
+      persist();
+      dialog4.showModal();
+    });
+    $("steel-close").addEventListener("click", () => dialog4.close());
+  }
+
   // src/ui/stars-window.ts
   var dialog3 = $("stars");
   var OFFERS = ["breaker", "income", "longer", "fourth"];
@@ -2840,7 +3017,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var starCount = (n) => `${formatCount(n)} ${n === 1 ? "star" : "stars"}`;
   var HOUR = 3600;
   var about = {
-    breaker: (s) => !breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? "You already have one." : `All your balls hit steel fully in rooms ${formatCount(nextSteel(roomOf(s)) + 1)} to ${formatCount(steelEnd(roomOf(s)))}.`,
+    breaker: (s) => !breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? "You already have one." : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`,
     income: (s) => `${format(treatIncome(s))} tokens at once. Upgrades raise it.`,
     longer: (s) => s.longAway ? `Ready. Used up when you are away for ${LONG_AWAY_FROM / HOUR} hours or more.` : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${OFFLINE_CAP_SECONDS / HOUR}.`,
     fourth: (s) => s.goals.fourth ? "You have it, for good." : "Four goals are open at a time instead of three, for good."
@@ -3144,6 +3321,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   function drawKinds() {
     $("help-normal").hidden = !isUnlocked(game.state, "heavy");
     for (const id of SPECIALS) $(`help-${id}`).hidden = !isUnlocked(game.state, id);
+    setText($("help-goals"), String(GOALS.length));
+    $("help-run").hidden = furthestRoom(game.state) < NEW_RUN_ROOM;
     $("help-levels").hidden = !ballLevelsUnlocked(game.state);
   }
   function setUpMenu() {
@@ -3188,6 +3367,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("run-what"), !can ? `This is your bonus on all tokens you earn. Clear room ${formatCount(roomForMoreThan(state.bonus))} to make it bigger with a new run.` : state.runs === 0 ? `Go back to room 1, and earn ${bonus} times the tokens from then on. For good.` : `Go back to room 1, and earn ×${bonus} from then on instead of ×${state.bonus}. For good.`);
     $("run-terms").hidden = !can;
     setText($("run-furthest"), formatCount(furthestRoom(state) + 1));
+    setText($("run-record"), formatCount(recordRoom(furthestRoom(state))));
     $("run-breaker").hidden = !hasBreaker(state);
     $("run-hint").hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
     $("run-start").hidden = !can;
@@ -3223,23 +3403,6 @@ dialog button.quiet{background:none;color:#ff8a80}
       }
       dialog4.close();
     });
-  }
-
-  // src/ui/steel-window.ts
-  function setUpSteel() {
-    const dialog4 = $("steel");
-    $("new-steel").addEventListener("click", () => {
-      game.state.steelSeen = true;
-      const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
-      setText($("steel-rooms"), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
-      if (ballLevelsUnlocked(game.state)) {
-        setText($("steel-advice"), "Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix.");
-      }
-      drawHud();
-      persist();
-      dialog4.showModal();
-    });
-    $("steel-close").addEventListener("click", () => dialog4.close());
   }
 
   // src/ui/talents-window.ts
@@ -3366,6 +3529,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.starsFound = 0;
     state.longAway = false;
     state.goals.fourth = false;
+    state.goals.shares = null;
     state.goals.open.length = Math.min(state.goals.open.length, slotsOf(state.goals));
     state.starsSeen = false;
     state.talentsSeen = false;

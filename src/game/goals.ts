@@ -1,12 +1,14 @@
 /**
  * Goals: three small things to aim for at a time, or four. Each one done for the first time gives a little
- * more tokens for good. After those come harder ones, again and again, for tokens.
+ * more tokens for good. After those come harder ones, again and again, for tokens. Every new run also has
+ * a few of its own, one at a time in the place of another goal, with a star for the last.
  *
  * tally() is called wherever something happens that a goal can count, on screen and while away.
  */
-import { GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM, upgradeDef } from './balance.ts';
-import { isHeavy, type Kind, KIND_IDS, NORMAL, normalBalls, SPECIAL } from './kinds.ts';
+import { ballCountAt, FAIR_SHARE, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM, RUN_GOAL_MINUTES, RUN_RECORD, upgradeDef, wallHealth } from './balance.ts';
+import { isHeavy, type Kind, type KindId, KIND_IDS, NORMAL, normalBalls, SPECIAL } from './kinds.ts';
 import { ballLevelsUnlocked, breakerUnlocked, hasBreaker, plainIncome } from './shop.ts';
+import { secondsPerRoom } from './sim.ts';
 import { addFoundStar, starsLeft } from './stars.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
 import { talentPoints } from './talents.ts';
@@ -19,7 +21,7 @@ export type Metric =
   | 'buy' | 'power' | 'payout' | 'balls' | 'level' | 'boost' | 'gift' | 'talent' | 'breaker' | 'star' | 'roomsBoost'
   | 'byHeavy' | 'byCollector' | 'bySplitter' | 'whileSplit'
   | 'onlyNormal' | 'onlyHeavy' | 'onlyCollector' | 'onlySplitter' | 'twoKinds' | 'threeKinds' | 'fourKinds'
-  | 'steel' | 'steelBare';
+  | 'steel' | 'steelBare' | 'reach';
 
 /** By itself: also with short visits, or none. Try: needs another mix. Now: something to do while you play. */
 export type Sort = 'itself' | 'try' | 'now';
@@ -43,6 +45,7 @@ export const GOALS: readonly Goal[] = [
   goal('now', 'payout', 2), goal('now', 'gift', 1, 5), goal('itself', 'rooms', 15),
   goal('try', 'byHeavy', 20, 25), goal('now', 'talent', 1, 25), goal('try', 'twoKinds', 5, 25), goal('itself', 'rooms', 25, 25),
   goal('try', 'onlyHeavy', 5, 25), goal('now', 'buy', 25, 25), goal('itself', 'walls', 150, 25),
+  goal('now', 'payout', 5, 35), goal('try', 'byHeavy', 60, 35),
   goal('try', 'byCollector', 15, 50), goal('now', 'roomsBoost', 10, 50), goal('try', 'onlyNormal', 10, 50), goal('try', 'threeKinds', 10, 50),
   goal('itself', 'rooms', 40, 50), goal('try', 'steel', 5, 100), goal('now', 'star', 1, 120), goal('now', 'breaker', 1, 120),
   goal('itself', 'walls', 200, 100), goal('try', 'steelBare', 8, 120), goal('now', 'gift', 2, 100),
@@ -51,7 +54,13 @@ export const GOALS: readonly Goal[] = [
   goal('itself', 'rooms', 60, 200), goal('now', 'level', 25, 200), goal('itself', 'walls', 300, 200),
 ];
 
-const byId = new Map(GOALS.map((g) => [g.id, g]));
+/** The goals of a new run, in this order. How many follows from how far the player was: see runGoal. */
+const RUN_GOALS: readonly Goal[] = (['runStart', 'runTry', 'runKinds', 'runHalf', 'runRecord'] as const).map((id) => ({
+  id, sort: id === 'runTry' || id === 'runKinds' ? 'try' : 'itself', metric: id === 'runTry' ? 'roomsBoost' : id === 'runKinds' ? 'twoKinds' : 'reach', goal: 1, from: 0,
+}));
+export const RUN_GOAL_COUNT = 4;
+
+const byId = new Map([...GOALS, ...RUN_GOALS].map((g) => [g.id, g]));
 
 /** Further on, these are the least, so that no goal is over at once. */
 const FAR_ROOM = 100;
@@ -76,12 +85,18 @@ export interface OpenGoal {
   have: number;
   /** Is it one that comes again and again? */
   again: boolean;
+  /** Is it one of the goals of this run? */
+  run?: true;
+  /** Does it give double? Bought with a star. */
+  double?: true;
 }
 
 export interface GoalState {
   open: OpenGoal[];
   /** The goals done for the first time and collected: each is worth GOAL_BONUS. */
   done: string[];
+  /** How many of those gave double. */
+  doubled: number;
   /** How many of the repeated ones are collected. */
   again: number;
   /** Swapped away. They come back after the others. */
@@ -92,9 +107,16 @@ export interface GoalState {
   seen: boolean;
   /** Is there a fourth open goal, for good? */
   fourth: boolean;
+  /** How many goals of this run are collected. */
+  runDone: number;
+  /** The goal that made place for those of this run. It comes back after the last. */
+  aside: OpenGoal | null;
+  /** For each kind, the smallest and the largest part of the balls it was while clearing this room. */
+  shares: Shares | null;
 }
+type Shares = Record<KindId, [least: number, most: number]>;
 
-export const newGoals = (): GoalState => ({ open: [], done: [], again: 0, skipped: [], swap: true, seen: false, fourth: false });
+export const newGoals = (): GoalState => ({ open: [], done: [], doubled: 0, again: 0, skipped: [], swap: true, seen: false, fourth: false, runDone: 0, aside: null, shares: null });
 
 const OPEN_GOALS = 3;
 /** How many are open at a time. The fourth is bought with stars. */
@@ -110,7 +132,7 @@ export function goalsUnlocked(state: GameState): boolean {
 
 /** All tokens earned are multiplied by this. */
 export function goalBonus(state: GameState): number {
-  return 1 + GOAL_BONUS * state.goals.done.length;
+  return 1 + GOAL_BONUS * (state.goals.done.length + state.goals.doubled);
 }
 
 /** Can this goal be reached from here, within about a day? */
@@ -129,13 +151,40 @@ function fits(state: GameState, g: Goal): boolean {
   }
 }
 
+/** Goals of one group ask for opposite things, so only one of them is open at a time. */
+const OPPOSITE: readonly (readonly Metric[])[] = [
+  ['breaker', 'steelBare'], ['onlyNormal', 'onlyHeavy', 'onlyCollector', 'onlySplitter', 'twoKinds', 'threeKinds', 'fourKinds'],
+];
+const opposite = (a: Metric, b: Metric): boolean => OPPOSITE.some((group) => group.includes(a) && group.includes(b));
+
+/** About how many rooms get cleared in this time without buying anything. Every room takes longer than the one before. */
+function roomsWithoutBuying(state: GameState, seconds: number): number {
+  const room = roomOf(state);
+  const slower = Math.max(1.01, (wallHealth(room + 20) / wallHealth(room)) ** (1 / 20));
+  return Math.log(1 + (seconds * (slower - 1)) / secondsPerRoom({ ...state, breaker: Infinity })) / Math.log(slower);
+}
+
+/** What the goals that count walls ask for in a room: not every wall is broken by the right kind. */
+const PER_ROOM: Partial<Record<Metric, number>> = { walls: 4, byHeavy: 2, byCollector: 1.5, bySplitter: 2, whileSplit: 2 };
+const TIMELESS: readonly Metric[] = ['buy', 'gift', 'level', 'steelBare'];
+/** A repeated goal asks for at most this many times the rooms that eight hours without buying anything clear. */
+const REACH_OF_EIGHT_HOURS = 3;
+
+/** How many this repeated goal asks for. */
+function askFor(state: GameState, metric: Metric): number {
+  const [least, most] = AGAIN[metric]!;
+  let n = least + (most - least) * Math.min(1, state.goals.again / HARDEST_AFTER);
+  if (!TIMELESS.includes(metric)) n = Math.max(5, Math.min(n, (PER_ROOM[metric] ?? 1) * REACH_OF_EIGHT_HOURS * roomsWithoutBuying(state, 8 * 3600)));
+  return n < 50 ? Math.round(n) : Math.round(n / 10) * 10;
+}
+
 /** The next goal next to these others, and none of `not` if possible. One of the open ones always gets done by itself, and the rest differ if possible. */
-function nextGoal(state: GameState, others: OpenGoal[], not: readonly string[] = []): OpenGoal {
-  const { done, skipped, again } = state.goals;
-  const sorts = new Set(others.map(sortOf));
-  const metrics = new Set(others.map(metricOf));
+function nextGoal(state: GameState, others: OpenGoal[], not: readonly string[] = [], last?: Metric): OpenGoal {
+  const { done, skipped, again, aside } = state.goals;
+  const sorts = new Set(others.filter((g) => !g.run).map(sortOf)); // those of this run do not stay
+  const metrics = [...others, ...(aside ? [aside] : [])].map(metricOf);
   const pick = (list: readonly Goal[]): Goal | undefined => {
-    const can = list.filter((g) => fits(state, g) && !metrics.has(g.metric) && (sorts.has('itself') || g.sort === 'itself'));
+    const can = list.filter((g) => fits(state, g) && !metrics.some((m) => m === g.metric || opposite(m, g.metric)) && (sorts.has('itself') || g.sort === 'itself'));
     const fresh = can.filter((g) => !skipped.includes(g.id));
     // The one that was swapped away first comes back first.
     const from = fresh.length > 0 ? fresh : can.sort((a, b) => skipped.indexOf(a.id) - skipped.indexOf(b.id));
@@ -149,10 +198,58 @@ function nextGoal(state: GameState, others: OpenGoal[], not: readonly string[] =
   // Start somewhere else in the list each time, so that they take turns.
   const start = (again * 5) % REPEATED.length;
   const turns = [...REPEATED.slice(start), ...REPEATED.slice(0, start)];
-  const repeated = pick(turns.filter((g) => !not.includes(g.id))) ?? pick(turns) ?? GOALS[0]!;
-  const [least, most] = AGAIN[repeated.metric]!;
-  const exact = least + (most - least) * Math.min(1, again / HARDEST_AFTER);
-  return { id: repeated.id, goal: exact < 50 ? Math.round(exact) : Math.round(exact / 10) * 10, have: 0, again: true };
+  const repeated = pick(turns.filter((g) => !not.includes(g.id) && g.metric !== last)) ?? pick(turns) ?? GOALS[0]!;
+  return { id: repeated.id, goal: askFor(state, repeated.metric), have: 0, again: true };
+}
+
+const tens = (n: number): number => Math.ceil(n / 10 - 1e-9) * 10;
+
+/** The room that the last goal of a run asks for, if the run starts after getting this far. */
+export const recordRoom = (furthest: number): number => tens((furthest + 1) * RUN_RECORD);
+
+/** The goal of this run after `done` others. The rooms are parts of the furthest one from before the run. */
+function runGoal(state: GameState, done: number): OpenGoal {
+  const before = state.furthest + 1;
+  // Something to do that differs from one run to the next.
+  const choices = [{ id: 'runTry', goal: 5 }, { id: 'runKinds', goal: 20 }];
+  if (state.runs % 2 === 0) choices.reverse();
+  const others = state.goals.open.filter((g) => !g.run).map(metricOf);
+  const second = choices.find((c) => !others.some((m) => m === byId.get(c.id)!.metric || opposite(m, byId.get(c.id)!.metric))) ?? choices[0]!;
+  const { id, goal } = [{ id: 'runStart', goal: tens(before * 0.2) }, second, { id: 'runHalf', goal: tens(before * 0.6) }, { id: 'runRecord', goal: recordRoom(state.furthest) }][done]!;
+  return { id, goal, have: 0, again: false, run: true };
+}
+
+const runGoalsLeft = (state: GameState): boolean => state.runs > 0 && state.goals.runDone < RUN_GOAL_COUNT;
+
+/** Puts the goal of this run in the place of another, which is kept as it is. One that gets done by itself stays. */
+function placeRunGoal(state: GameState): void {
+  const { goals } = state;
+  if (!runGoalsLeft(state) || goals.open.some((g) => g.run)) return;
+  const free = goals.open.filter((g, i) => !isDone(g) && goals.open.some((o, j) => j !== i && sortOf(o) === 'itself'));
+  if (free.length === 0) return; // after collecting one
+  const away = free.reduce((a, b) => (b.have / b.goal < a.have / a.goal ? b : a));
+  goals.aside = away;
+  goals.open[goals.open.indexOf(away)] = runGoal(state, goals.runDone);
+}
+
+/** The room you are in counts by itself, however you got there. */
+function look(state: GameState): void {
+  for (const open of state.goals.open) if (metricOf(open) === 'reach') open.have = Math.min(open.goal, Math.max(open.have, roomOf(state) + 1));
+}
+
+/** A new run has goals of its own. What was done in the one before is collected first. */
+export function startRunGoals(state: GameState): void {
+  const { goals } = state;
+  const slot = goals.open.findIndex((g) => g.run);
+  goals.runDone = 0;
+  goals.shares = null;
+  if (slot >= 0) goals.open[slot] = runGoal(state, 0);
+}
+
+export function collectRunGoals(state: GameState): void {
+  look(state);
+  let slot: number;
+  while ((slot = state.goals.open.findIndex((g) => g.run && isDone(g))) >= 0) collectGoal(state, slot);
 }
 
 /** Makes sure that three goals are open. */
@@ -160,6 +257,8 @@ export function fillGoals(state: GameState): void {
   if (!goalsUnlocked(state)) return;
   const { open } = state.goals;
   while (open.length < slotsOf(state.goals)) open.push(nextGoal(state, open));
+  placeRunGoal(state);
+  look(state);
 }
 
 /** Something happened that goals may count. */
@@ -181,16 +280,54 @@ export function tallyWall(state: GameState, kind: Kind): void {
   if (state.splitter > 0 && state.split > 0) tally(state, 'whileSplit');
 }
 
-/** This room was cleared, with the balls that are in it now. */
+/**
+ * Which balls are in the room now. Called before time passes, so that a goal about a mix counts a room
+ * only if that mix was there the whole time.
+ */
+export function noteMix(state: GameState): void {
+  if (state.goals.open.length === 0) return;
+  const balls = ballCountAt(state.levels.balls);
+  const now = { normal: normalBalls(state) / balls, heavy: state.heavy / balls, collector: state.collector / balls, splitter: state.splitter / balls };
+  const { shares } = state.goals;
+  if (!shares) {
+    state.goals.shares = { normal: [now.normal, now.normal], heavy: [now.heavy, now.heavy], collector: [now.collector, now.collector], splitter: [now.splitter, now.splitter] };
+    return;
+  }
+  for (const id of KIND_IDS) {
+    const share = shares[id];
+    if (now[id] < share[0]) share[0] = now[id];
+    if (now[id] > share[1]) share[1] = now[id];
+  }
+}
+
+const HOW_MANY: Partial<Record<Metric, number>> = { twoKinds: 2, threeKinds: 3, fourKinds: 4 };
+const fairPart = (kinds: number): number => FAIR_SHARE / kinds - 1e-9;
+
+/** For a goal about several kinds that does not count the balls in the room now: how many there must be of each. */
+export function neededOfEach(state: GameState, metric: Metric): number {
+  const kinds = HOW_MANY[metric];
+  if (!kinds) return 0;
+  const balls = ballCountAt(state.levels.balls);
+  const enough = [normalBalls(state), state.heavy, state.collector, state.splitter].filter((n) => n / balls >= fairPart(kinds)).length;
+  return enough >= kinds ? 0 : Math.max(1, Math.ceil(balls * fairPart(kinds)));
+}
+
+/** This room was cleared. */
 export function tallyRoom(state: GameState, room: number, boosted: boolean): void {
   if (state.goals.open.length === 0) return;
   tally(state, 'rooms');
   if (boosted) tally(state, 'roomsBoost');
-  const kinds = KIND_IDS.filter((id) => (id === 'normal' ? normalBalls(state) : state[id]) > 0);
-  if (kinds.length === 1) tally(state, ONLY[kinds[0]!]);
-  if (kinds.length >= 2) tally(state, 'twoKinds');
-  if (kinds.length >= 3) tally(state, 'threeKinds');
-  if (kinds.length >= 4) tally(state, 'fourKinds');
+  look(state);
+  noteMix(state);
+  const shares = state.goals.shares!;
+  const used = KIND_IDS.filter((id) => shares[id][1] > 0);
+  if (used.length === 1) tally(state, ONLY[used[0]!]);
+  for (const metric of ['twoKinds', 'threeKinds', 'fourKinds'] as const) {
+    const kinds = HOW_MANY[metric]!;
+    if (KIND_IDS.filter((id) => shares[id][0] >= fairPart(kinds)).length >= kinds) tally(state, metric);
+  }
+  state.goals.shares = null;
+  noteMix(state);
   if (!isSteel(room)) return;
   tally(state, 'steel');
   if (room >= state.breaker) tally(state, 'steelBare');
@@ -205,8 +342,10 @@ export interface Reward {
 
 /** What collecting this goal gives now. */
 export function rewardOf(state: GameState, open: OpenGoal): Reward {
-  if (open.again) return { bonus: 0, tokens: Math.round(plainIncome(state) * GOAL_REPEAT_MINUTES * 60), star: false };
-  return { bonus: GOAL_BONUS, tokens: 0, star: (state.goals.done.length + 1) % GOAL_STAR_EVERY === 0 };
+  const times = open.double ? 2 : 1;
+  const minutes = open.run ? RUN_GOAL_MINUTES : open.again ? GOAL_REPEAT_MINUTES * times : 0;
+  if (minutes > 0) return { bonus: 0, tokens: Math.round(plainIncome(state) * minutes * 60), star: !!open.run && state.goals.runDone === RUN_GOAL_COUNT - 1 };
+  return { bonus: GOAL_BONUS * times, tokens: 0, star: (state.goals.done.length + 1) % GOAL_STAR_EVERY === 0 };
 }
 
 /** Which goal, counted from the first, gives the next star? Null after the last of those done for the first time. */
@@ -220,52 +359,68 @@ export function collectGoal(state: GameState, slot: number): Reward | null {
   const open = goals.open[slot];
   if (!open || !isDone(open)) return null;
   const reward = rewardOf(state, open);
-  if (open.again) {
-    goals.again += 1;
-    grantTokens(state, reward.tokens, 'goal');
-  } else {
-    goals.done.push(open.id);
-    if (reward.star) addFoundStar(state);
-  }
+  if (reward.star) addFoundStar(state);
+  grantTokens(state, reward.tokens, 'goal');
   goals.swap = true;
+  if (open.run) {
+    goals.runDone += 1;
+    const back = goals.aside;
+    if (runGoalsLeft(state)) goals.open[slot] = runGoal(state, goals.runDone);
+    else {
+      goals.aside = null;
+      if (back) goals.open[slot] = back;
+      else replace(state, slot);
+    }
+    look(state);
+    return reward;
+  }
+  if (open.again) goals.again += 1;
+  else {
+    goals.done.push(open.id);
+    if (open.double) goals.doubled += 1;
+  }
   goals.skipped = goals.skipped.filter((id) => id !== open.id);
-  replace(state, slot);
+  replace(state, slot, metricOf(open));
   return reward;
 }
 
 export function swapGoal(state: GameState, slot: number): boolean {
   const { goals } = state;
   const open = goals.open[slot];
-  if (!open || !goals.swap || isDone(open)) return false;
+  if (!open || !goals.swap || !canReplace(open)) return false;
   goals.swap = false;
   goals.skipped = [...goals.skipped.filter((id) => id !== open.id), open.id];
-  replace(state, slot);
+  replace(state, slot, metricOf(open));
+  if (open.double) goals.open[slot]!.double = true;
   return true;
 }
 
-/** The open goals that are not done yet: those that replaceUnfinished replaces. */
-export const unfinished = (state: GameState): number => state.goals.open.filter((g) => !isDone(g)).length;
+/** Goals that are done stay until they are collected, and those of this run come in their own order. */
+export const canReplace = (open: OpenGoal): boolean => !isDone(open) && !open.run;
 
-/** Others for all goals that are not done, bought with stars. */
+/** The open goals that replaceUnfinished replaces. */
+export const unfinished = (state: GameState): number => state.goals.open.filter(canReplace).length;
+
+/** Others for all goals that are not done, which give double. Bought with stars. */
 export function replaceUnfinished(state: GameState): void {
   const { goals } = state;
-  const old = goals.open.filter((g) => !isDone(g));
+  const old = goals.open.filter(canReplace);
   const not = old.map((g) => g.id);
   goals.skipped = [...goals.skipped.filter((id) => !not.includes(id)), ...not];
-  const next = goals.open.filter(isDone);
+  const next = goals.open.filter((g) => !canReplace(g));
   while (next.length < slotsOf(goals)) {
     const goal = nextGoal(state, next, not);
     // With nothing else to do, at least keep how far it was.
     next.push(old.find((g) => g.id === goal.id && g.again === goal.again) ?? goal);
   }
-  // Those that are done stay in their place.
-  const fresh = next.filter((g) => !isDone(g));
-  goals.open = Array.from({ length: slotsOf(goals) }, (_, i) => (goals.open[i] && isDone(goals.open[i]) ? goals.open[i] : fresh.shift()!));
+  // The others stay in their place.
+  const fresh = next.filter(canReplace).map((g) => ({ ...g, double: true as const }));
+  goals.open = Array.from({ length: slotsOf(goals) }, (_, i) => (goals.open[i] && !canReplace(goals.open[i]) ? goals.open[i] : fresh.shift()!));
 }
 
-function replace(state: GameState, slot: number): void {
+function replace(state: GameState, slot: number, last?: Metric): void {
   const { open } = state.goals;
-  open[slot] = nextGoal(state, open.filter((_, i) => i !== slot));
+  open[slot] = nextGoal(state, open.filter((_, i) => i !== slot), [], last);
 }
 
 /** From a save. */
@@ -273,7 +428,7 @@ export function goalsFrom(raw: unknown): GoalState {
   const goals = newGoals();
   if (typeof raw !== 'object' || raw === null) return goals;
   const r = raw as Record<string, unknown>;
-  const ids = (list: unknown): string[] => (Array.isArray(list) ? [...new Set(list)].filter((id): id is string => byId.has(id)) : []);
+  const ids = (list: unknown): string[] => (Array.isArray(list) ? [...new Set(list)].filter((id): id is string => GOALS.some((g) => g.id === id)) : []);
   const count = (x: unknown): number => (typeof x === 'number' && x > 0 && x < 1e9 ? Math.floor(x) : 0);
   goals.done = ids(r.done);
   goals.skipped = ids(r.skipped);
@@ -281,12 +436,22 @@ export function goalsFrom(raw: unknown): GoalState {
   goals.swap = r.swap !== false;
   goals.seen = r.seen === true;
   goals.fourth = r.fourth === true;
-  for (const item of Array.isArray(r.open) ? r.open : []) {
-    const o = (item ?? {}) as Record<string, unknown>;
+  goals.doubled = Math.min(goals.done.length, count(r.doubled));
+  goals.runDone = Math.min(RUN_GOAL_COUNT, count(r.runDone));
+  const goalFrom = (raw: unknown): OpenGoal | null => {
+    const o = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>;
+    if (typeof o.id !== 'string' || !byId.has(o.id) || count(o.goal) === 0) return null;
     const again = o.again === true;
-    if (typeof o.id !== 'string' || !byId.has(o.id) || goals.open.some((g) => g.id === o.id) || goals.open.length === slotsOf(goals)) continue;
-    if ((!again && goals.done.includes(o.id)) || count(o.goal) === 0) continue;
-    goals.open.push({ id: o.id, goal: count(o.goal), have: Math.min(count(o.goal), count(o.have)), again });
+    const run = RUN_GOALS.some((g) => g.id === o.id);
+    if (!again && !run && goals.done.includes(o.id)) return null;
+    return { id: o.id, goal: count(o.goal), have: Math.min(count(o.goal), count(o.have)), again, ...(run && { run }), ...(o.double === true && !run && { double: true }) };
+  };
+  for (const item of Array.isArray(r.open) ? r.open : []) {
+    const open = goalFrom(item);
+    if (!open || goals.open.length === slotsOf(goals) || goals.open.some((g) => g.id === open.id || (g.run && open.run))) continue;
+    goals.open.push(open);
   }
+  const aside = goalFrom(r.aside);
+  if (aside && !aside.run && goals.open.some((g) => g.run)) goals.aside = aside;
   return goals;
 }

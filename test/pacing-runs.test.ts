@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { play, switchForSteel } from '../scripts/player.ts';
 import { nextBonus } from '../src/game/runs.ts';
+import { starsEarned } from '../src/game/stars.ts';
 import { furthestRoom, type GameState, roomOf } from '../src/game/state.ts';
 
 const H = 3600;
@@ -26,4 +27,12 @@ test('a new run pays off within a few days for someone who looks in every four h
   const visits = { style: 'cheapest', autoAway: true, present: (t: number) => t % (4 * H) < 300 } as const;
   const [never, once] = [false, true].map((yes) => roomOf(play(96 * H, [], { ...visits, newRun: (s) => yes && s.runs === 0 }).state));
   assert.ok(once! > never!, `${once} with a new run, ${never} without`);
+});
+
+test('a new run gives a star, but many quick ones are no cheap way to get stars', () => {
+  const run = (newRun: (s: GameState) => boolean) => play(6 * H, [], { style: 'cheapest', mix: switchForSteel, goals: true, newRun });
+  const [never, once, often] = [run(() => false), run((s) => s.runs === 0), run(() => true)];
+  const text = JSON.stringify([never, once, often].map((r) => [r.newRuns.length, starsEarned(r.state), furthestRoom(r.state)]));
+  assert.equal(once.state.goals.runDone, 4, text);
+  assert.ok(starsEarned(once.state) > starsEarned(never.state) && starsEarned(often.state) <= starsEarned(never.state), text);
 });

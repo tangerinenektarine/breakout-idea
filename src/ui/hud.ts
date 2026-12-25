@@ -6,7 +6,7 @@ import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { canStartNewRun } from '../game/runs.ts';
-import { ballLevelsUnlocked, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
+import { ballLevelsUnlocked, boostEarns, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
 import { starsEarned } from '../game/stars.ts';
@@ -145,12 +145,17 @@ export function drawHud(): void {
   const normal = normalBalls(state);
   const canBoost = normal > 0;
   boostButton.root.classList.toggle('on', boosting);
+  // Gold when it earns more than it costs. You can always buy it, for the speed or for a goal.
+  const cost = currentBoostCost(state);
+  const pays = boostEarns(state) > cost;
+  boostButton.root.classList.toggle('dull', !pays);
   const dear = boostPriceFactor(state.recentBoosts) > 1.05;
   drawButton(
     boostButton,
-    boostFits(state) && canBoost ? currentBoostCost(state) : null,
+    boostFits(state) && canBoost ? cost : null,
     boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left${dear ? ', price up' : ''}` : !canBoost ? 'Normal balls only'
       : dear ? `Price up for ${Math.ceil(boostRestLeft(state.recentBoosts) / 60)} min`
+      : !pays && unlocked ? 'Costs more than it earns'
       : !unlocked ? `All balls, for ${full} seconds`
       : `${normal} normal ${normal === 1 ? 'ball' : 'balls'}, ${full} s`,
     boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,

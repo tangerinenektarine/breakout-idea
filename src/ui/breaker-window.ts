@@ -1,13 +1,14 @@
 /** The steel breaker: its window, and the label under the room number that opens it. */
 import { isUnlocked } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import { ballLevelsUnlocked, breakerUnlocked, buyBreaker, currentBreakerCost, hasBreaker } from '../game/shop.ts';
+import { ballLevelsUnlocked, breakerStretches, breakerUnlocked, buyBreaker, currentBreakerCost, hasBreaker } from '../game/shop.ts';
 import { roomOf } from '../game/state.ts';
 import { isSteel, nextSteel, steelEnd } from '../game/zones.ts';
 import { $, setText } from './dom.ts';
 import { drawHud, wallsBroken } from './hud.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
+import { steelRoomsText } from './steel-window.ts';
 
 const dialog = $<HTMLDialogElement>('breaker');
 
@@ -33,13 +34,14 @@ export function drawBreaker(): void {
 
   if (!dialog.open) return;
   const last = steelEnd(room);
-  setText($('breaker-rooms'), `rooms ${formatCount(nextSteel(room) + 1)} to ${formatCount(last)}`);
+  const stretches = Math.max(1, breakerStretches(state));
+  setText($('breaker-rooms'), steelRoomsText(room, stretches));
   $('breaker-tip').hidden = has;
   setText($('breaker-tip'), ballLevelsUnlocked(state)
     ? 'Heavy balls do that already. But with few levels they can be slower than your best balls, also on steel.'
     : 'Heavy balls do that already, so it helps most if you keep normal balls or collectors.');
   $('breaker-status').hidden = !has;
-  setText($('breaker-status'), steel ? `It is working now, until you clear room ${formatCount(last)}.` : 'You have it. It starts by itself when you reach the steel.');
+  setText($('breaker-status'), steel ? `It is working now, until you clear room ${formatCount(last)}${stretches > 1 ? ', and again in the next steel' : ''}.` : 'You have it. It starts by itself when you reach the steel.');
   const buy = $<HTMLButtonElement>('breaker-buy');
   buy.hidden = has;
   buy.setAttribute('aria-disabled', String(!can));

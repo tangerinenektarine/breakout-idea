@@ -1,10 +1,10 @@
-import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, MAX_RECENT_BOOSTS, runBonus, LONG_SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, MAX_RECENT_BOOSTS, runBonus, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
 import { setTalents, type TalentId } from './talents.ts';
-import { steelCleared, steelEnd } from './zones.ts';
+import { steelCleared, steelEndAfter } from './zones.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
 export type Side = 0 | 1 | 2 | 3;
@@ -49,7 +49,7 @@ export interface GameState {
   steelSeen: boolean;
   /**
    * A steel breaker: every ball hurts steel fully in layers before this one. It is always the end
-   * of one stretch, so it is used up by itself when the room gets there. 0 without one.
+   * of a stretch, so it is used up by itself when the room gets there. 0 without one.
    */
   breaker: number;
   /** Has the player opened the steel breaker since it unlocked? */
@@ -204,7 +204,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.ballLevelsSeen = r.ballLevelsSeen === true;
   s.talentsSeen = r.talentsSeen === true;
   setTalents(s, r.talents); // needs the furthest room and the walls
-  s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEnd(roomOf(s)));
+  s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
   s.starsFound = int(r.starsFound, MAX_LAYER);
   s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound);
   Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));

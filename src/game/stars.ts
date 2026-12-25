@@ -3,9 +3,9 @@
  *
  * Every stretch of steel cleared for the first time ever gives one. They follow from the furthest
  * room, so a new run cannot earn them again, and older saves have theirs at once. Every tenth goal
- * gives one, and surprises rarely hold one; those are counted in the save, and so are the spent ones.
+ * and the last goal of a new run give one, and surprises rarely hold one; those are counted in the save, and so are the spent ones.
  */
-import { STAR_COST, STAR_HOURS } from './balance.ts';
+import { STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS } from './balance.ts';
 import { fillGoals, goalsUnlocked, replaceUnfinished, tally, unfinished } from './goals.ts';
 import { breakerUnlocked, giveBreaker, hasBreaker, plainIncome } from './shop.ts';
 import { furthestRoom, type GameState } from './state.ts';
@@ -49,7 +49,7 @@ export function useStars(state: GameState, id: TreatId): boolean {
   state.starsSpent += STAR_COST[id];
   tally(state, 'star');
   switch (id) {
-    case 'breaker': giveBreaker(state); break;
+    case 'breaker': giveBreaker(state, STAR_BREAKER_STRETCHES); break;
     case 'income': grantTokens(state, treatIncome(state), 'star'); break;
     case 'longer': state.longAway = true; break;
     case 'fourth':

@@ -232,3 +232,9 @@ test('the first heavy balls make rooms much faster, also next to Triple speed, a
   assert.ok(Math.abs(faster(61) / faster(61, 1) - 1) < 1e-9, 'over by then');
   assert.ok(faster(30, 1) < 1.5, 'only in the first run');
 });
+
+test('goals bought with a star help too', () => {
+  const rooms = (stars?: TreatId) => roomOf(play(5 * H, [], { style: 'cheapest', mix: switchForSteel, goals: true, ...(stars && { stars }) }).state);
+  const [none, bought] = [rooms(), rooms('newGoals')];
+  assert.ok(bought > none * 1.02 && bought < none * 1.15, `${none} without, ${bought} with`);
+});

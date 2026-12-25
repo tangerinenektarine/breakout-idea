@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  ballCountAt,
   BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, paidByWear, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
+import { jumpToRoom } from '../src/game/cheats.ts';
 import { isUnlocked, kindOfBall, NORMAL, normalBalls, setKind, setKindIn, useMix, withMix } from '../src/game/kinds.ts';
 import { format, MAX } from '../src/game/numbers.ts';
-import { buyBreaker, currentBreakerCost, hasBreaker, buyBoost, buyUpgrade, currentBoostCost } from '../src/game/shop.ts';
+import { boostEarns, buyBreaker, currentBreakerCost, hasBreaker, buyBoost, buyUpgrade, currentBoostCost } from '../src/game/shop.ts';
 import { type Ball, ballSpeed, catchUp, damagedSide, fastForward, hitDamage, hitPay, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
 
@@ -447,4 +449,22 @@ test('numbers stay finite and readable at the extremes', () => {
     [0, 999, 1000, 999_499, 999_999, 48_100_000, 3.4e18, 3.4e45, Infinity, NaN].map(format),
     ['0', '999', '1.00K', '999K', '1.00M', '48.1M', '3.40Qi', '3.40e45', '1.0e300', '0'],
   );
+});
+
+test('Triple speed is worth its price with normal balls, and not with hardly any', () => {
+  const at = (room: number, heavy: number): GameState => { const s = newGame(0); jumpToRoom(s, room); setKind(s, 'heavy', heavy); return s; };
+  for (const room of [40, 226, 700]) {
+    const s = at(room, 0);
+    for (const recentBoosts of [0, 1, 2]) assert.ok(boostEarns(s) > currentBoostCost({ ...s, recentBoosts }), `room ${room}`);
+    setKind(s, 'heavy', ballCountAt(s.levels.balls) - 1);
+    assert.equal(normalBalls(s), 1);
+    assert.ok(boostEarns(s) < currentBoostCost(s), `room ${room}`);
+  }
+  // About what it really earns, on screen.
+  for (const heavy of [0, 10]) {
+    const [plain, boosted] = [at(226, heavy), { ...at(226, heavy), boostSeconds: 600 }];
+    for (const s of [plain, boosted]) run(s, 600, 0.1);
+    const [real, said] = [(boosted.tokens - plain.tokens) / 10, boostEarns(at(226, heavy))];
+    assert.ok(Math.abs(said / real - 1) < 0.4, `${said} said, ${real} earned`);
+  }
 });
