@@ -59,7 +59,7 @@ export function pointsLeft(state: GameState): number {
   return TALENTS.reduce((left, t) => left - (hasTalent(state, t.id) ? talentCost(t) : 0), talentPoints(state));
 }
 
-const chosenAt = (state: GameState, branch: Branch, step: number) =>
+export const chosenAt = (state: GameState, branch: Branch, step: number) =>
   TALENTS.find((t) => t.branch === branch && t.step === step && hasTalent(state, t.id));
 
 /** A branch opens together with its kind of ball. */

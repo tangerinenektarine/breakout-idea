@@ -52,7 +52,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #goals .pair{margin-top:4px}#goals .pair button{flex:1;margin:0;padding-inline:4px}#goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--boost-off);border-color:var(--boost);color:var(--text)}#goals .big{font-size:30px}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal.run:not(.done){border-color:#3f8f86}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--can);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal button{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal button.off{visibility:hidden}.goal.done{border-color:var(--boost);background:var(--boost-off)}.goal.done .bar span{background:var(--boost)}.goal.done button{background:var(--boost);border-color:var(--boost);color:var(--boost-text)}
 @media (max-height:780px){:is(#goals,#stars){padding:14px 18px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:22px}#stars .big .star{width:24px;height:24px}#goals .big+p{display:none}}
 @media (max-height:700px){.goal{padding:7px 12px;margin-bottom:7px}}
-@media (max-height:640px){#run{padding:14px 18px}#run h2{float:left;margin:0;line-height:34px}#run .big{justify-content:flex-end;height:34px;margin:0 0 6px;font-size:24px}#run .plain{margin-top:0}#run p{margin-bottom:8px;font-size:14px}#goals,#stars{padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}#stars .big .star{width:22px;height:22px}#stars .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}#stars .talent .text,#stars p{font-size:13px;line-height:1.25}#stars p{margin-bottom:7px}#stars-close{margin-top:4px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}}
+@media (max-height:640px){#menu{padding:12px 18px}#menu p{margin-bottom:6px}#run{padding:14px 18px}#run h2{float:left;margin:0;line-height:34px}dialog#run .big{justify-content:flex-end;gap:5px;height:34px;margin:0 0 6px;font-size:18px}#run .plain{margin-top:0}#run p{margin-bottom:8px;font-size:14px}#goals,#stars{padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}#stars .big .star{width:22px;height:22px}#stars .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}#stars .talent .text,#stars p{font-size:13px;line-height:1.25}#stars p{margin-bottom:7px}#stars-close{margin-top:4px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}}
 #perks .talent{margin:0;border-color:var(--can)}#perks .talent::after{display:none}#perks-have{margin:0 0 12px;padding:0;list-style:none;color:var(--card-text);font-size:14px}#perks-have li{margin-bottom:6px}#perks-have b{color:var(--text)}#perks-choice{margin-bottom:12px}#perks .or{margin:4px 0}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
@@ -1482,7 +1482,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       case "balls":
         return state.levels.balls + g.goal <= upgradeDef("balls").maxLevel;
       case "talent":
-        return talentsUnlocked(state);
+        return talentWaiting(state);
       case "star":
         return starsLeft(state) > 0 && breakerUnlocked(state) && !hasBreaker(state);
       case "breaker":
@@ -1571,10 +1571,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     goals.seen = false;
     if (slot >= 0) goals.open[slot] = runGoal(state, 0);
   }
-  function collectRunGoals(state) {
+  function collectAllGoals(state) {
     look(state);
+    const { open } = state.goals;
     let slot;
-    while ((slot = state.goals.open.findIndex((g) => g.run && isDone(g))) >= 0) collectGoal(state, slot);
+    while ((slot = open.findIndex((g) => g.run && isDone(g))) >= 0) collectGoal(state, slot);
+    while ((slot = open.findIndex(isDone)) >= 0) {
+      collectGoal(state, slot);
+      open.splice(slot, 1);
+    }
   }
   function fillGoals(state) {
     if (!goalsUnlocked(state)) return;
@@ -1854,7 +1859,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function startNewRun(state) {
     if (!canStartNewRun(state)) return false;
-    collectRunGoals(state);
+    collectAllGoals(state);
     const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
     const breaker = breakerStretches(state);
     const kept = {
@@ -2910,10 +2915,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   var second = secondTap();
   var starCount = (n) => `${formatCount(n)} ${n === 1 ? "star" : "stars"}`;
   var HOUR = 3600;
+  var longNights = (state) => hasPerk(state, "longDay");
   var about2 = {
     breaker: (s) => !breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? "You already have one." : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`,
-    income: (s) => `${format(treatIncome(s))} tokens at once. Upgrades raise it.`,
-    longer: (s) => s.longAway ? `Ready. Used up when you are away for ${LONG_AWAY_FROM / HOUR} hours or more.` : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${OFFLINE_CAP_SECONDS / HOUR}.`,
+    income: (s) => `${format(treatIncome(s))} tokens at once, counted with normal balls only. Upgrades raise it.`,
+    longer: (s) => s.longAway ? `Ready. Used up when you are away for ${longNights(s) ? `more than ${PERK_AWAY_SECONDS / HOUR} hours` : `${LONG_AWAY_FROM / HOUR} hours or more`}.` : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${(longNights(s) ? PERK_AWAY_SECONDS : OFFLINE_CAP_SECONDS) / HOUR}.`,
     fourth: (s) => s.goals.fourth ? "You have it, for good." : "Four goals are open at a time instead of three, for good."
   };
   var thanks = {
@@ -3091,7 +3097,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     fresh.setAttribute("aria-disabled", String(!can));
     setText(fresh, sure2 ? "Tap again" : `New goals: ${STAR_COST.newGoals} ★`);
     const count = unfinished(state);
-    setText($("goals-swap"), sure2 ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? "One goal waits until the green ones are done. " : ""}${goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again."}`);
+    setText($("goals-swap"), sure2 ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? "One goal waits until the four of this run are done. " : ""}${goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again."}`);
   }
   function setUpGoals() {
     const open = () => {
@@ -3252,7 +3258,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawStars();
     drawGoals();
     drawSurprise();
-    const balls = isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : isUnlocked(state, "splitter") && !state.splitterSeen ? "New: splitters" : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? "New: ball levels" : mixes && !state.awaySeen ? "New: away mix" : "";
+    const balls = isUnlocked(state, "collector") && !state.collectorSeen && !state.heavySeen ? "New: two kinds of balls" : isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : isUnlocked(state, "splitter") && !state.splitterSeen ? "New: splitters" : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? "New: ball levels" : mixes && !state.awaySeen ? "New: away mix" : "";
     if (balls) setText($("new-balls"), balls);
     setText($("new-goals"), state.runs > 0 ? "New: goals for this run" : "New: goals");
     const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : canStartNewRun(state) && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
@@ -3294,7 +3300,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("away-stars").hidden = r.stars === 0;
     setText($("away-stars"), `★ You got ${starCount(r.stars)} for clearing steel.`);
     const lost = r.away - r.seconds >= 60;
-    setText($("away-time"), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ""}${r.awayMix ? ", with your away mix" : ""}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ""}${r.breakerUsed ? " Your steel breaker is used up." : ""}${r.longer ? " Your longer time away is used up." : ""}`);
+    setText($("away-time"), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ""}${r.awayMix && game.state.awaySeen ? ", with your away mix" : ""}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ""}${r.breakerUsed ? " Your steel breaker is used up." : ""}${r.longer ? " Your longer time away is used up." : ""}`);
     $("away-tip").hidden = !lost || r.longer || r.away < LONG_AWAY_FROM || starsEarned(game.state) === 0;
     setText($("away-tip"), `For ${starCount(STAR_COST.longer)}, the next long time away counts for up to ${formatDuration(LONG_AWAY_SECONDS)}.`);
     const dialog5 = $("away");
@@ -3404,7 +3410,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var drawChoice = () => {
     const state = withMix(game.state, shown);
     for (const id of ["playing", "away"]) $(`use-${id}`).setAttribute("aria-pressed", String(shown === id));
-    for (const id of ["mix-tabs", "mix-note"]) $(id).hidden = !game.state.awayMet;
+    for (const id of ["mix-tabs", "mix-note"]) $(id).hidden = !game.state.awaySeen;
     $("talents-open").hidden = !talentsUnlocked(game.state);
     setText($("mix-note"), shown === game.state.mix ? "The away mix takes over when you leave." : shown === "away" ? "For when you leave. Your game keeps the playing mix until then." : "Your game is using the away mix now.");
     $("mix").classList.toggle("away", shown === "away");
@@ -3428,12 +3434,14 @@ dialog button.quiet{background:none;color:#ff8a80}
   };
   var openBalls = () => {
     const { state } = game;
+    const newBalls = SPECIALS.some((id) => isUnlocked(state, id) && !state[`${id}Seen`]);
     if (isUnlocked(state, "heavy")) state.heavySeen = true;
     if (isUnlocked(state, "collector")) state.collectorSeen = true;
     if (isUnlocked(state, "splitter")) state.splitterSeen = true;
     if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
-    shown = state.awayMet && !state.awaySeen ? "away" : state.mix;
-    if (state.awayMet) state.awaySeen = true;
+    const explainAway = state.awayMet && !state.awaySeen && !newBalls;
+    shown = explainAway ? "away" : state.mix;
+    if (explainAway) state.awaySeen = true;
     for (const id of KIND_IDS) levelButton(id).classList.remove("jumped");
     drawChoice();
     drawHud();
@@ -3574,7 +3582,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("run-terms").hidden = !can;
     setText($("run-furthest"), formatCount(furthestRoom(state) + 1));
     setText($("run-record"), formatCount(recordRoom(furthestRoom(state))));
-    $("run-boosts").hidden = state.perks.length === 0;
+    const notChosen = perksWaiting(state) + state.goals.open.filter((g) => g.run && isDone(g)).length;
+    $("run-boosts").hidden = state.perks.length + notChosen === 0;
+    setText($("run-boosts"), `, boosts of this run${notChosen > 0 ? ` (${notChosen} not chosen yet)` : ""}`);
     $("run-breaker").hidden = !hasBreaker(state);
     $("run-hint").hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
     $("run-start").hidden = !can;

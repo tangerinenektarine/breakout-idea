@@ -1,7 +1,8 @@
 /** The window for starting a new run. */
 import { NEW_RUN_ROOM } from '../game/balance.ts';
-import { recordRoom } from '../game/goals.ts';
+import { isDone, recordRoom } from '../game/goals.ts';
 import { formatCount } from '../game/numbers.ts';
+import { perksWaiting } from '../game/perks.ts';
 import { canStartNewRun, nextBonus, roomForMoreThan, startNewRun } from '../game/runs.ts';
 import { hasBreaker } from '../game/shop.ts';
 import { furthestRoom } from '../game/state.ts';
@@ -26,7 +27,10 @@ function draw(): void {
   $('run-terms').hidden = !can;
   setText($('run-furthest'), formatCount(furthestRoom(state) + 1));
   setText($('run-record'), formatCount(recordRoom(furthestRoom(state))));
-  $('run-boosts').hidden = state.perks.length === 0;
+  // Goals that are done are collected by themselves, but a boost has to be chosen.
+  const notChosen = perksWaiting(state) + state.goals.open.filter((g) => g.run && isDone(g)).length;
+  $('run-boosts').hidden = state.perks.length + notChosen === 0;
+  setText($('run-boosts'), `, boosts of this run${notChosen > 0 ? ` (${notChosen} not chosen yet)` : ''}`);
   $('run-breaker').hidden = !hasBreaker(state);
   $('run-hint').hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
   $('run-start').hidden = !can;

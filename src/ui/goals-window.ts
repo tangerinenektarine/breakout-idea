@@ -140,7 +140,7 @@ export function drawGoals(): void {
   setText(fresh, sure ? 'Tap again' : `New goals: ${STAR_COST.newGoals}\u00a0★`);
   const count = unfinished(state);
   setText($('goals-swap'), sure ? `${count === 1 ? 'Another goal that gives' : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.`
-    : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? 'One goal waits until the green ones are done. ' : ''}${goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.'}`);
+    : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? 'One goal waits until the four of this run are done. ' : ''}${goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.'}`);
 }
 
 export function setUpGoals(): void {

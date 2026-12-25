@@ -1,7 +1,8 @@
 /** Stars, the rare tokens: the button that shows how many there are, and the window to use them. */
-import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS } from '../game/balance.ts';
+import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, PERK_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS } from '../game/balance.ts';
 import { nextStarGoal } from '../game/goals.ts';
 import { format, formatCount } from '../game/numbers.ts';
+import { hasPerk } from '../game/perks.ts';
 import { breakerUnlocked, hasBreaker } from '../game/shop.ts';
 import { canUseStars, starsEarned, starsLeft, type TreatId, treatIncome, useStars } from '../game/stars.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
@@ -23,12 +24,13 @@ const second = secondTap();
 export const starCount = (n: number): string => `${formatCount(n)} ${n === 1 ? 'star' : 'stars'}`;
 
 const HOUR = 3600;
+const longNights = (state: GameState): boolean => hasPerk(state, 'longDay');
 const about: Record<Offer, (state: GameState) => string> = {
   breaker: (s) => (!breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? 'You already have one.'
     : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`),
-  income: (s) => `${format(treatIncome(s))} tokens at once. Upgrades raise it.`,
-  longer: (s) => (s.longAway ? `Ready. Used up when you are away for ${LONG_AWAY_FROM / HOUR} hours or more.`
-    : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${OFFLINE_CAP_SECONDS / HOUR}.`),
+  income: (s) => `${format(treatIncome(s))} tokens at once, counted with normal balls only. Upgrades raise it.`,
+  longer: (s) => (s.longAway ? `Ready. Used up when you are away for ${longNights(s) ? `more than ${PERK_AWAY_SECONDS / HOUR} hours` : `${LONG_AWAY_FROM / HOUR} hours or more`}.`
+    : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${(longNights(s) ? PERK_AWAY_SECONDS : OFFLINE_CAP_SECONDS) / HOUR}.`),
   fourth: (s) => (s.goals.fourth ? 'You have it, for good.' : 'Four goals are open at a time instead of three, for good.'),
 };
 
