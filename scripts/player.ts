@@ -1,5 +1,5 @@
 /** A simple pretend player, used by the pacing report and the tests. */
-import { ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { collectGoal, fillGoals, sortOf, swapGoal } from '../src/game/goals.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
@@ -55,6 +55,8 @@ export interface Options {
   talents?: TalentId[];
   /** Does the away mix take over when the player leaves, as in the real game? */
   autoAway?: boolean;
+  /** Does time away stop counting after a while, as in the real game? */
+  cap?: boolean;
   /** Called whenever the player is there and could start a new run. */
   newRun?: (state: GameState) => boolean;
   /** Is the game open? Default: whenever the player is there. */
@@ -97,12 +99,17 @@ export function play(seconds: number, marks: number[], o: Options): Run {
   const run: Run = { state, purchases: [], newRuns: [], marks: [] };
   const pending = [...marks];
   let boostsDue = 0;
+  let gone = 0;
   let seed = 11;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let t = tick; t <= seconds; t += tick) {
     const here = o.present?.(t) ?? true;
-    syncBalls(balls, state);
-    step(state, balls, tick, o.open ?? here);
+    if (here && gone >= LONG_AWAY_FROM) state.longAway = false;
+    gone = here ? 0 : gone + tick;
+    if (!o.cap || gone <= (state.longAway ? LONG_AWAY_SECONDS : OFFLINE_CAP_SECONDS)) {
+      syncBalls(balls, state);
+      step(state, balls, tick, o.open ?? here);
+    }
 
     if (o.autoAway && here !== (state.mix === 'playing')) useMix(state, here ? 'playing' : 'away');
     if (here) {
@@ -127,7 +134,8 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         const other = state.goals.open.findIndex((g) => sortOf(g) === 'try');
         if (other >= 0) swapGoal(state, other);
       }
-      if (o.stars) useStars(state, o.stars);
+      // New goals are only worth it when there is no free swap left, and two of them need another mix.
+      if (o.stars && (o.stars !== 'newGoals' || (!state.goals.swap && state.goals.open.filter((g) => sortOf(g) === 'try').length > 1))) useStars(state, o.stars);
       while (boostsDue > 0 && buyBoost(state)) boostsDue -= 1;
       let saving = boostsDue > 0 && normalBalls(state) > 0 && boostFits(state);
       if (o.breaker && breakerUnlocked(state) && !hasBreaker(state) && isSteel(roomOf(state) + 2) && !buyBreaker(state)) saving = true;

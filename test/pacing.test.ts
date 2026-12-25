@@ -77,6 +77,21 @@ test('stars help, for breakers or for tokens, but nobody needs them', () => {
   assert.ok(Math.abs(normal[1]! / normal[2]! - 1) < 0.06, `both are worth buying: ${text}`);
 });
 
+test('no use of stars is the best for everyone', () => {
+  // The room at the end of each night, on average over the later days.
+  const rooms = (hours: number, stars?: TreatId) => {
+    const nights = Array.from({ length: 5 * (24 / hours) }, (_, i) => (i + 1) * hours * H - 1);
+    const { marks } = play(5 * 24 * H, nights, {
+      style: 'cheapest', mix: mixOf(0.5, 0.5), goals: true, surprises: true, cap: true, present: (t) => t % (hours * H) < 600, ...(stars && { stars }),
+    });
+    const later = marks.slice(marks.length / 2);
+    return later.reduce((sum, m) => sum + roomOf(m.state), 0) / later.length;
+  };
+  const [none, longer, income] = [undefined, 'longer', 'income'].map((s) => rooms(24, s as TreatId));
+  const text = `once a day: ${none} without, ${longer} longer away, ${income} tokens`;
+  assert.ok(longer! > income! && income! > none! && longer! < none! * 1.2, text);
+});
+
 test('splitters are worth using early on, and never the only good choice', () => {
   const rooms = (mix: (state: GameState) => void) => play(6 * H, [H, 6 * H], { style: 'cheapest', mix }).marks.map((m) => roomOf(m.state));
   const splitters = rooms((s) => (isSteel(roomOf(s)) ? mixOf(0.5, 0.5) : mixOf(0, 0, 1))(s));

@@ -1,6 +1,6 @@
 /** Shortcuts for test mode. The normal game never uses these. */
 import { expectedBallLevel, expectedLevels, wallHealth } from './balance.ts';
-import { fillGoals } from './goals.ts';
+import { fillGoals, slotsOf } from './goals.ts';
 import { KIND_IDS } from './kinds.ts';
 import { incomePerSecond } from './sim.ts';
 import { type GameState, MAX_LAYER, SIDES } from './state.ts';
@@ -28,6 +28,9 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.breakerSeen = false;
   state.starsSpent = 0;
   state.starsFound = 0;
+  state.longAway = false;
+  state.goals.fourth = false;
+  state.goals.open.length = Math.min(state.goals.open.length, slotsOf(state.goals));
   state.starsSeen = false;
   state.talentsSeen = false;
   setTalents(state, state.talents); // a room further back may give fewer points

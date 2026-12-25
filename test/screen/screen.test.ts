@@ -467,6 +467,38 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.ok(tokens > 0 && wallsBroken === 29 * 4, `${tokens} ${wallsBroken}`);
   }));
 
+  test('stars buy a longer time away, a fourth goal and new goals, each with two taps', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true, newRunSeen: true };
+    await withPhone({ save: gameAt(730, seen), hash: '#test' }, async ({ page, text, tap, tapAgain, saved }) => {
+      await tap('#stars-open');
+      for (const id of ['longer', 'fourth']) {
+        await tap(`#treat-${id}`);
+        await tapAgain(`#treat-${id}`);
+        assert.equal(await page.getAttribute(`#treat-${id}`, 'aria-disabled'), 'true');
+      }
+      assert.match(await text('#treat-longer .text'), /^Ready/);
+      assert.equal(await text('#stars-left'), '1 star');
+      await tap('#stars-close');
+      await tap('#goals-open');
+      assert.equal(await page.locator('.goal:visible').count(), 4);
+      const names = () => page.locator('.goal b').allInnerTexts();
+      const before = await names();
+      await tap('#goals-new');
+      assert.match(await text('#goals-swap'), /^4 other goals for 1 star/);
+      assert.deepEqual(await names(), before);
+      await tapAgain('#goals-new');
+      assert.ok((await names()).every((name) => !before.includes(name)));
+      assert.equal(await page.getAttribute('#goals-new', 'aria-disabled'), 'true');
+      await tap('#goals-close');
+      assert.equal((await saved(TEST_KEY)).starsSpent, 7);
+      await tap('#test-open');
+      await tap('#test-away-24');
+      assert.match(await text('#away-time'), /^Counted 24 h.*Your longer time away is used up\.$/);
+      await tap('#away-close');
+      assert.equal((await saved(TEST_KEY)).longAway, false);
+    });
+  });
+
   test('goals: the first ones are explained, a finished one is collected with a tap, and one can be swapped', async () => {
     await withPhone({ save: gameAt(1) }, async ({ page }) => {
       assert.ok(!(await page.isVisible('#goals-open')) && !(await page.isVisible('#new-goals')));
@@ -475,7 +507,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     fresh.goals.seen = false;
     await withPhone({ save: fresh }, async ({ page, tap }) => {
       await tap('#new-goals');
-      assert.equal(await page.locator('.goal').count(), 3);
+      assert.equal(await page.locator('.goal:visible').count(), 3);
       await tap('#goals-close');
       assert.ok(!(await page.isVisible('#new-goals')));
     });
@@ -514,26 +546,26 @@ describe('on a phone', { concurrency: 3 }, () => {
       await until('a star', () => page.isVisible('#new-stars'));
       assert.equal(await page.getAttribute('#stars-open', 'aria-label'), 'You have 1 star');
     });
-    await withPhone({ save: gameAt(330, { ...seen, newRunSeen: true }) }, async ({ page, text, tap, tapAgain, saved }) => {
+    await withPhone({ save: gameAt(430, { ...seen, newRunSeen: true }) }, async ({ page, text, tap, tapAgain, saved }) => {
       await tap('#new-stars');
-      assert.equal(await text('#stars-left'), '3 stars');
-      assert.equal(await text('#stars-next'), '420');
+      assert.equal(await text('#stars-left'), '4 stars');
+      assert.equal(await text('#stars-next'), '520');
       await tap('#treat-income');
       assert.equal((await saved()).starsSpent, 0);
-      assert.equal(await text('#treat-income .text'), 'Tap again to use 2 stars.');
+      assert.equal(await text('#treat-income .text'), 'Tap again to use 3 stars.');
       await tap('#treat-breaker'); // another one: that one has to be tapped twice too
       assert.match(await text('#treat-income .text'), /tokens at once/);
       const before = (await saved()).tokens;
       await tap('#treat-income');
       await tapAgain('#treat-income');
       const after = await saved();
-      assert.equal(after.starsSpent, 2);
+      assert.equal(after.starsSpent, 3);
       assert.ok(after.tokens > before * 100);
       assert.match(await text('#stars-note'), /^You got .* tokens\.$/);
       assert.equal(await page.getAttribute('#treat-income', 'aria-disabled'), 'true');
       await tap('#treat-breaker');
       await tapAgain('#treat-breaker');
-      assert.equal((await saved()).breaker, 420);
+      assert.equal((await saved()).breaker, 520);
       assert.equal(await text('#stars-left'), '0 stars');
       await tap('#stars-close');
       assert.equal(await text('#walls'), 'Breaker set');
@@ -800,10 +832,10 @@ describe('on a phone', { concurrency: 3 }, () => {
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
   // The longest texts, and nine done, so that the next also gives a star.
   const longGoals = {
-    ...newGoals(), seen: true, done: GOALS.slice(0, 9).map((g) => g.id),
+    ...newGoals(), seen: true, done: GOALS.slice(0, 9).map((g) => g.id), fourth: true,
     open: [
       { id: 'steelBare8', goal: 10, have: 3, again: false }, { id: 'whileSplit50', goal: 200, have: 188, again: true },
-      { id: 'threeKinds10', goal: 10, have: 10, again: false },
+      { id: 'threeKinds10', goal: 10, have: 10, again: false }, { id: 'roomsBoost10', goal: 30, have: 3, again: true },
     ],
   };
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 760], [375, 812], [430, 932]] as const) for (const wide of [false, true]) {
@@ -876,7 +908,11 @@ describe('on a phone', { concurrency: 3 }, () => {
       }
       await tap('#goals-open');
       assert.deepEqual(await outside('#goals'), []);
-      assert.deepEqual(await page.$eval('#goals', (e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]), [0, 0]);
+      const cut = (id: string) => page.$eval(id, (e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]);
+      assert.equal(await page.locator('.goal:visible').count(), 4);
+      assert.deepEqual(await cut('#goals'), [0, 0]);
+      await tap('#goals-new');
+      assert.deepEqual(await cut('#goals'), [0, 0]);
       await tap('#goals-close');
       await tap('#new-steel');
       assert.deepEqual(await outside('#steel'), []);
@@ -891,6 +927,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#treat-income');
       await tapAgain('#treat-income');
       assert.deepEqual(await outside('#stars'), []);
+      assert.deepEqual(await cut('#stars'), [0, 0]);
       await tap('#stars-close');
       assert.deepEqual(await outside('#app'), []);
       await tap('#balls-open');

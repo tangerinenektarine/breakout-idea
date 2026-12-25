@@ -1,5 +1,5 @@
 /**
- * Goals: three small things to aim for at a time. Each one done for the first time gives a little
+ * Goals: three small things to aim for at a time, or four. Each one done for the first time gives a little
  * more tokens for good. After those come harder ones, again and again, for tokens.
  *
  * tally() is called wherever something happens that a goal can count, on screen and while away.
@@ -90,11 +90,16 @@ export interface GoalState {
   swap: boolean;
   /** Has the player opened the goals? */
   seen: boolean;
+  /** Is there a fourth open goal, for good? */
+  fourth: boolean;
 }
 
-export const newGoals = (): GoalState => ({ open: [], done: [], again: 0, skipped: [], swap: true, seen: false });
+export const newGoals = (): GoalState => ({ open: [], done: [], again: 0, skipped: [], swap: true, seen: false, fourth: false });
 
-export const OPEN_GOALS = 3;
+const OPEN_GOALS = 3;
+/** How many are open at a time. The fourth is bought with stars. */
+export const slotsOf = (goals: GoalState): number => OPEN_GOALS + (goals.fourth ? 1 : 0);
+export const MOST_OPEN_GOALS = OPEN_GOALS + 1;
 export const sortOf = (open: OpenGoal): Sort => byId.get(open.id)!.sort;
 export const metricOf = (open: OpenGoal): Metric => byId.get(open.id)!.metric;
 export const isDone = (open: OpenGoal): boolean => open.have >= open.goal;
@@ -124,25 +129,27 @@ function fits(state: GameState, g: Goal): boolean {
   }
 }
 
-/** The next goal next to these others. One of the three always gets done by itself, and the rest differ if possible. */
-function nextGoal(state: GameState, others: OpenGoal[]): OpenGoal {
+/** The next goal next to these others, and none of `not` if possible. One of the open ones always gets done by itself, and the rest differ if possible. */
+function nextGoal(state: GameState, others: OpenGoal[], not: readonly string[] = []): OpenGoal {
   const { done, skipped, again } = state.goals;
   const sorts = new Set(others.map(sortOf));
   const metrics = new Set(others.map(metricOf));
   const pick = (list: readonly Goal[]): Goal | undefined => {
     const can = list.filter((g) => fits(state, g) && !metrics.has(g.metric) && (sorts.has('itself') || g.sort === 'itself'));
     const fresh = can.filter((g) => !skipped.includes(g.id));
-    const from = fresh.length > 0 ? fresh : can;
+    // The one that was swapped away first comes back first.
+    const from = fresh.length > 0 ? fresh : can.sort((a, b) => skipped.indexOf(a.id) - skipped.indexOf(b.id));
     return from.find((g) => !sorts.has(g.sort)) ?? from[0];
   };
-  const first = pick(GOALS.filter((g) => !done.includes(g.id)));
+  const first = pick(GOALS.filter((g) => !done.includes(g.id) && !not.includes(g.id)));
   if (first) {
     const least = furthestRoom(state) >= FAR_ROOM ? FAR_LEAST[first.metric] ?? 0 : 0;
     return { id: first.id, goal: Math.max(first.goal, least), have: 0, again: false };
   }
   // Start somewhere else in the list each time, so that they take turns.
   const start = (again * 5) % REPEATED.length;
-  const repeated = pick([...REPEATED.slice(start), ...REPEATED.slice(0, start)]) ?? GOALS[0]!;
+  const turns = [...REPEATED.slice(start), ...REPEATED.slice(0, start)];
+  const repeated = pick(turns.filter((g) => !not.includes(g.id))) ?? pick(turns) ?? GOALS[0]!;
   const [least, most] = AGAIN[repeated.metric]!;
   const exact = least + (most - least) * Math.min(1, again / HARDEST_AFTER);
   return { id: repeated.id, goal: exact < 50 ? Math.round(exact) : Math.round(exact / 10) * 10, have: 0, again: true };
@@ -152,7 +159,7 @@ function nextGoal(state: GameState, others: OpenGoal[]): OpenGoal {
 export function fillGoals(state: GameState): void {
   if (!goalsUnlocked(state)) return;
   const { open } = state.goals;
-  while (open.length < OPEN_GOALS) open.push(nextGoal(state, open));
+  while (open.length < slotsOf(state.goals)) open.push(nextGoal(state, open));
 }
 
 /** Something happened that goals may count. */
@@ -227,6 +234,26 @@ export function swapGoal(state: GameState, slot: number): boolean {
   return true;
 }
 
+/** The open goals that are not done yet: those that replaceUnfinished replaces. */
+export const unfinished = (state: GameState): number => state.goals.open.filter((g) => !isDone(g)).length;
+
+/** Others for all goals that are not done, bought with stars. */
+export function replaceUnfinished(state: GameState): void {
+  const { goals } = state;
+  const old = goals.open.filter((g) => !isDone(g));
+  const not = old.map((g) => g.id);
+  goals.skipped = [...goals.skipped.filter((id) => !not.includes(id)), ...not];
+  const next = goals.open.filter(isDone);
+  while (next.length < slotsOf(goals)) {
+    const goal = nextGoal(state, next, not);
+    // With nothing else to do, at least keep how far it was.
+    next.push(old.find((g) => g.id === goal.id && g.again === goal.again) ?? goal);
+  }
+  // Those that are done stay in their place.
+  const fresh = next.filter((g) => !isDone(g));
+  goals.open = Array.from({ length: slotsOf(goals) }, (_, i) => (goals.open[i] && isDone(goals.open[i]) ? goals.open[i] : fresh.shift()!));
+}
+
 function replace(state: GameState, slot: number): void {
   const { open } = state.goals;
   open[slot] = nextGoal(state, open.filter((_, i) => i !== slot));
@@ -244,10 +271,11 @@ export function goalsFrom(raw: unknown): GoalState {
   goals.again = count(r.again);
   goals.swap = r.swap !== false;
   goals.seen = r.seen === true;
+  goals.fourth = r.fourth === true;
   for (const item of Array.isArray(r.open) ? r.open : []) {
     const o = (item ?? {}) as Record<string, unknown>;
     const again = o.again === true;
-    if (typeof o.id !== 'string' || !byId.has(o.id) || goals.open.some((g) => g.id === o.id) || goals.open.length === OPEN_GOALS) continue;
+    if (typeof o.id !== 'string' || !byId.has(o.id) || goals.open.some((g) => g.id === o.id) || goals.open.length === slotsOf(goals)) continue;
     if ((!again && goals.done.includes(o.id)) || count(o.goal) === 0) continue;
     goals.open.push({ id: o.id, goal: count(o.goal), have: Math.min(count(o.goal), count(o.have)), again });
   }

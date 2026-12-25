@@ -49,6 +49,9 @@ export const SPLITTER = { unlockRoom: 150, speed: 1, damage: 0.9, boosts: false,
 export const SPLIT_SECONDS = 10;
 
 export const OFFLINE_CAP_SECONDS = 8 * 3600;
+/** With the stars treat, once. It waits for a time away that is long enough to be worth it. */
+export const LONG_AWAY_SECONDS = 24 * 3600;
+export const LONG_AWAY_FROM = 9 * 3600;
 
 /**
  * While the game is open, walls and rooms pay up to this much extra: all of it when
@@ -327,7 +330,7 @@ export const TRIPLETS = 3;
 export const EARLY_SPLIT_EVERY = 30;
 
 /** What the treats cost in stars. For most mixes, the hours of tokens are worth more than two breakers. */
-export const STAR_COST = { breaker: 1, income: 2 } as const;
+export const STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 5, newGoals: 1 } as const;
 /** The income treat gives the tokens of this many hours. */
 export const STAR_HOURS = 3;
 

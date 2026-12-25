@@ -92,8 +92,8 @@ test('a new run keeps found stars and a waiting surprise', () => {
   assert.equal(starsLeft(s), 5);
   useStars(s, 'income');
   startNewRun(s);
-  assert.deepEqual([starsEarned(s), starsLeft(s), s.surprise, s.surpriseIn], [5, 3, 'star', 99]);
-  assert.equal(starsLeft(reload(s)), 3);
+  assert.deepEqual([starsEarned(s), starsLeft(s), s.surprise, s.surpriseIn], [5, 2, 'star', 99]);
+  assert.equal(starsLeft(reload(s)), 2);
 });
 
 test('older and broken saves still load', () => {
