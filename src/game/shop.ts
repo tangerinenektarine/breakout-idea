@@ -7,14 +7,13 @@ import {
   BOOST_SECONDS,
   boostCost,
   MAX_RECENT_BOOSTS,
-  PERK_DISCOUNT, PERK_TRIPLE,
   steelBreakerCost,
   type UpgradeId,
   upgradeCost,
   upgradeDef,
 } from './balance.ts';
 import { tally } from './goals.ts';
-import { hasPerk } from './perks.ts';
+import { perkEffect } from './perks.ts';
 import { incomePerSecond } from './sim.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
 import { boostDrain } from './talents.ts';
@@ -25,7 +24,7 @@ export function isMaxed(state: GameState, id: UpgradeId): boolean {
   return state.levels[id] >= upgradeDef(id).maxLevel;
 }
 
-const discount = (state: GameState, cost: number): number => (hasPerk(state, 'discount') ? Math.round(cost * PERK_DISCOUNT) : cost);
+const discount = (state: GameState, cost: number): number => Math.round(cost * perkEffect(state, 'discount'));
 
 export function nextCost(state: GameState, id: UpgradeId): number {
   return discount(state, upgradeCost(id, state.levels[id]));
@@ -87,7 +86,7 @@ export function plainIncome(state: GameState): number {
 }
 
 export function currentBoostCost(state: GameState): number {
-  return boostCost(plainIncome(state) * (hasPerk(state, 'cheapTriple') ? PERK_TRIPLE : 1), state.recentBoosts);
+  return boostCost(plainIncome(state) * perkEffect(state, 'cheapTriple'), state.recentBoosts);
 }
 
 /** More tokens from a boost bought now, about. Normal balls earn it, so it can be less than the price. */

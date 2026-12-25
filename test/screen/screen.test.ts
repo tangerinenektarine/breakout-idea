@@ -590,7 +590,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await text('.goal.run b'), 'Reach room 70');
       assert.match(await text('.goal.run small'), /^New run 1\/4 · 70 \/ 70 · .* tokens and a boost$/);
       await tap('.goal.run button');
-      assert.deepEqual([await text('#perks-title'), await text('#perk-0 b'), await text('#perk-1 b')], ['Choose a boost', 'Heavier balls', 'Better finds']);
+      assert.deepEqual([await text('#perks-title'), await text('#perk-0 b'), await text('#perk-1 b')], ['Choose a boost', 'Harder normal balls', 'Heavier balls']);
       await tap('#perk-0');
       assert.ok(await page.isVisible('#perk-0'), 'a quick double tap chooses nothing');
       await tap('#perks-close');
@@ -622,11 +622,11 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#new-perk');
       await tapAgain('#perk-1');
       assert.equal(await text('#perk-0 b'), 'Cheap Triple speed', 'the next choice');
-      assert.match(await text('#perks-have'), /^Better finds: Hits by collectors pay 50% more\.$/);
+      assert.match(await text('#perks-have'), /^Heavier balls: Heavy balls hit 50% harder\.$/);
       const price = await text('#boost .cost');
       await tapAgain('#perk-0');
       assert.ok(!(await page.isVisible('#perks')) && !(await page.isVisible('#new-perk')));
-      assert.deepEqual((await saved()).perks, ['collector', 'cheapTriple']);
+      assert.deepEqual((await saved()).perks, ['heavy', 'cheapTriple']);
       assert.notEqual(await text('#boost .cost'), price);
       await page.reload();
       await tap('#menu-open');
@@ -638,6 +638,45 @@ describe('on a phone', { concurrency: 3 }, () => {
     await withPhone({ save: gameAt(150) }, async ({ page, tap }) => {
       await tap('#menu-open');
       assert.ok(!(await page.isVisible('#perks-open')), 'not in the first run');
+    });
+  });
+
+  test('later in a run, boosts come with rooms, add up, and the next one is announced', async () => {
+    const seen = { runs: 1, furthest: 330, bonus: 3, heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true };
+    const goals = { ...newGoals(), seen: true, runDone: 4 };
+    for (const [width, height] of [[320, 568], [375, 667]] as const) {
+      await withPhone({ save: gameAt(935, { ...seen, goals, perks: ['heavy', 'longDay', 'force', 'normal', 'steel', 'pay', 'longDay', 'force', 'collector'] }), width, height }, async ({ page, text, tap, tapAgain }) => {
+        const fits = () => page.$eval('#perks', (e) => e.scrollHeight - e.clientHeight);
+        await tap('#goals-open');
+        assert.match(await text('#goals-swap'), /^Next boost to choose in room 1,?031\. /);
+        await tap('#goals-close');
+        await tap('#new-perk');
+        assert.match(await text('#perk-0 .text'), /harder\. Now: \d+%\.$|twice as hard|as large/);
+        assert.equal(await fits(), 0);
+        await tapAgain('#perk-0');
+        await tap('#menu-open');
+        await tap('#perks-open');
+        const have = await page.locator('#perks-have li').allInnerTexts();
+        assert.ok(have.includes('Strong team: All balls hit 38% harder.') && have.includes('Long nights: Every time away counts for up to 16 hours instead of 8.'), have.join());
+        assert.match(await text('#perks-next'), /^The next one comes in room 1,?031\.$/);
+        assert.equal(await fits(), 0);
+      });
+    }
+    await withPhone({ save: gameAt(150, { ...seen, goals: { ...goals, runDone: 3 }, perks: ['heavy', 'longDay', 'force'] }) }, async ({ text, tap }) => {
+      await tap('#menu-open');
+      await tap('#perks-open');
+      assert.equal(await text('#perks-next'), 'The last goal of this run gives one. After that, every 100 rooms past your old record do.');
+    });
+  });
+
+  test('the first collectors find more, and the window says so', async () => {
+    for (const [room, more] of [[60, true], [125, false]] as const) await withPhone({ save: gameAt(room, { heavySeen: true, collectorSeen: true }) }, async ({ page, text, tap }) => {
+      await tap('#balls-open');
+      assert.equal((await text('#collector-about')).includes('Even more until room 120.'), more);
+      const income = async () => text('#mix-income');
+      const plain = await income();
+      await page.fill('#collector', '2');
+      assert.notEqual(await income(), plain);
     });
   });
 

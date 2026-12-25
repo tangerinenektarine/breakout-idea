@@ -5,8 +5,9 @@
  * room, so a new run cannot earn them again, and older saves have theirs at once. Every tenth goal
  * and the last goal of a new run give one, and surprises rarely hold one; those are counted in the save, and so are the spent ones.
  */
-import { STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS } from './balance.ts';
+import { LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS } from './balance.ts';
 import { fillGoals, goalsUnlocked, replaceUnfinished, tally, unfinished } from './goals.ts';
+import { awayCap } from './perks.ts';
 import { breakerUnlocked, giveBreaker, hasBreaker, plainIncome } from './shop.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { grantTokens } from './tokens.ts';
@@ -37,7 +38,7 @@ export function canUseStars(state: GameState, id: TreatId): boolean {
   if (starsLeft(state) < STAR_COST[id]) return false;
   switch (id) {
     case 'breaker': return breakerUnlocked(state) && !hasBreaker(state);
-    case 'longer': return !state.longAway;
+    case 'longer': return !state.longAway && awayCap(state) < LONG_AWAY_SECONDS;
     case 'fourth': return goalsUnlocked(state) && !state.goals.fourth;
     case 'newGoals': return unfinished(state) > 0;
     default: return true;

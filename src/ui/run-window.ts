@@ -11,7 +11,7 @@ import { drawHud, refresh } from './hud.ts';
 import { game, replaceGame } from './session.ts';
 
 /** Below this much more, the window suggests to wait. */
-const SMALL_STEP = 1.5;
+const SMALL_STEP = 2;
 
 let sure = false; // tapped once already
 const second = secondTap();

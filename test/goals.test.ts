@@ -173,7 +173,7 @@ test('goals that are done are collected before a new run, so their tokens do not
   fillGoals(s);
   const kept = structuredClone(s.goals.open[0]!);
   for (const slot of [1, 2]) tally(s, metricOf(s.goals.open[slot]!), 1e6);
-  assert.ok(s.goals.open.filter(isDone).every((g) => g.pay! > 1e6));
+  assert.ok(s.goals.open.filter(isDone).every((g) => rewardOf(s, g).tokens > 1e6));
   const { again } = s.goals;
   assert.ok(startNewRun(s));
   assert.equal(s.goals.again, again + 2);
@@ -182,6 +182,47 @@ test('goals that are done are collected before a new run, so their tokens do not
   assert.deepEqual([s.goals.open.length, s.goals.open.filter(isDone).length], [OPEN_GOALS, 0]);
   assert.equal(s.goals.open.filter((g) => g.run).length, 1, 'there is room for the goal of the run');
   assert.ok([...s.goals.open, s.goals.aside].some((g) => g?.id === kept.id));
+});
+
+test('a goal pays by what you earn when you collect it', () => {
+  const s = gameAt(400);
+  s.goals.done = GOALS.map((g) => g.id);
+  fillGoals(s);
+  tally(s, metricOf(s.goals.open[1]!), 1e6);
+  const before = rewardOf(s, s.goals.open[1]!).tokens;
+  assert.equal(before, Math.round(plainIncome(s) * GOAL_REPEAT_MINUTES * 60));
+  assert.equal(rewardOf(s, { ...s.goals.open[1]!, double: true }).tokens, Math.round(plainIncome(s) * 2 * GOAL_REPEAT_MINUTES * 60));
+  s.levels.power += 20;
+  s.tokens = 0;
+  const got = collectGoal(s, 1)!.tokens;
+  assert.ok(got > before * 2 && got === s.tokens, `${before} ${got}`);
+});
+
+test('the fourth goal always gives double, and only once', () => {
+  const s = gameAt(420);
+  s.starsFound = 9;
+  assert.ok(useStars(s, 'fourth'));
+  const fourth = () => s.goals.open[3]!;
+  assert.deepEqual(s.goals.open.map((g) => !!g.double), [false, false, false, true]);
+  const bonus = goalBonus(s);
+  fourth().have = fourth().goal;
+  assert.ok(Math.abs(collectGoal(s, 3)!.bonus - 2 * GOAL_BONUS) < 1e-9 && goalBonus(s) > bonus);
+  assert.ok(fourth().double && swapGoal(s, 3) && fourth().double);
+  assert.ok(useStars(s, 'newGoals') && s.goals.open.every((g) => g.double));
+  fourth().have = fourth().goal;
+  assert.ok(startNewRun(s));
+  for (let i = 0; i < RUN_GOAL_COUNT; i++) {
+    fillGoals(s);
+    assert.ok(fourth().double && !fourth().run && !isDone(fourth()), 'also next to the goals of a run');
+    const slot = s.goals.open.findIndex((g) => g.run);
+    s.goals.open[slot]!.have = s.goals.open[slot]!.goal;
+    collectGoal(s, slot);
+  }
+  // Who bought it before it gave double gets that too.
+  for (const g of s.goals.open) delete g.double;
+  const old = reload(s);
+  fillGoals(old);
+  assert.deepEqual(old.goals.open.map((g) => !!g.double), [false, false, false, true]);
 });
 
 test('Choose a talent is only offered with a talent to choose', () => {
@@ -371,25 +412,6 @@ test('a room counts only with the same mix from start to end, and buying a ball 
   assert.equal(s.goals.open[0]!.have, 0);
   while (roomOf(s) === room + 1) fastForward(s, 5);
   assert.equal(s.goals.open[0]!.have, 1);
-});
-
-test('a goal keeps the tokens from when it was done', () => {
-  const s = gameAt(400);
-  s.goals.open = [open('buy5', 5, 4, true), { ...open('walls10', 160, 160, true), double: true }, open('rooms5', 40, 0, true)];
-  fillGoals(s);
-  const [before, done] = [plainIncome(s), rewardOf(s, s.goals.open[1]!).tokens];
-  assert.equal(done, Math.round(before * 2 * GOAL_REPEAT_MINUTES * 60));
-  s.tokens = 1e60;
-  buyUpgrade(s, 'power');
-  const pay = rewardOf(s, s.goals.open[0]!).tokens;
-  assert.equal(pay, Math.round(plainIncome(s) * GOAL_REPEAT_MINUTES * 60));
-  s.levels.power += 40;
-  assert.ok(rewardOf(s, s.goals.open[2]!).tokens > 10 * pay, 'one that is not done follows your income');
-  assert.deepEqual([0, 1].map((i) => rewardOf(s, s.goals.open[i]!).tokens), [pay, done]);
-  assert.deepEqual(reload(s).goals, s.goals);
-  s.tokens = 0;
-  collectGoal(s, 0);
-  assert.equal(s.tokens, pay);
 });
 
 test('which balls were in the room is kept in a save', () => {

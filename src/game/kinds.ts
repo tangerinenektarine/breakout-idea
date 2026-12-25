@@ -1,6 +1,6 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
-import { BALL_R, ballCountAt, ballStrength, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, PERK_KIND, SPLITTER, STEEL_DAMAGE } from './balance.ts';
-import { hasKindPerk } from './perks.ts';
+import { BALL_R, ballCountAt, ballStrength, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, SPLITTER, STEEL_DAMAGE } from './balance.ts';
+import { perkEffect } from './perks.ts';
 import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
 export interface Kind {
@@ -28,8 +28,8 @@ export const SPLIT_KIND = KIND_LIST.indexOf(SPLITTER);
 export const isHeavy = (kind: Kind): boolean => kind === HEAVY || kind === GIANT;
 const idOf = (kind: Kind): KindId => (kind === NORMAL ? 'normal' : isHeavy(kind) ? 'heavy' : kind === COLLECTOR ? 'collector' : 'splitter');
 
-/** How many times as hard a boost of this run for its kind makes a ball hit. */
-export const perkForce = (state: GameState, kind: Kind): number => (hasKindPerk(state, idOf(kind)) ? PERK_KIND : 1);
+/** How many times as hard a boost of this run for its kind makes a ball hit. Collectors get more tokens instead. */
+export const perkForce = (state: GameState, kind: Kind): number => (kind === COLLECTOR ? 1 : perkEffect(state, idOf(kind)));
 
 /** How many times as strong the level of its kind makes a ball. */
 export const strengthOf = (state: GameState, kind: Kind): number => ballStrength(state.ballLevels[idOf(kind)]);
@@ -64,6 +64,17 @@ function suggestedAway(state: GameState): Mix {
   const best = Math.max(heavy, strength('normal'), splitter);
   const collector = isUnlocked(state, 'collector') && strength('collector') > best * TOO_WEAK ? 0.5 : 0;
   return { heavy: heavy === best ? 1 - collector : 0, collector, splitter: splitter === best ? 1 - collector : 0 };
+}
+
+/** A kind with fewer of the balls than this is not really in use. */
+const IN_USE = 0.1;
+
+/** The kinds in the playing mix and the away mix, the most used first. */
+export function kindsInUse(state: GameState): KindId[] {
+  const mixes = [state.mixes.playing, state.mixes.away ?? suggestedAway(state)];
+  const share = (mix: Mix, id: KindId): number => (id === 'normal' ? 1 - mix.heavy - mix.collector - mix.splitter : isUnlocked(state, id) ? mix[id] : 0);
+  const most = new Map(KIND_IDS.map((id) => [id, Math.max(...mixes.map((mix) => share(mix, id)))]));
+  return KIND_IDS.filter((id) => most.get(id)! >= IN_USE).sort((a, b) => most.get(b)! - most.get(a)!);
 }
 
 /** Bring the balls in line with the mix in use. */

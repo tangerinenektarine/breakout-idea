@@ -1,9 +1,9 @@
 /** Surprises: now and then a gift waits in the room until the player opens it. */
 import {
-  PERK_GIFT, SURPRISE_AWAY, SURPRISE_EVERY_SECONDS, SURPRISE_FIRST_SECONDS, SURPRISE_MINUTES, SURPRISE_STAR_CHANCE,
+  PERK_GIFT_OFTEN, SURPRISE_AWAY, SURPRISE_EVERY_SECONDS, SURPRISE_FIRST_SECONDS, SURPRISE_MINUTES, SURPRISE_STAR_CHANCE,
 } from './balance.ts';
 import { tally } from './goals.ts';
-import { hasPerk } from './perks.ts';
+import { perkEffect } from './perks.ts';
 import { plainIncome } from './shop.ts';
 import { addFoundStar } from './stars.ts';
 import type { GameState } from './state.ts';
@@ -15,7 +15,7 @@ export type Surprise = 'tokens' | 'star';
 /** Count time with the game open. Time while one waits does not count. */
 export function playOn(state: GameState, seconds: number, random: () => number): void {
   if (state.surprise) return;
-  state.surpriseIn -= seconds;
+  state.surpriseIn -= seconds * (state.perks.includes('gifts') ? PERK_GIFT_OFTEN : 1);
   if (state.surpriseIn > 0) return;
   state.surprise = random() < SURPRISE_STAR_CHANCE ? 'star' : 'tokens';
   const [from, to] = SURPRISE_EVERY_SECONDS;
@@ -37,7 +37,7 @@ export function openSurprise(state: GameState): { id: Surprise; tokens: number }
     addFoundStar(state);
     return { id, tokens: 0 };
   }
-  return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60) * (hasPerk(state, 'gifts') ? PERK_GIFT : 1)), 'surprise') };
+  return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60) * perkEffect(state, 'gifts')), 'surprise') };
 }
 
 /** From a save. */

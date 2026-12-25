@@ -3,7 +3,7 @@ import { STAR_COST } from '../game/balance.ts';
 import { canReplace, collectGoal, fillGoals, goalBonus, goalsUnlocked, isDone, type Metric, metricOf, MOST_OPEN_GOALS, neededOfEach, needsNoNormal, nextStarGoal, type OpenGoal, rewardOf, RUN_GOAL_COUNT, swapGoal, unfinished } from '../game/goals.ts';
 import { normalBalls } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import { perkOffer } from '../game/perks.ts';
+import { nextPerkRoom, perkOffer } from '../game/perks.ts';
 import { canUseStars, starsEarned, starsLeft, useStars } from '../game/stars.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
@@ -139,8 +139,9 @@ export function drawGoals(): void {
   fresh.setAttribute('aria-disabled', String(!can));
   setText(fresh, sure ? 'Tap again' : `New goals: ${STAR_COST.newGoals}\u00a0★`);
   const count = unfinished(state);
+  const boostRoom = nextPerkRoom(state);
   setText($('goals-swap'), sure ? `${count === 1 ? 'Another goal that gives' : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.`
-    : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? 'One goal waits until the four of this run are done. ' : ''}${goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.'}`);
+    : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : boostRoom !== null ? `Next boost to choose in room ${formatCount(boostRoom)}. ` : goals.aside ? 'One goal waits until the four of this run are done. ' : ''}${goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.'}`);
 }
 
 export function setUpGoals(): void {

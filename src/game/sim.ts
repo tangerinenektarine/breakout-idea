@@ -16,15 +16,14 @@ import {
   EARLY_SPLIT_EVERY,
   FINDERS_FEE,
   FIRST_STRIKE,
+  firstCollector,
   firstHeavy,
   JACKPOT,
   JACKPOT_EVERY,
   MAX_DAMAGE,
-  MILESTONE_PERK,
   milestoneBonus,
-  LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS,
+  LONG_AWAY_FROM, LONG_AWAY_SECONDS, 
   OPEN_BONUS,
-  PERK_AWAY_SECONDS, PERK_FORCE, PERK_KIND, PERK_STEEL,
   POWER_HIT,
   POWER_HIT_EVERY,
   QUICK_HANDS,
@@ -45,7 +44,7 @@ import {
 import { noteMix, tallyRoom, tallyWall } from './goals.ts';
 import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, perkForce, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
-import { hasPerk } from './perks.ts';
+import { awayCap, perkEffect } from './perks.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
 import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds } from './talents.ts';
 import { earnBonus, grantTokens } from './tokens.ts';
@@ -160,7 +159,7 @@ export function hitDamage(state: GameState, kind: Kind, layer: number): number {
     : isHeavy(kind) && hasTalent(state, 'steelDrill') ? STEEL_DRILL
     : layer >= state.breaker ? kind.steel : 1;
   const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
-  const perks = perkForce(state, kind) * (hasPerk(state, 'force') ? PERK_FORCE : 1) * (isSteel(layer) && hasPerk(state, 'steel') ? PERK_STEEL : 1);
+  const perks = perkForce(state, kind) * perkEffect(state, 'force') * (isSteel(layer) ? perkEffect(state, 'steel') : 1);
   return Math.max(1, Math.round(power(state, kind) * kind.damage * steel * first * perks));
 }
 
@@ -207,11 +206,12 @@ export function hitPay(state: GameState, kind: Kind, layer: number): number {
   const ahead = strengthOf(state, kind) / ballLevelHealth(layer);
   const part = Math.min(1, (damageAt(state.levels.power) * ballLevelHealth(layer)) / wallHealth(layer));
   const rare = hasTalent(state, 'rareFind') ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
-  return Math.max(1, Math.round(kind.pay * rare * (hasPerk(state, 'collector') ? PERK_KIND : 1) * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
+  const first = state.runs === 0 ? firstCollector(layer) : 1;
+  return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, 'collector') * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
 }
 
 /** The extra tokens for clearing a milestone room. */
-const milestonePay = (state: GameState, room: number): number => milestoneBonus(room, state.levels.bounty) * (hasPerk(state, 'milestones') ? MILESTONE_PERK : 1);
+const milestonePay = (state: GameState, room: number): number => milestoneBonus(room, state.levels.bounty) * perkEffect(state, 'milestones');
 
 /** What walls and rooms pay, as a multiple: more with normal balls while the game is open. */
 export function openPay(state: GameState, open: boolean): number {
@@ -568,7 +568,7 @@ export interface AwayReport extends Progress {
  */
 export function catchUp(state: GameState, now: number): AwayReport {
   const away = Math.max(0, (now - state.countedTo) / 1000);
-  const usual = hasPerk(state, 'longDay') ? PERK_AWAY_SECONDS : OFFLINE_CAP_SECONDS;
+  const usual = awayCap(state);
   const longer = state.longAway && away >= LONG_AWAY_FROM && away > usual;
   if (longer) state.longAway = false;
   const cap = longer ? LONG_AWAY_SECONDS : usual;
