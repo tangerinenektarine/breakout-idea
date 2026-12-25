@@ -1,5 +1,5 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
-import { BALL_R, ballCountAt, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, SPLITTER, STEEL_DAMAGE } from './balance.ts';
+import { BALL_R, ballCountAt, ballStrength, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, SPLITTER, STEEL_DAMAGE } from './balance.ts';
 import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
 export interface Kind {
@@ -15,6 +15,8 @@ export interface Kind {
 }
 export type Special = 'heavy' | 'collector' | 'splitter';
 export const SPECIALS: readonly Special[] = ['heavy', 'collector', 'splitter'];
+export type KindId = 'normal' | Special;
+export const KIND_IDS: readonly KindId[] = ['normal', ...SPECIALS];
 
 export const NORMAL: Kind = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0, steel: STEEL_DAMAGE };
 export const SPECIAL = { heavy: HEAVY, collector: COLLECTOR, splitter: SPLITTER };
@@ -23,6 +25,10 @@ export const GIANT: Kind = { ...HEAVY, radius: GIANT_RADIUS, damage: HEAVY.damag
 export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR, GIANT, SPLITTER];
 export const SPLIT_KIND = KIND_LIST.indexOf(SPLITTER);
 export const isHeavy = (kind: Kind): boolean => kind === HEAVY || kind === GIANT;
+const idOf = (kind: Kind): KindId => (kind === NORMAL ? 'normal' : isHeavy(kind) ? 'heavy' : kind === COLLECTOR ? 'collector' : 'splitter');
+
+/** How many times as strong the level of its kind makes a ball. */
+export const strengthOf = (state: GameState, kind: Kind): number => ballStrength(state.ballLevels[idOf(kind)]);
 
 /** Special kinds come with clearing a milestone room, and stay after a new run. */
 export function isUnlocked(state: GameState, id: Special): boolean {
@@ -43,9 +49,17 @@ export function setKind(state: GameState, id: Special, count: number): void {
   state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls, splitter: state.splitter / balls };
 }
 
-/** Until the player sets the away mix: half of each kind that needs no boost. */
+/** Collectors take part in the suggested away mix unless they are this much weaker than the rest. */
+const TOO_WEAK = 1 / 3;
+
+/** Until the player sets the away mix: half collectors, and half of the kind that hits hardest without a boost. */
 function suggestedAway(state: GameState): Mix {
-  return isUnlocked(state, 'collector') ? { heavy: 0.5, collector: 0.5, splitter: 0 } : { heavy: 1, collector: 0, splitter: 0 };
+  const strength = (id: KindId) => ballStrength(state.ballLevels[id]);
+  const heavy = strength('heavy') * HEAVY.damage * HEAVY.speed;
+  const splitter = isUnlocked(state, 'splitter') ? strength('splitter') : 0;
+  const best = Math.max(heavy, strength('normal'), splitter);
+  const collector = isUnlocked(state, 'collector') && strength('collector') > best * TOO_WEAK ? 0.5 : 0;
+  return { heavy: heavy === best ? 1 - collector : 0, collector, splitter: splitter === best ? 1 - collector : 0 };
 }
 
 /** Bring the balls in line with the mix in use. */

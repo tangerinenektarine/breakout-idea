@@ -1,5 +1,6 @@
 /** Shortcuts for test mode. The normal game never uses these. */
-import { expectedLevels, wallHealth } from './balance.ts';
+import { expectedBallLevel, expectedLevels, wallHealth } from './balance.ts';
+import { KIND_IDS } from './kinds.ts';
 import { incomePerSecond } from './sim.ts';
 import { type GameState, MAX_LAYER, SIDES } from './state.ts';
 import { setTalents } from './talents.ts';
@@ -10,6 +11,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   const layer = Math.min(MAX_LAYER, Math.max(0, Math.floor(room) - 1 || 0));
   for (const side of SIDES) state.walls[side] = { layer, hp: wallHealth(layer) };
   state.levels = expectedLevels(layer);
+  for (const id of KIND_IDS) state.ballLevels[id] = expectedBallLevel(layer);
+  state.ballLevelsSeen = false;
   state.heavy = 0;
   state.collector = 0;
   state.splitter = 0;

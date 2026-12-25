@@ -1,8 +1,8 @@
 /** A simple pretend player, used by the pacing report and the tests. */
 import { ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
-import { setKind, useMix } from '../src/game/kinds.ts';
+import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
-import { breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, currentBoostCost, hasBreaker, isMaxed, nextCost } from '../src/game/shop.ts';
+import { breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, currentBoostCost, hasBreaker, isMaxed, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type TreatId, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
@@ -22,13 +22,23 @@ function value(state: GameState, id: UpgradeId): number {
   return (gain - 1) / nextCost(state, id);
 }
 
+/** Which part of the balls is of this kind. */
+const shareOf = (state: GameState, id: KindId): number => (id === 'normal' ? normalBalls(state) : state[id]) / ballCountAt(state.levels.balls);
+
+/** The same for a ball level, spread over the levels up to the next jump, and only for the balls of that kind. */
+function levelValue(state: GameState, id: KindId): number {
+  return (0.057 * shareOf(state, id)) / nextBallLevelCost(state, id);
+}
+
 export interface Options {
-  /** cheapest: buys whatever it can afford first. value: saves for the best deal. */
+  /** cheapest: buys whatever it can afford first, and levels a kind with few balls later. value: saves for the best deal. */
   style: 'cheapest' | 'value';
   /** true: whenever there are tokens left over. A number: two boosts, once in that many seconds. */
   boosts?: boolean | number;
   /** Called whenever the player is there, to choose the kinds of balls. */
   mix?: (state: GameState) => void;
+  /** Which kinds get levels. Default: those in use now. Empty: none. */
+  levels?: readonly KindId[];
   /** Saves up for a steel breaker when steel is near, and buys it. */
   breaker?: boolean;
   /** Uses stars for this as soon as it can. */
@@ -61,7 +71,7 @@ export const switchForSteel = (state: GameState): void =>
 
 export interface Purchase {
   t: number;
-  id: UpgradeId;
+  id: UpgradeId | KindId;
 }
 
 export interface Run {
@@ -108,15 +118,16 @@ export function play(seconds: number, marks: number[], o: Options): Run {
       }
       if (o.stars) useStars(state, o.stars);
       if (o.breaker && breakerUnlocked(state) && !hasBreaker(state) && isSteel(roomOf(state) + 2) && !buyBreaker(state)) continue;
+      const kinds = !ballLevelsUnlocked(state) ? []
+        : o.levels ?? KIND_IDS.filter((id) => shareOf(state, id) > 0);
       for (;;) {
-        const open = UPGRADES.map((u) => u.id).filter((id) => !isMaxed(state, id));
-        const pick = open.sort((a, b) =>
-          o.style === 'cheapest'
-            ? nextCost(state, a) - nextCost(state, b)
-            : value(state, b) - value(state, a),
-        )[0]!;
-        if (!buyUpgrade(state, pick)) break;
-        run.purchases.push({ t, id: pick });
+        const offers = [
+          ...UPGRADES.filter((u) => !isMaxed(state, u.id)).map(({ id }) => ({ id, cost: nextCost(state, id), share: 1, value: value(state, id), buy: () => buyUpgrade(state, id) })),
+          ...kinds.map((id) => ({ id, cost: nextBallLevelCost(state, id), share: shareOf(state, id), value: levelValue(state, id), buy: () => levelBall(state, id) })),
+        ];
+        const pick = offers.sort((a, b) => (o.style === 'cheapest' ? a.cost / a.share - b.cost / b.share : b.value - a.value))[0]!;
+        if (!pick.buy()) break;
+        run.purchases.push({ t, id: pick.id });
       }
       if (o.boosts === true && state.boostSeconds <= 0 && state.tokens >= currentBoostCost(state)) buyBoost(state);
     }
@@ -127,5 +138,5 @@ export function play(seconds: number, marks: number[], o: Options): Run {
 
 export function describe(state: GameState): string {
   const l = state.levels;
-  return `room ${String(roomOf(state) + 1).padStart(4)}  walls ${String(state.wallsBroken).padStart(5)}  power ${String(l.power).padStart(3)}  balls ${String(l.balls + 1).padStart(2)}  speed ${String(l.speed).padStart(2)}  payout ${String(l.bounty).padStart(2)}`;
+  return `room ${String(roomOf(state) + 1).padStart(4)}  walls ${String(state.wallsBroken).padStart(5)}  power ${String(l.power).padStart(3)}  balls ${String(l.balls + 1).padStart(2)}  speed ${String(l.speed).padStart(2)}  payout ${String(l.bounty).padStart(2)}  ball levels ${KIND_IDS.map((id) => state.ballLevels[id]).join('/')}`;
 }

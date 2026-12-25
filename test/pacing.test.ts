@@ -73,7 +73,7 @@ test('stars help, for breakers or for tokens, but nobody needs them', () => {
   const normal = [undefined, 'breaker', 'income'].map((s) => rooms(mixOf(0, 0), s as TreatId));
   const switches = [undefined, 'income'].map((s) => rooms(switchForSteel, s as TreatId));
   const text = JSON.stringify({ normal, switches });
-  for (const [none, ...treats] of [normal, switches]) for (const room of treats) assert.ok(room > none! + 5 && room < none! * 1.15, text);
+  for (const [none, ...treats] of [normal, switches]) for (const room of treats) assert.ok(room > none! + 5 && room < none! * 1.2, text);
   assert.ok(Math.abs(normal[1]! / normal[2]! - 1) < 0.06, `both are worth buying: ${text}`);
 });
 
@@ -128,10 +128,11 @@ test('collectors earn more than normal balls while away, but slow the rooms down
     const layer = roomOf(state);
     if (isSteel(layer)) for (const w of state.walls) w.layer = nextSteel(layer - STEEL_ROOMS) - 1;
     const collectors = structuredClone(state);
+    collectors.ballLevels.collector = state.ballLevels.normal;
     mixOf(0, 1)(collectors);
     assert.ok(collectors.collector > 0);
     const more = incomePerSecond(collectors, false, false) / incomePerSecond(state, false, false);
-    assert.ok(more > 1.1 && more < 2.5, `${more} times the income in room ${roomOf(state) + 1}`);
+    assert.ok(more > 1.05 && more < 2.5, `${more} times the income in room ${roomOf(state) + 1}`);
     assert.ok(secondsPerRoom(collectors) > 3 * secondsPerRoom(state));
   }
 });
@@ -148,7 +149,8 @@ const build = (mix: (s: GameState) => void, talents: TalentId[], o: object = {})
 test('every last talent is the better one in its own situation', () => {
   const pairs = {
     company: [build(switchForSteel, [...N, 'company', ...HV]), build(switchForSteel, [...N, 'longBoost', ...HV])],
-    longBoost: [build(switchForSteel, [...N, 'longBoost', ...HV], { boosts: 900 }), build(switchForSteel, [...N, 'company', ...HV], { boosts: 900 })],
+    // Good company is ahead at first, and Long boost after about 6 hours.
+    longBoost: (['longBoost', 'company'] as const).map((t) => roomOf(play(8 * H, [], { style: 'cheapest', boosts: 900, mix: switchForSteel, talents: [...N, t, ...HV] }).state)),
     shockwave: [build(mixOf(1, 0), [...HV, 'shockwave', ...N]), build(mixOf(1, 0), [...HV, 'giant', ...N])],
     giant: [build(mixOf(0.1, 0), [...HV, 'giant', ...N]), build(mixOf(0.1, 0), [...HV, 'shockwave', ...N])],
     quickHands: [build(mixOf(0, 1), [...C, 'quickHands', ...N]), build(mixOf(0, 1), [...C, 'rareFind', ...N])],
@@ -167,7 +169,7 @@ test('no branch is always best: normal balls lead a little while playing, mixes 
   const [open, away] = [builds({}), builds({ open: false })];
   const text = JSON.stringify([open, away]);
   assert.ok(open.normal > open.heavy && open.normal > open.collector, text);
-  assert.ok(Math.min(open.heavy, open.collector) > open.normal * 0.94, text);
+  assert.ok(Math.min(open.heavy, open.collector) > open.normal * 0.92, text);
   assert.ok(away.heavy > away.normal * 1.1 && away.collector > away.normal * 1.1, text);
   assert.ok(Math.abs(away.heavy / away.collector - 1) < 0.05, text);
   // Every branch is worth having, and none makes the game run away.

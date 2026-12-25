@@ -1,5 +1,8 @@
-import { addNormalBall, normalBalls } from './kinds.ts';
+import { addNormalBall, isUnlocked, type KindId, KIND_IDS, normalBalls } from './kinds.ts';
 import {
+  BALL_LEVELS_ROOM,
+  ballLevelCost,
+  MAX_BALL_LEVEL,
   BOOST_MAX_SECONDS,
   BOOST_SECONDS,
   boostCost,
@@ -28,9 +31,32 @@ export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
   return true;
 }
 
-/** Tokens per second with normal balls and without steel: changing balls or waiting for a moment changes nothing. */
+/** Levels for the kinds of balls unlock when this room is cleared, and stay after a new run. */
+export function ballLevelsUnlocked(state: GameState): boolean {
+  return furthestRoom(state) >= BALL_LEVELS_ROOM;
+}
+
+export function nextBallLevelCost(state: GameState, id: KindId): number {
+  return ballLevelCost(state.ballLevels[id]);
+}
+
+export function canLevelBall(state: GameState, id: KindId): boolean {
+  return ballLevelsUnlocked(state) && (id === 'normal' || isUnlocked(state, id))
+    && state.ballLevels[id] < MAX_BALL_LEVEL && state.tokens >= nextBallLevelCost(state, id);
+}
+
+export function levelBall(state: GameState, id: KindId): boolean {
+  if (!canLevelBall(state, id) || !spendTokens(state, nextBallLevelCost(state, id))) return false;
+  state.ballLevels[id] += 1;
+  return true;
+}
+
+/**
+ * Tokens per second with normal balls and without steel: changing balls or waiting for a moment changes nothing.
+ * They count as having your best level, so that prices and gifts do not depend on which kind that is.
+ */
 export function plainIncome(state: GameState): number {
-  return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity });
+  return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: Math.max(...KIND_IDS.map((id) => state.ballLevels[id])) } });
 }
 
 export function currentBoostCost(state: GameState): number {
