@@ -1,4 +1,4 @@
-import { ballCountAt, runBonus, SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, runBonus, LONG_SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { clamp } from './numbers.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
 import { setTalents, type TalentId } from './talents.ts';
@@ -156,7 +156,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
   s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
   s.splitter = int(r.splitter, ballCountAt(s.levels.balls) - s.heavy - s.collector);
-  s.split = Math.min(SPLIT_SECONDS, Math.max(0, num(r.split, 0)));
+  s.split = Math.min(LONG_SPLIT_SECONDS, Math.max(0, num(r.split, 0)));
   // A save from before there were two mixes: its balls become the playing mix.
   const mixes = (r.mixes ?? {}) as Record<string, unknown>;
   const balls = ballCountAt(s.levels.balls);

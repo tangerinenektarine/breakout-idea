@@ -3,17 +3,18 @@
  * milestone rooms cleared for the first time ever, so they are counted from the furthest room and
  * never stored. The tuning is in balance.ts.
  */
-import { isUnlocked, normalBalls } from './kinds.ts';
-import { COMPANY_SPEED, LONG_BOOST, TALENT_COSTS } from './balance.ts';
+import { isUnlocked, normalBalls, type Special } from './kinds.ts';
+import { COMPANY_SPEED, LONG_BOOST, LONG_SPLIT_SECONDS, SPLIT_SECONDS, TALENT_COSTS, TRIPLETS } from './balance.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { zoneOf } from './zones.ts';
 
 export type TalentId = 'powerHit' | 'breakthrough' | 'longBoost' | 'company'
   | 'firstStrike' | 'steelDrill' | 'shockwave' | 'giant'
-  | 'jackpot' | 'findersFee' | 'quickHands' | 'rareFind';
-/** One branch for each kind of ball, except splitters. */
-export type Branch = 'normal' | 'heavy' | 'collector';
-export const BRANCHES: readonly Branch[] = ['normal', 'heavy', 'collector'];
+  | 'jackpot' | 'findersFee' | 'quickHands' | 'rareFind'
+  | 'longSplit' | 'strongPair' | 'triplets' | 'earlySplit';
+/** One branch for each kind of ball. */
+export type Branch = 'normal' | Special;
+export const BRANCHES: readonly Branch[] = ['normal', 'heavy', 'collector', 'splitter'];
 
 export interface Talent {
   id: TalentId;
@@ -36,6 +37,10 @@ export const TALENTS: readonly Talent[] = [
   { id: 'findersFee', branch: 'collector', step: 2, name: 'Finder’s fee' },
   { id: 'quickHands', branch: 'collector', step: 3, name: 'Quick hands' },
   { id: 'rareFind', branch: 'collector', step: 3, name: 'Rare find' },
+  { id: 'longSplit', branch: 'splitter', step: 1, name: 'Long split' },
+  { id: 'strongPair', branch: 'splitter', step: 2, name: 'Strong pair' },
+  { id: 'triplets', branch: 'splitter', step: 3, name: 'Triplets' },
+  { id: 'earlySplit', branch: 'splitter', step: 3, name: 'Early split' },
 ];
 
 export const talentCost = (talent: Talent): number => TALENT_COSTS[talent.step - 1]!;
@@ -108,4 +113,14 @@ export function boostDrain(state: GameState): number {
 /** Seconds of triple speed left, as they pass on the clock. */
 export function boostTimeLeft(state: GameState): number {
   return state.boostSeconds / boostDrain(state);
+}
+
+/** How long splitters stay split. */
+export function splitSeconds(state: GameState): number {
+  return hasTalent(state, 'longSplit') ? LONG_SPLIT_SECONDS : SPLIT_SECONDS;
+}
+
+/** Into how many balls a splitter splits. */
+export function splitParts(state: GameState): number {
+  return hasTalent(state, 'triplets') ? TRIPLETS : 2;
 }

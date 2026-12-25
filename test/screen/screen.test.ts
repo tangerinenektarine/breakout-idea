@@ -241,6 +241,11 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#branch-collector');
       assert.equal(await page.getAttribute('#talent-jackpot', 'aria-disabled'), 'true'); // no points left
       assert.deepEqual((await saved()).talents, ['firstStrike', 'steelDrill', 'giant']);
+      await tap('#branch-heavy');
+      await tap('#talent-firstStrike');
+      await tap('#branch-splitter');
+      for (const id of ['longSplit', 'strongPair', 'triplets', 'earlySplit']) await tap(`#talent-${id}`);
+      assert.deepEqual((await saved()).talents, ['longSplit', 'strongPair', 'earlySplit']);
     });
     await withPhone({ save: gameAt(30, { heavySeen: true }) }, async ({ page, tap }) => {
       await tap('#new-talents');
@@ -671,8 +676,10 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#talents-open');
       assert.deepEqual(await outside('#talents'), []);
       for (const id of ['powerHit', 'breakthrough', 'longBoost']) await tap(`#talent-${id}`);
-      for (const kind of ['normal', 'heavy', 'collector']) {
+      assert.equal(await page.locator('#talents .tabs button:visible').count(), 4);
+      for (const kind of ['normal', 'heavy', 'collector', 'splitter']) {
         await tap(`#branch-${kind}`);
+        assert.equal(await page.innerText(`#tree-${kind} h3`), 'Ultimate: choose one');
         assert.deepEqual(await outside('#talents'), []);
       }
       await tap('#talents-close');

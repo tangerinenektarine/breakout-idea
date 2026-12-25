@@ -83,15 +83,10 @@ export function useMix(state: GameState, id: MixId): void {
   applyMix(state);
 }
 
-/** Heavy balls come first, then splitters, normal ones and collectors. After those come the extra halves of splitters. */
+/** Heavy balls come first, then splitters, normal ones and collectors. After those come the other parts of splitters. */
 export function kindOfBall(state: GameState, index: number): Kind {
   const balls = ballCountAt(state.levels.balls);
   if (index < state.heavy) return index === 0 && state.talents.includes('giant') ? GIANT : HEAVY;
   if (index < state.heavy + state.splitter || index >= balls) return SPLITTER;
   return index >= balls - state.collector ? COLLECTOR : NORMAL;
-}
-
-/** How many extra balls there are now because of splitters. */
-export function extraBalls(state: GameState): number {
-  return state.split > 0 ? state.splitter : 0;
 }
