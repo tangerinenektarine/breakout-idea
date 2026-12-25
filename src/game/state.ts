@@ -1,4 +1,5 @@
 import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, MAX_RECENT_BOOSTS, runBonus, LONG_SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
@@ -55,7 +56,7 @@ export interface GameState {
   breakerSeen: boolean;
   /** Stars used so far. Those earned with steel follow from the furthest room: see stars.ts. */
   starsSpent: number;
-  /** Stars found in surprises. */
+  /** Stars found in surprises and from goals. */
   starsFound: number;
   /** The surprise that waits in the room, and after how many seconds of play the next one comes. */
   surprise: Surprise | null;
@@ -74,6 +75,7 @@ export interface GameState {
   talents: TalentId[];
   /** Has the player opened the talents since they unlocked? */
   talentsSeen: boolean;
+  goals: GoalState;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
   /** Boosts bought lately, fading out with time. They make the next one cost more. */
@@ -115,6 +117,7 @@ export function newGame(now: number): GameState {
     refill: 0,
     talents: [],
     talentsSeen: false,
+    goals: newGoals(),
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
     recentBoosts: 0,
@@ -202,6 +205,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.starsFound = int(r.starsFound, MAX_LAYER);
   s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound);
   Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
+  s.goals = goalsFrom(r.goals);
   s.starsSeen = r.starsSeen === true;
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
   s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));

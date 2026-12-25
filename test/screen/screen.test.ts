@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
 import type { GameState } from '../../src/game/state.ts';
 import { gameAt, withPhone } from './phone.ts';
@@ -466,6 +467,42 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.ok(tokens > 0 && wallsBroken === 29 * 4, `${tokens} ${wallsBroken}`);
   }));
 
+  test('goals: the first ones are explained, a finished one is collected with a tap, and one can be swapped', async () => {
+    await withPhone({ save: gameAt(1) }, async ({ page }) => {
+      assert.ok(!(await page.isVisible('#goals-open')) && !(await page.isVisible('#new-goals')));
+    });
+    const fresh = gameAt(4);
+    fresh.goals.seen = false;
+    await withPhone({ save: fresh }, async ({ page, tap }) => {
+      await tap('#new-goals');
+      assert.equal(await page.locator('.goal').count(), 3);
+      await tap('#goals-close');
+      assert.ok(!(await page.isVisible('#new-goals')));
+    });
+    const save = gameAt(30, { heavySeen: true });
+    save.goals.open = [{ id: 'walls150', goal: 150, have: 150, again: false }, { id: 'buy25', goal: 25, have: 3, again: false }, { id: 'onlyHeavy5', goal: 5, have: 0, again: false }];
+    for (const height of [667, 812]) {
+      await withPhone({ save, height }, async ({ page, text, tap, saved }) => {
+        assert.equal(await page.getAttribute('#goals-open', 'aria-label'), 'Goals: 1 done');
+        // In the room on a small phone, above it on a tall one.
+        assert.equal(await page.locator('#stage #goals-open').count(), height === 667 ? 1 : 0);
+        await tap('#goals-open');
+        assert.equal(await text('#goals-bonus'), '+0% tokens');
+        assert.equal(await text('.goal:nth-child(1) b'), 'Break 150 walls');
+        assert.match(await text('.goal:nth-child(2) small'), /^3 \/ 25 · \+1% tokens$/);
+        await tap('.goal:nth-child(1) button');
+        assert.equal(await text('#goals-bonus'), '+1% tokens');
+        assert.notEqual(await text('.goal:nth-child(1) b'), 'Break 150 walls');
+        await tap('.goal:nth-child(3) button');
+        assert.notEqual(await text('.goal:nth-child(3) b'), 'Clear 5 rooms with only heavy balls');
+        assert.match(await text('#goals-swap'), /^Collect a goal/);
+        assert.equal(await page.locator('.goal button:visible').count(), 0);
+        const { goals } = await saved();
+        assert.deepEqual([goals.done, goals.skipped, goals.swap], [['walls150'], ['onlyHeavy5'], false]);
+      });
+    }
+  });
+
   test('a star is shown once it is earned, explained once, and used with two taps', async () => {
     const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, talentsSeen: true };
     await withPhone({ save: gameAt(119, seen) }, async ({ page }) => {
@@ -761,6 +798,14 @@ describe('on a phone', { concurrency: 3 }, () => {
 
   // Phones have different fonts. Every size is tried with the font this computer has, and with one
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
+  // The longest texts, and nine done, so that the next also gives a star.
+  const longGoals = {
+    ...newGoals(), seen: true, done: GOALS.slice(0, 9).map((g) => g.id),
+    open: [
+      { id: 'steelBare8', goal: 10, have: 3, again: false }, { id: 'whileSplit50', goal: 200, have: 188, again: true },
+      { id: 'threeKinds10', goal: 10, have: 10, again: false },
+    ],
+  };
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 760], [375, 812], [430, 932]] as const) for (const wide of [false, true]) {
     test(`"Your balls" fits with four kinds at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
       save: gameAt(1330, { heavySeen: true, collectorSeen: true, splitterSeen: true, heavy: 10, splitter: 10, ballLevels: { normal: 1234, heavy: 1233, collector: 0, splitter: 7 } }), width, height,
@@ -776,7 +821,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(await page.$eval('#heavy', (i) => i.getBoundingClientRect().right < document.getElementById('heavy-level')!.getBoundingClientRect().left));
     }));
     test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
-      save: gameAt(4313, { ballLevelsSeen: true, recentBoosts: 3, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
+      save: gameAt(4313, { ballLevelsSeen: true, recentBoosts: 3, goals: longGoals, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
     }, async ({ page, tap, tapAgain }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });
@@ -829,6 +874,10 @@ describe('on a phone', { concurrency: 3 }, () => {
         assert.deepEqual(await outside(dialog), []);
         await tap(close);
       }
+      await tap('#goals-open');
+      assert.deepEqual(await outside('#goals'), []);
+      assert.deepEqual(await page.$eval('#goals', (e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]), [0, 0]);
+      await tap('#goals-close');
       await tap('#new-steel');
       assert.deepEqual(await outside('#steel'), []);
       await tap('#steel-close');

@@ -2,6 +2,7 @@
 import {
   SURPRISE_AWAY, SURPRISE_EVERY_SECONDS, SURPRISE_FIRST_SECONDS, SURPRISE_MINUTES, SURPRISE_STAR_CHANCE,
 } from './balance.ts';
+import { tally } from './goals.ts';
 import { plainIncome } from './shop.ts';
 import { addFoundStar } from './stars.ts';
 import type { GameState } from './state.ts';
@@ -30,6 +31,7 @@ export function openSurprise(state: GameState): { id: Surprise; tokens: number }
   const id = state.surprise;
   if (!id) return null;
   state.surprise = null;
+  tally(state, 'gift');
   if (id === 'star') {
     addFoundStar(state);
     return { id, tokens: 0 };

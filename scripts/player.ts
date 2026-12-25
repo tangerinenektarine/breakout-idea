@@ -1,5 +1,6 @@
 /** A simple pretend player, used by the pacing report and the tests. */
 import { ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { collectGoal, fillGoals, sortOf, swapGoal } from '../src/game/goals.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
 import { boostFits, breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, hasBreaker, isMaxed, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
@@ -48,6 +49,8 @@ export interface Options {
   stars?: TreatId;
   /** Opens every surprise at once. Without this there are none. */
   surprises?: boolean;
+  /** Collects goals at once, and swaps those that need another mix. Without this there are none. */
+  goals?: boolean;
   /** Talents to choose as soon as there are points for them. */
   talents?: TalentId[];
   /** Does the away mix take over when the player leaves, as in the real game? */
@@ -117,6 +120,12 @@ export function play(seconds: number, marks: number[], o: Options): Run {
       if (o.surprises) {
         playOn(state, tick, random);
         openSurprise(state);
+      }
+      if (o.goals) {
+        fillGoals(state);
+        state.goals.open.forEach((_, i) => collectGoal(state, i));
+        const other = state.goals.open.findIndex((g) => sortOf(g) === 'try');
+        if (other >= 0) swapGoal(state, other);
       }
       if (o.stars) useStars(state, o.stars);
       while (boostsDue > 0 && buyBoost(state)) boostsDue -= 1;

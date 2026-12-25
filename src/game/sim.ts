@@ -40,11 +40,12 @@ import {
   wallReward,
   paidByWear,
 } from './balance.ts';
+import { tallyRoom, tallyWall } from './goals.ts';
 import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
 import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds } from './talents.ts';
-import { grantTokens } from './tokens.ts';
+import { earnBonus, grantTokens } from './tokens.ts';
 import { isMilestone, isSteel, steelCleared } from './zones.ts';
 
 export interface Ball {
@@ -255,9 +256,11 @@ function hurtWall(
   wall.hp = freshWall(wall.layer, start);
   worn += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, extra), 'wall');
   state.wallsBroken += 1;
+  tallyWall(state, kind);
   if (state.splitter > 0) state.split = splitSeconds(state);
   events.push({ type: 'break', side, at, layer, reward, paid, worn, start });
   if (roomOf(state) > roomBefore) {
+    tallyRoom(state, roomBefore, state.boostSeconds > 0);
     const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
     const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), 'milestone');
     events.push({ type: 'room', side, at, room: roomBefore + 1, bonus, milestone, stars: steelCleared(furthestRoom(state)) - starsBefore });
@@ -415,7 +418,7 @@ export function incomePerSecond(state: GameState, boosted = false, open = true):
   const pay = 4 * wallReward(room, bounty) * fee + roomBonus(room, bounty);
   const jackpot = hasTalent(state, 'jackpot') ? 1 + (JACKPOT - 1) / JACKPOT_EVERY : 1;
   const fromHits = jackpot * sum(rates.map((rate, i) => rate * hitPay(state, KIND_LIST[i]!, room)));
-  return clamp(((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits) * state.bonus);
+  return clamp(((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits) * earnBonus(state));
 }
 
 export interface Progress {
@@ -463,8 +466,10 @@ export function fastForward(state: GameState, seconds: number): Progress {
     wall.hp = freshWall(wall.layer, headStart(state, kind));
     tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, 1), 'wall');
     state.wallsBroken += 1;
+    tallyWall(state, kind);
     if (state.splitter > 0) state.split = splitSeconds(state);
     if (roomOf(state) > room) {
+      tallyRoom(state, room, boosted > seconds / 2);
       room = roomOf(state);
       damage = KIND_LIST.map((each) => hitDamage(state, each, room));
       pay = KIND_LIST.map((each) => hitPay(state, each, room));

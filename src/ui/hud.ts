@@ -2,6 +2,7 @@
 import {
   BOOST_MAX_SECONDS, BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
+import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { canStartNewRun } from '../game/runs.ts';
@@ -12,6 +13,7 @@ import { starsEarned } from '../game/stars.ts';
 import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
+import { drawGoals } from './goals-window.ts';
 import { $, onTapOrHold, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
@@ -122,6 +124,7 @@ export function drawHud(): void {
   setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
   drawBreaker();
   drawStars();
+  drawGoals();
   drawSurprise();
   // One announcement at a time, in the order things unlock.
   const balls = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
@@ -129,13 +132,13 @@ export function drawHud(): void {
     : isUnlocked(state, 'splitter') && !state.splitterSeen ? 'New: splitters'
     : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? 'New: ball levels' : '';
   if (balls) setText($('new-balls'), balls);
-  const news = balls ? 'new-balls'
+  const news = goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
     : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
     : canStartNewRun(state) && !state.newRunSeen ? 'new-run'
     : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
-  for (const id of ['new-balls', 'new-steel', 'new-breaker', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
+  for (const id of ['new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));
