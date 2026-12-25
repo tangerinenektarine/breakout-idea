@@ -17,6 +17,7 @@ npm install
 npm test         # rules, saving, time away, pacing
 npm run test:screen  # plays the built game in a phone-sized browser; run the build first
 npm run pacing   # table of how fast a simple player progresses over a week, and with new runs (takes a few minutes; add `-- pace`, `-- mixes`, `-- talents` or `-- runs` for one part)
+npm run simulate -- game 2 normal twice 96  # compares ways to play; its first lines explain what it can do
 npm run build    # writes the whole game to docs/index.html
 ```
 
@@ -26,5 +27,6 @@ npm run build    # writes the whole game to docs/index.html
 - `src/game/goals.ts` holds the goals. Their names are in saved games, so add new ones rather than change them.
 - `src/game/cheats.ts` holds the test mode shortcuts. Remove test mode before any app store release.
 - `src/ui/` holds the drawing, buttons and page. `main.ts` starts and runs the game, `session.ts` holds the game being played, `hud.ts` draws the numbers and shop, and each window has its own file.
-- GitHub runs all tests on every pull request, and checks that `docs/index.html` matches the code. The screen tests need a browser: `npx playwright install chromium`.
+- GitHub runs all tests on every pull request, and checks that `docs/index.html` matches the code. The screen tests need a browser: `npx playwright install chromium`. After changing a window, also run them with a wide font: `WIDE=1 npm run test:screen`.
+- `scripts/play-test/` explains how four agents play-test the game.
 - `docs/index.html` is generated. Commit it after a build.
