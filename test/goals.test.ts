@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { play, switchForSteel } from '../scripts/player.ts';
-import { BOOST_MAX_SECONDS, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM } from '../src/game/balance.ts';
+import { ballCountAt, BOOST_MAX_SECONDS, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM } from '../src/game/balance.ts';
 import { finishGoals, jumpToRoom } from '../src/game/cheats.ts';
-import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, metricOf, nextStarGoal, type OpenGoal, sortOf, swapGoal, tallyRoom } from '../src/game/goals.ts';
-import { isUnlocked, SPECIALS } from '../src/game/kinds.ts';
+import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, type Metric, metricOf, neededOfEach, nextStarGoal, type OpenGoal, RUN_GOAL_COUNT, sortOf, swapGoal, tallyRoom, unfinished } from '../src/game/goals.ts';
+import { isUnlocked, setKind, SPECIALS } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { ballLevelsUnlocked, buyUpgrade, plainIncome } from '../src/game/shop.ts';
 import { type Ball, fastForward, step, syncBalls } from '../src/game/sim.ts';
-import { starsLeft } from '../src/game/stars.ts';
+import { starsLeft, useStars } from '../src/game/stars.ts';
 import { furthestRoom, type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
 import { grantTokens } from '../src/game/tokens.ts';
 
@@ -32,9 +32,9 @@ test('goals appear after the first rooms, three at a time', () => {
   assert.deepEqual([...new Set(later.goals.open.map(sortOf))].sort(), ['itself', 'now']);
 });
 
-test('there are 40 different goals', () => {
-  assert.equal(GOALS.length, 40);
-  assert.equal(new Set(GOALS.map((g) => g.id)).size, 40);
+test('there are 42 different goals', () => {
+  assert.equal(GOALS.length, 42);
+  assert.equal(new Set(GOALS.map((g) => g.id)).size, 42);
 });
 
 test('at any point, goals can be done with what is unlocked, and one gets done by itself', () => {
@@ -124,11 +124,20 @@ test('rooms count for the balls that are used', () => {
   const s = gameAt(160);
   s.goals.open = [open('twoKinds5', 10), open('onlyHeavy5', 10), open('steelBare8', 10)];
   const have = () => s.goals.open.map((g) => g.have);
-  s.heavy = 1;
+  const balls = ballCountAt(s.levels.balls);
+  assert.equal(neededOfEach(s, 'twoKinds'), Math.ceil(balls / 4));
+  s.heavy = Math.ceil(balls / 4) - 1;
+  tallyRoom(s, 160, false);
+  assert.deepEqual(have(), [0, 0, 0], 'too few heavy ones');
+  s.heavy += 1;
+  assert.equal(neededOfEach(s, 'twoKinds'), 0);
+  tallyRoom(s, 160, false);
+  assert.deepEqual(have(), [0, 0, 0], 'not from the start of the room');
   tallyRoom(s, 160, false);
   assert.deepEqual(have(), [1, 0, 0]);
   s.levels.balls = 0;
   s.heavy = 1;
+  s.goals.shares = null;
   tallyRoom(s, 212, false);
   assert.deepEqual(have(), [1, 1, 1]);
   s.breaker = 220;
@@ -151,8 +160,8 @@ test('goals are kept in a new run and in a save', () => {
   collectGoal(s, 0);
   const goals = structuredClone(s.goals);
   assert.ok(startNewRun(s));
-  assert.deepEqual(s.goals, goals);
-  assert.deepEqual(reload(s).goals, goals);
+  assert.deepEqual(s.goals, { ...goals, shares: null });
+  assert.deepEqual(reload(s).goals, s.goals);
 });
 
 test('saves without goals, or with strange ones, still load', () => {
@@ -175,8 +184,159 @@ test('goals help, but nobody needs them', () => {
 
 test('the next goal that gives a star is named, until there are no more', () => {
   const s = newGame(0);
-  for (const [done, next] of [[0, 10], [9, 10], [10, 20], [39, 40], [40, null]] as const) {
+  for (const [done, next] of [[0, 10], [9, 10], [10, 20], [39, 40], [40, null], [42, null]] as const) {
     s.goals.done = GOALS.slice(0, done).map((g) => g.id);
     assert.equal(nextStarGoal(s), next);
   }
+});
+
+/** In the second run, after clearing 300 rooms in the first. */
+function secondRun(): GameState {
+  const s = gameAt(300);
+  fillGoals(s);
+  s.goals.open[1]!.have = 1;
+  assert.ok(startNewRun(s));
+  return s;
+}
+const reach = (s: GameState, room: number): void => {
+  for (const wall of s.walls) wall.layer = Math.max(wall.layer, room - 1);
+};
+
+test('a new run has four goals of its own, a star for the last, and then the other goal comes back', () => {
+  const s = secondRun();
+  s.levels.power = 300;
+  const before = structuredClone(s.goals.open);
+  const stars = starsLeft(s);
+  const seen: string[] = [];
+  for (let i = 0; i < RUN_GOAL_COUNT; i++) {
+    fillGoals(s);
+    const own = s.goals.open.filter((g) => g.run);
+    assert.equal(own.length, 1);
+    assert.equal(s.goals.open.length, OPEN_GOALS);
+    assert.ok(s.goals.open.some((g) => !g.run && sortOf(g) === 'itself'), 'one gets done by itself');
+    const slot = s.goals.open.indexOf(own[0]!);
+    assert.ok(!isDone(own[0]!) && !swapGoal(s, slot), 'not swapped');
+    assert.equal(unfinished(s), OPEN_GOALS - 1);
+    assert.deepEqual(reload(s).goals, s.goals);
+    seen.push(own[0]!.id);
+    if (metricOf(own[0]!) === 'reach') {
+      reach(s, own[0]!.goal - 1);
+      fillGoals(s);
+      assert.ok(!isDone(own[0]!));
+      reach(s, own[0]!.goal);
+      fillGoals(s);
+      assert.ok(isDone(own[0]!));
+    } else own[0]!.have = own[0]!.goal;
+    s.tokens = 0;
+    const got = collectGoal(s, slot)!;
+    assert.deepEqual([got.star, got.bonus, s.tokens > 0], [i === RUN_GOAL_COUNT - 1, 0, true]);
+  }
+  assert.equal(new Set(seen).size, RUN_GOAL_COUNT);
+  assert.equal(starsLeft(s), stars + 2, 'and one from steel');
+  assert.ok(roomOf(s) + 1 > s.furthest * 1.09, 'the star needs a new record');
+  fillGoals(s);
+  assert.deepEqual(s.goals.open, before);
+  assert.equal(s.goals.aside, null);
+});
+
+test('a run that ends early gives no star, and a goal that was done is not lost', () => {
+  const s = secondRun();
+  fillGoals(s);
+  const stars = starsLeft(s);
+  const aside = structuredClone(s.goals.aside);
+  reach(s, 325); // the first new run that is possible
+  assert.ok(startNewRun(s));
+  assert.deepEqual([starsLeft(s), s.goals.runDone], [stars + 1, 0], 'only the one from steel');
+  fillGoals(s);
+  assert.deepEqual(s.goals.aside, aside);
+  s.goals.runDone = RUN_GOAL_COUNT - 1;
+  const slot = s.goals.open.findIndex((g) => g.run);
+  s.goals.open[slot] = { id: 'runRecord', goal: 360, have: 0, again: false, run: true };
+  reach(s, 400);
+  assert.ok(startNewRun(s));
+  assert.equal(starsLeft(s), stars + 2, 'one more, from the goal that was done');
+});
+
+test('a save from an earlier version in a later run gets its goals, and one in the first run does not', () => {
+  const s = secondRun();
+  fillGoals(s);
+  const { doubled: _d, runDone: _r, aside: _a, shares: _s, ...old } = structuredClone(s.goals);
+  old.open = old.open.filter((g) => !g.run);
+  const loaded = reload({ ...s, goals: old });
+  fillGoals(loaded);
+  assert.equal(loaded.goals.open.filter((g) => g.run).length, 1);
+  const first = gameAt(700);
+  fillGoals(first);
+  assert.ok(first.goals.open.every((g) => !g.run));
+});
+
+test('goals for a star give double', () => {
+  const s = gameAt(430);
+  fillGoals(s);
+  assert.ok(useStars(s, 'newGoals'));
+  assert.ok(s.goals.open.every((g) => g.double));
+  assert.ok(swapGoal(s, 0) && s.goals.open[0]!.double, 'also after a swap');
+  assert.deepEqual(reload(s).goals, s.goals);
+  finishGoals(s);
+  assert.equal(collectGoal(s, 0)!.bonus, 2 * GOAL_BONUS);
+  assert.equal(goalBonus(s), 1 + 2 * GOAL_BONUS);
+  assert.ok(!s.goals.open[0]!.double, 'the next one is an ordinary one');
+  s.goals.open[1] = { ...open('walls10', 160, 160, true), double: true };
+  assert.equal(collectGoal(s, 1)!.tokens, Math.round(plainIncome(s) * 2 * GOAL_REPEAT_MINUTES * 60));
+  assert.equal(goalBonus(s), 1 + 2 * GOAL_BONUS);
+});
+
+test('goals that ask for opposite things are not open together, and none comes twice in a row', () => {
+  const groups: Metric[][] = [['breaker', 'steelBare'], ['onlyNormal', 'onlyHeavy', 'onlyCollector', 'onlySplitter', 'twoKinds', 'threeKinds', 'fourKinds']];
+  for (const layer of [30, 60, 115, 160, 205, 220, 450]) {
+    const s = gameAt(layer);
+    s.goals.fourth = layer % 2 === 0;
+    fillGoals(s);
+    for (let i = 0; i < 150; i++) {
+      const metrics = s.goals.open.map(metricOf);
+      for (const group of groups) assert.ok(metrics.filter((m) => group.includes(m)).length <= 1, `room ${layer}: ${metrics}`);
+      const slot = i % s.goals.open.length;
+      const { id } = s.goals.open[slot]!;
+      s.goals.open[slot]!.have = s.goals.open[slot]!.goal;
+      collectGoal(s, slot);
+      assert.notEqual(s.goals.open[slot]!.id, id, `room ${layer}`);
+    }
+  }
+});
+
+test('repeated goals ask for less when rooms take long', () => {
+  const s = gameAt(700);
+  s.goals.done = GOALS.map((g) => g.id);
+  s.goals.again = 100;
+  const rooms = (): number => {
+    s.goals.open = [];
+    fillGoals(s);
+    const walls = s.goals.open.find((g) => metricOf(g) === 'walls');
+    return walls ? walls.goal / 4 : s.goals.open.find((g) => metricOf(g) === 'rooms')!.goal;
+  };
+  const usual = rooms();
+  s.levels.power -= 30;
+  const slow = rooms();
+  s.levels.power -= 60;
+  const slower = rooms();
+  assert.ok(usual > slow && slow > slower && slower >= 5 / 4, `${usual}, ${slow}, ${slower}`);
+});
+
+test('a room counts only with the same mix from start to end, and buying a ball counts as a change', () => {
+  const s = gameAt(160);
+  s.goals.open = [open('onlyHeavy5', 10)];
+  setKind(s, 'heavy', 99);
+  fastForward(s, 1);
+  s.tokens = 1e60;
+  s.levels.balls -= 1;
+  s.heavy -= 1;
+  buyUpgrade(s, 'balls');
+  s.heavy = ballCountAt(s.levels.balls) - 1;
+  fastForward(s, 1);
+  setKind(s, 'heavy', 99);
+  const room = roomOf(s);
+  while (roomOf(s) === room) fastForward(s, 5);
+  assert.equal(s.goals.open[0]!.have, 0);
+  while (roomOf(s) === room + 1) fastForward(s, 5);
+  assert.equal(s.goals.open[0]!.have, 1);
 });

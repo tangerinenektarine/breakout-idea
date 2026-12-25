@@ -1,6 +1,6 @@
 /** Goals: the button that shows how it is going, and the window to collect and swap them. */
-import { GOAL_BONUS, STAR_COST } from '../game/balance.ts';
-import { collectGoal, fillGoals, goalsUnlocked, isDone, type Metric, metricOf, MOST_OPEN_GOALS, needsNoNormal, type OpenGoal, rewardOf, swapGoal, unfinished } from '../game/goals.ts';
+import { STAR_COST } from '../game/balance.ts';
+import { canReplace, collectGoal, fillGoals, goalBonus, goalsUnlocked, isDone, type Metric, metricOf, MOST_OPEN_GOALS, neededOfEach, needsNoNormal, type OpenGoal, rewardOf, RUN_GOAL_COUNT, swapGoal, unfinished } from '../game/goals.ts';
 import { normalBalls } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { canUseStars, starsEarned, starsLeft, useStars } from '../game/stars.ts';
@@ -47,6 +47,7 @@ const say: Record<Metric, (n: string, one: boolean) => string> = {
   fourKinds: (n) => `Clear ${n} rooms with all four kinds of balls`,
   steel: (n) => `Clear ${n} steel rooms`,
   steelBare: (n) => `Clear ${n} steel rooms without a steel breaker`,
+  reach: (n) => `Reach room ${n}`,
 };
 const text = (open: OpenGoal): string => say[metricOf(open)](formatCount(open.goal), open.goal === 1);
 const progress = (open: OpenGoal): string => `${formatCount(open.have)} / ${formatCount(open.goal)}`;
@@ -54,11 +55,14 @@ const percent = (part: number): string => `${Math.round(part * 100)}%`;
 
 function rewardText(open: OpenGoal): string {
   const { bonus, tokens, star } = rewardOf(game.state, open);
-  return bonus > 0 ? `+${percent(bonus)} for good${star ? ' and\u00a0★' : ''}` : `${format(tokens)} tokens`;
+  return `${open.double ? 'double: ' : ''}${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens`}${star ? ' and\u00a0★' : ''}`;
 }
 
-/** A new ball is a normal one, and then a goal for another kind alone stops counting. Say so once it has started. */
+/** Why the rooms you clear now do not count for this goal, if the goal itself does not make that clear. */
 function paused(open: OpenGoal): string {
+  const each = neededOfEach(game.state, metricOf(open));
+  if (each > 0) return `needs ${formatCount(each)} or more of each`;
+  // A new ball is a normal one, and stops a goal for another kind alone once it has started.
   const normal = normalBalls(game.state);
   return open.have > 0 && needsNoNormal(metricOf(open)) && normal > 0 ? `waits: ${formatCount(normal)} normal ${normal === 1 ? 'ball' : 'balls'} in the room` : '';
 }
@@ -107,19 +111,21 @@ export function drawGoals(): void {
   button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done` : `Goals. ${text(shown)}: ${progress(shown)}`;
 
   if (!dialog.open) return;
-  setText($('goals-bonus'), `+${percent(goals.done.length * GOAL_BONUS)} tokens`);
+  setText($('goals-bonus'), `+${percent(goalBonus(state) - 1)} tokens`);
   cards.forEach(({ root, name, fill, about, act }, slot) => {
     const open = goals.open[slot];
     root.hidden = !open;
     if (!open) return;
     const done = isDone(open);
     root.classList.toggle('done', done);
+    root.classList.toggle('run', !!open.run);
     setText(name, text(open));
     fill.style.transform = `scaleX(${open.have / open.goal})`;
-    setText(about, `${progress(open)} · ${(!done && paused(open)) || rewardText(open)}`);
+    setText(about, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ''}${progress(open)} · ${(!done && paused(open)) || rewardText(open)}`);
     setText(act, done ? 'Collect' : 'Swap');
-    act.classList.toggle('off', !done && !goals.swap);
-    act.disabled = !done && !goals.swap;
+    const useless = !done && !(goals.swap && canReplace(open));
+    act.classList.toggle('off', useless);
+    act.disabled = useless;
     act.ariaLabel = `${act.textContent}: ${text(open)}`;
   });
   const can = canUseStars(state, 'newGoals');
@@ -129,7 +135,7 @@ export function drawGoals(): void {
   fresh.setAttribute('aria-disabled', String(!can));
   setText(fresh, sure ? 'Tap again' : `New goals: ${STAR_COST.newGoals}\u00a0★`);
   const count = unfinished(state);
-  setText($('goals-swap'), sure ? `${count === 1 ? 'Another goal' : `${count} other goals`} for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.`
+  setText($('goals-swap'), sure ? `${count === 1 ? 'Another goal that gives' : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.`
     : goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.');
 }
 

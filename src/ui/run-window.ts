@@ -1,5 +1,6 @@
 /** The window for starting a new run. */
 import { NEW_RUN_ROOM } from '../game/balance.ts';
+import { recordRoom } from '../game/goals.ts';
 import { formatCount } from '../game/numbers.ts';
 import { canStartNewRun, nextBonus, roomForMoreThan, startNewRun } from '../game/runs.ts';
 import { hasBreaker } from '../game/shop.ts';
@@ -24,6 +25,7 @@ function draw(): void {
     : `Go back to room 1, and earn ×${bonus} from then on instead of ×${state.bonus}. For good.`);
   $('run-terms').hidden = !can;
   setText($('run-furthest'), formatCount(furthestRoom(state) + 1));
+  setText($('run-record'), formatCount(recordRoom(furthestRoom(state))));
   $('run-breaker').hidden = !hasBreaker(state);
   $('run-hint').hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
   $('run-start').hidden = !can;

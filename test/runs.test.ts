@@ -39,7 +39,7 @@ test('a new run is possible from the moment room 300 is cleared', () => {
 
 test('a new run takes tokens, upgrades and rooms, and keeps the rest', () => {
   const s = cleared(420);
-  Object.assign(s, { tokens: 1e20, boostSeconds: 60, wallsBroken: 1700, heavySeen: true, collectorSeen: true, steelSeen: true, breaker: 1020, breakerSeen: true, starsSpent: 1, starsSeen: true, talents: ['powerHit', 'breakthrough', 'company'], talentsSeen: true });
+  Object.assign(s, { tokens: 1e20, boostSeconds: 60, wallsBroken: 1700, heavySeen: true, collectorSeen: true, steelSeen: true, breaker: 520, breakerSeen: true, starsSpent: 1, starsSeen: true, talents: ['powerHit', 'breakthrough', 'company'], talentsSeen: true });
   setKind(s, 'heavy', 6);
   setKind(s, 'collector', 3);
   useMix(s, 'away');

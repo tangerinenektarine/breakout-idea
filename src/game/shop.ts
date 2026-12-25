@@ -15,8 +15,9 @@ import {
 import { tally } from './goals.ts';
 import { incomePerSecond } from './sim.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
+import { boostDrain } from './talents.ts';
 import { spendTokens } from './tokens.ts';
-import { nextSteel, STEEL_AFTER, steelEnd } from './zones.ts';
+import { nextSteel, STEEL_AFTER, steelCleared, steelEnd, steelEndAfter } from './zones.ts';
 
 export function isMaxed(state: GameState, id: UpgradeId): boolean {
   return state.levels[id] >= upgradeDef(id).maxLevel;
@@ -72,6 +73,11 @@ export function currentBoostCost(state: GameState): number {
   return boostCost(plainIncome(state), state.recentBoosts);
 }
 
+/** More tokens from a boost bought now, about. Normal balls earn it, so it can be less than the price. */
+export function boostEarns(state: GameState): number {
+  return ((incomePerSecond(state, true) - incomePerSecond(state)) * BOOST_SECONDS) / boostDrain(state);
+}
+
 /** Boosts can be queued, as long as a full one still fits under the limit. */
 export function boostFits(state: GameState): boolean {
   return state.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
@@ -106,7 +112,12 @@ export function buyBreaker(state: GameState): boolean {
   return true;
 }
 
-export function giveBreaker(state: GameState): void {
-  state.breaker = steelEnd(roomOf(state));
+/** How many stretches of steel the breaker still works for, with the one you are in. */
+export function breakerStretches(state: GameState): number {
+  return hasBreaker(state) ? steelCleared(state.breaker) - steelCleared(roomOf(state)) : 0;
+}
+
+export function giveBreaker(state: GameState, stretches = 1): void {
+  state.breaker = steelEndAfter(roomOf(state), stretches);
   tally(state, 'breaker');
 }

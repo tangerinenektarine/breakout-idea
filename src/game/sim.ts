@@ -40,7 +40,7 @@ import {
   wallReward,
   paidByWear,
 } from './balance.ts';
-import { tallyRoom, tallyWall } from './goals.ts';
+import { noteMix, tallyRoom, tallyWall } from './goals.ts';
 import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
@@ -276,6 +276,7 @@ export function ballSpeed(state: GameState, kind: Kind, boosted: boolean): numbe
 /** `open` is false only when this stands in for time away. Move every ball for `seconds`. The path is folded at the walls, so no speed can pass one. */
 export function step(state: GameState, balls: Ball[], seconds: number, open = true): GameEvent[] {
   state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
+  noteMix(state);
   const events: GameEvent[] = [];
   let left = seconds;
   while (left > 0) {
@@ -436,6 +437,7 @@ export interface Progress {
  */
 export function fastForward(state: GameState, seconds: number): Progress {
   state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
+  if (seconds > 0) noteMix(state);
   const wallsBefore = state.wallsBroken;
   const roomBefore = roomOf(state);
   const boosted = Math.min(seconds, boostTimeLeft(state));

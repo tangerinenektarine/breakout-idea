@@ -297,7 +297,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tapAgain('#run-start');
       assert.equal(await text('#room'), 'Room 1');
       assert.equal(await text('#walls'), 'Breaker set');
-      assert.equal((await saved()).breaker, 120);
+      assert.equal((await saved()).breaker, 220);
     });
     await withPhone({ save: gameAt(60, { countedTo: Date.now() - HOUR }) }, async ({ page }) => {
       const box = (await page.locator('#away-close').boundingBox())!;
@@ -520,7 +520,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       const names = () => page.locator('.goal b').allInnerTexts();
       const before = await names();
       await tap('#goals-new');
-      assert.match(await text('#goals-swap'), /^4 other goals for 1 star/);
+      assert.match(await text('#goals-swap'), /^4 other goals that give double, for 1 star/);
       assert.deepEqual(await names(), before);
       await tapAgain('#goals-new');
       assert.ok((await names()).every((name) => !before.includes(name)));
@@ -532,6 +532,47 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.match(await text('#away-time'), /^Counted 24 h.*Your longer time away is used up\.$/);
       await tap('#away-close');
       assert.equal((await saved(TEST_KEY)).longAway, false);
+    });
+  });
+
+  test('Triple speed is gold when it earns more than it costs, and can be bought anyway', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, tokens: 1e15 };
+    const heavy = ballCountAt(gameAt(60).levels.balls) - 1;
+    const looks = new Set<string>();
+    for (const change of [{}, { heavy }]) {
+      await withPhone({ save: gameAt(60, { ...seen, ...change }) }, async ({ page, text, tap }) => {
+        looks.add(await page.$eval('#boost', (b) => getComputedStyle(b).backgroundColor));
+        assert.equal((await text('#boost .what')) === 'Costs more than it earns', 'heavy' in change);
+        await tap('#boost');
+        assert.match(await text('#boost .what'), /left$/);
+      });
+    }
+    assert.equal(looks.size, 2);
+  });
+
+  test('a later run has goals of its own that stand out, and cannot be swapped', async () => {
+    const save = gameAt(150, { runs: 1, furthest: 330, bonus: 3, heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true });
+    await withPhone({ save }, async ({ page, text, tap, tapAgain }) => {
+      await tap('#goals-open');
+      assert.equal(await page.locator('.goal:visible').count(), 3);
+      assert.equal(await page.locator('.goal.run').count(), 1);
+      assert.equal(await text('.goal.run b'), 'Reach room 70');
+      assert.match(await text('.goal.run small'), /^New run 1\/4 · 70 \/ 70 · .* tokens$/);
+      await tap('.goal.run button');
+      assert.match(await text('.goal.run small'), /^New run 2\/4 · 0 \/ 5/);
+      assert.equal(await page.isVisible('.goal.run button'), false);
+      await tap('#goals-new');
+      await tapAgain('#goals-new');
+      assert.equal(await page.locator('.goal.run').count(), 1);
+      assert.match(await text('.goal:not(.run) small'), /double: \+2% for good/);
+      await tap('#goals-close');
+      await tap('#stars-open');
+      assert.equal(await text('#treat-breaker .text'), 'All your balls hit steel fully in rooms 211 to 220 and 311 to 320.');
+      await tap('#treat-breaker');
+      await tapAgain('#treat-breaker');
+      await tap('#stars-close');
+      await tap('#where');
+      assert.equal(await text('#breaker-rooms'), 'rooms 211 to 220 and 311 to 320');
     });
   });
 
@@ -604,7 +645,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await page.getAttribute('#treat-income', 'aria-disabled'), 'true');
       await tap('#treat-breaker');
       await tapAgain('#treat-breaker');
-      assert.equal((await saved()).breaker, 520);
+      assert.equal((await saved()).breaker, 620);
       assert.equal(await text('#stars-left'), '0 stars');
       await tap('#stars-close');
       assert.equal(await text('#walls'), 'Breaker set');
@@ -871,7 +912,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
   // The longest texts, and nine done, so that the next also gives a star.
   const longGoals = {
-    ...newGoals(), seen: true, done: GOALS.slice(0, 9).map((g) => g.id), fourth: true,
+    ...newGoals(), seen: true, done: GOALS.slice(0, 9).map((g) => g.id), fourth: true, runDone: 1,
     open: [
       { id: 'steelBare8', goal: 10, have: 3, again: false }, { id: 'whileSplit50', goal: 200, have: 188, again: true },
       { id: 'threeKinds10', goal: 10, have: 10, again: false }, { id: 'roomsBoost10', goal: 30, have: 3, again: true },

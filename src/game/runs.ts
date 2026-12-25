@@ -1,9 +1,10 @@
 /** New run: start again from room 1, in exchange for a permanent bonus on all tokens earned. */
 import { ballCountAt, NEW_RUN_ROOM, runBonus } from './balance.ts';
+import { collectRunGoals, startRunGoals } from './goals.ts';
 import { useMix } from './kinds.ts';
-import { hasBreaker } from './shop.ts';
+import { breakerStretches } from './shop.ts';
 import { furthestRoom, type GameState, newGame, roomOf } from './state.ts';
-import { steelEnd } from './zones.ts';
+import { steelEndAfter } from './zones.ts';
 
 /** The bonus a new run would give now: never less than the one you have. */
 export function nextBonus(state: GameState): number {
@@ -24,17 +25,20 @@ export function roomForMoreThan(bonus: number): number {
 
 export function startNewRun(state: GameState): boolean {
   if (!canStartNewRun(state)) return false;
+  collectRunGoals(state); // the last one gives a star
   const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, countedTo } = state;
+  const breaker = breakerStretches(state);
   const kept = {
     wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, countedTo,
     bonus: nextBonus(state),
     furthest: furthestRoom(state),
     runs: state.runs + 1,
     newRunSeen: true,
-    breaker: hasBreaker(state) ? steelEnd(0) : 0, // it may have cost a star, so it waits for the first steel
+    breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0, // it may have cost a star, so it waits for the first steel
     refill: Math.max(state.refill, ballCountAt(state.levels.balls)),
   };
   Object.assign(state, newGame(countedTo), kept);
   useMix(state, 'playing');
+  startRunGoals(state);
   return true;
 }

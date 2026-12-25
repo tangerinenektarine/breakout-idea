@@ -329,10 +329,12 @@ export const TRIPLETS = 3;
 /** Early split: every so many hits of a splitter, that one splits by itself. */
 export const EARLY_SPLIT_EVERY = 30;
 
-/** What the treats cost in stars. For most mixes, the hours of tokens are worth more than two breakers. */
+/** What the treats cost in stars. */
 export const STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 5, newGoals: 1 } as const;
 /** The income treat gives the tokens of this many hours. */
 export const STAR_HOURS = 3;
+/** A steel breaker for a star lasts for this many stretches of steel. */
+export const STAR_BREAKER_STRETCHES = 2;
 
 /** A surprise comes after this much play since the last one: somewhere between these two, so an hour on average. */
 export const SURPRISE_EVERY_SECONDS = [30 * 60, 90 * 60] as const;
@@ -353,3 +355,12 @@ export const GOAL_BONUS = 0.01;
 export const GOAL_STAR_EVERY = 10;
 /** The goals that come after those give the tokens of this many minutes. */
 export const GOAL_REPEAT_MINUTES = 3;
+/** The goals of a new run give the tokens of this many minutes, and the last one a star too. */
+export const RUN_GOAL_MINUTES = 5;
+/**
+ * That last one asks for this many times the furthest room from before the run. A new run is possible
+ * before that, so starting many quick ones gives no stars.
+ */
+export const RUN_RECORD = 1.1;
+/** A goal about several kinds of balls wants at least this part of an even share of each. */
+export const FAIR_SHARE = 0.5;

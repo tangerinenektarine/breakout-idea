@@ -1,6 +1,6 @@
 /** A simple pretend player, used by the pacing report and the tests. */
 import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
-import { collectGoal, fillGoals, sortOf, swapGoal } from '../src/game/goals.ts';
+import { canReplace, collectGoal, fillGoals, metricOf, sortOf, swapGoal } from '../src/game/goals.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
 import { boostFits, breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, hasBreaker, isMaxed, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
@@ -49,7 +49,7 @@ export interface Options {
   stars?: TreatId;
   /** Opens every surprise at once. Without this there are none. */
   surprises?: boolean;
-  /** Collects goals at once, and swaps those that need another mix. Without this there are none. */
+  /** Collects goals at once, does what those of a new run ask for, and swaps others that need another mix. Without this there are none. */
   goals?: boolean;
   /** Talents to choose as soon as there are points for them. */
   talents?: TalentId[];
@@ -123,7 +123,10 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         syncBalls(balls, state);
       }
       if (o.talents) setTalents(state, o.talents);
-      o.mix?.(state);
+      const runGoal = o.goals ? state.goals.open.find((g) => g.run) : undefined;
+      if (runGoal && metricOf(runGoal) === 'twoKinds') mixOf(0.5, 0.5)(state);
+      else o.mix?.(state);
+      if (runGoal && metricOf(runGoal) === 'roomsBoost' && state.boostSeconds <= 0) boostsDue = Math.max(1, boostsDue);
       if (o.surprises) {
         playOn(state, tick, random);
         openSurprise(state);
@@ -131,11 +134,11 @@ export function play(seconds: number, marks: number[], o: Options): Run {
       if (o.goals) {
         fillGoals(state);
         state.goals.open.forEach((_, i) => collectGoal(state, i));
-        const other = state.goals.open.findIndex((g) => sortOf(g) === 'try');
+        const other = state.goals.open.findIndex((g) => canReplace(g) && sortOf(g) === 'try');
         if (other >= 0) swapGoal(state, other);
       }
-      // New goals are only worth it when there is no free swap left, and two of them need another mix.
-      if (o.stars && (o.stars !== 'newGoals' || (!state.goals.swap && state.goals.open.filter((g) => sortOf(g) === 'try').length > 1))) useStars(state, o.stars);
+      // New goals give double, so once those from the last star are done.
+      if (o.stars && (o.stars !== 'newGoals' || !state.goals.open.some((g) => g.double))) useStars(state, o.stars);
       while (boostsDue > 0 && buyBoost(state)) boostsDue -= 1;
       let saving = boostsDue > 0 && normalBalls(state) > 0 && boostFits(state);
       if (o.breaker && breakerUnlocked(state) && !hasBreaker(state) && isSteel(roomOf(state) + 2) && !buyBreaker(state)) saving = true;
