@@ -1,8 +1,8 @@
 /** Stars, the rare tokens: the button that shows how many there are, and the window to use them. */
-import { STAR_COST, STAR_HOURS } from '../game/balance.ts';
+import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, STAR_COST, STAR_HOURS } from '../game/balance.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { breakerUnlocked, hasBreaker } from '../game/shop.ts';
-import { canUseStars, starsEarned, starsLeft, type TreatId, TREATS, treatIncome, useStars } from '../game/stars.ts';
+import { canUseStars, starsEarned, starsLeft, type TreatId, treatIncome, useStars } from '../game/stars.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
 import { nextSteel, STEEL_AFTER, steelEnd } from '../game/zones.ts';
 import { $, secondTap, setText } from './dom.ts';
@@ -11,16 +11,30 @@ import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
 
 const dialog = $<HTMLDialogElement>('stars');
+/** New goals are offered in the goals window. */
+type Offer = Exclude<TreatId, 'newGoals'>;
+const OFFERS: readonly Offer[] = ['breaker', 'income', 'longer', 'fourth'];
 /** The treat that was tapped once and waits for a second tap. */
-let sure: TreatId | null = null;
+let sure: Offer | null = null;
 const second = secondTap();
 
 export const starCount = (n: number): string => `${formatCount(n)} ${n === 1 ? 'star' : 'stars'}`;
 
-const about: Record<TreatId, (state: GameState) => string> = {
+const HOUR = 3600;
+const about: Record<Offer, (state: GameState) => string> = {
   breaker: (s) => (!breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? 'You already have one.'
     : `All your balls hit steel fully in rooms ${formatCount(nextSteel(roomOf(s)) + 1)} to ${formatCount(steelEnd(roomOf(s)))}.`),
-  income: (s) => `${format(treatIncome(s))} tokens at once. The further you are, the more you get.`,
+  income: (s) => `${format(treatIncome(s))} tokens at once, and more the further you are.`,
+  longer: (s) => (s.longAway ? `Ready. Used up when you are away for ${LONG_AWAY_FROM / HOUR} hours or more.`
+    : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${OFFLINE_CAP_SECONDS / HOUR}.`),
+  fourth: (s) => (s.goals.fourth ? 'You have it, for good.' : 'Four goals are open at a time instead of three, for good.'),
+};
+
+const thanks: Record<Offer, (tokens: number) => string> = {
+  breaker: () => 'You have a steel breaker.',
+  income: (tokens) => `You got ${format(tokens)} tokens.`,
+  longer: () => 'Ready for your next long time away.',
+  fourth: () => 'A fourth goal is open.',
 };
 
 /** Called for every frame, together with the other numbers. */
@@ -35,7 +49,7 @@ export function drawStars(): void {
   if (!dialog.open) return;
   setText($('stars-left'), starCount(left));
   setText($('stars-next'), formatCount(steelEnd(furthestRoom(state))));
-  for (const id of TREATS) {
+  for (const id of OFFERS) {
     const button = $(`treat-${id}`);
     const can = canUseStars(state, id);
     if (sure === id && !can) sure = null;
@@ -59,7 +73,7 @@ export function setUpStars(): void {
   };
   $('stars-open').addEventListener('click', open);
   $('new-stars').addEventListener('click', open);
-  for (const id of TREATS) {
+  for (const id of OFFERS) {
     $(`treat-${id}`).addEventListener('click', () => {
       if (!canUseStars(game.state, id)) return;
       if (sure !== id) {
@@ -70,7 +84,7 @@ export function setUpStars(): void {
         const tokens = treatIncome(game.state);
         useStars(game.state, id);
         sure = null;
-        setText($('stars-note'), id === 'breaker' ? 'You have a steel breaker.' : `You got ${format(tokens)} tokens.`);
+        setText($('stars-note'), thanks[id](tokens));
         hearTap('buy');
         persist();
       }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { play, switchForSteel } from '../scripts/player.ts';
 import { BOOST_MAX_SECONDS, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM } from '../src/game/balance.ts';
 import { finishGoals, jumpToRoom } from '../src/game/cheats.ts';
-import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, metricOf, type OpenGoal, OPEN_GOALS, sortOf, swapGoal, tallyRoom } from '../src/game/goals.ts';
+import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, metricOf, type OpenGoal, sortOf, swapGoal, tallyRoom } from '../src/game/goals.ts';
 import { isUnlocked, SPECIALS } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { ballLevelsUnlocked, buyUpgrade, plainIncome } from '../src/game/shop.ts';
@@ -19,6 +19,7 @@ function gameAt(layer: number): GameState {
   return s;
 }
 const reload = (s: object) => restore(JSON.parse(JSON.stringify(s)), 0, BOOST_MAX_SECONDS)!;
+const OPEN_GOALS = 3;
 const open = (id: string, goal: number, have = 0, again = false): OpenGoal => ({ id, goal, have, again });
 
 test('goals appear after the first rooms, three at a time', () => {

@@ -1,14 +1,20 @@
 /** Goals: the button that shows how it is going, and the window to collect and swap them. */
-import { GOAL_BONUS } from '../game/balance.ts';
-import { collectGoal, fillGoals, goalsUnlocked, isDone, type Metric, metricOf, OPEN_GOALS, type OpenGoal, rewardOf, swapGoal } from '../game/goals.ts';
+import { GOAL_BONUS, STAR_COST } from '../game/balance.ts';
+import { collectGoal, fillGoals, goalsUnlocked, isDone, type Metric, metricOf, MOST_OPEN_GOALS, type OpenGoal, rewardOf, swapGoal, unfinished } from '../game/goals.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import { $, setText } from './dom.ts';
+import { canUseStars, starsEarned, starsLeft, useStars } from '../game/stars.ts';
+import { $, secondTap, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
+import { starCount } from './stars-window.ts';
 
 const dialog = $<HTMLDialogElement>('goals');
 const button = $('goals-open');
+/** New goals for stars: tapped once, and waiting for a second tap. */
+const fresh = $('goals-new');
+let sure = false;
+const second = secondTap();
 
 const say: Record<Metric, (n: string, one: boolean) => string> = {
   walls: (n) => `Break ${n} walls`,
@@ -47,12 +53,13 @@ function rewardText(open: OpenGoal): string {
   return bonus > 0 ? `+${percent(bonus)}${star ? ' and\u00a0★' : ' tokens'}` : `${format(tokens)} tokens`;
 }
 
-const cards = Array.from({ length: OPEN_GOALS }, (_, slot) => {
+const cards = Array.from({ length: MOST_OPEN_GOALS }, (_, slot) => {
   const root = document.createElement('div');
   root.className = 'goal';
   root.innerHTML = '<b></b><span class="bar"><span></span></span><small></small><button type="button"></button>';
   const [name, bar, about, act] = root.children as unknown as [HTMLElement, HTMLElement, HTMLElement, HTMLButtonElement];
   act.addEventListener('click', () => {
+    sure = false;
     const open = game.state.goals.open[slot];
     if (!open) return;
     if (isDone(open)) {
@@ -90,7 +97,9 @@ export function drawGoals(): void {
   if (!dialog.open) return;
   setText($('goals-bonus'), `+${percent(goals.done.length * GOAL_BONUS)} tokens`);
   cards.forEach(({ root, name, fill, about, act }, slot) => {
-    const open = goals.open[slot]!;
+    const open = goals.open[slot];
+    root.hidden = !open;
+    if (!open) return;
     const done = isDone(open);
     root.classList.toggle('done', done);
     setText(name, text(open));
@@ -101,18 +110,40 @@ export function drawGoals(): void {
     act.disabled = !done && !goals.swap;
     act.ariaLabel = `${act.textContent}: ${text(open)}`;
   });
-  setText($('goals-swap'), goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.');
+  const can = canUseStars(state, 'newGoals');
+  sure &&= can;
+  fresh.hidden = starsEarned(state) === 0;
+  fresh.classList.toggle('sure', sure);
+  fresh.setAttribute('aria-disabled', String(!can));
+  setText(fresh, sure ? 'Tap again' : `New goals ★\u00a0${STAR_COST.newGoals}`);
+  const count = unfinished(state);
+  setText($('goals-swap'), sure ? `${count === 1 ? 'Another goal' : `${count} other goals`} for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.`
+    : goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.');
 }
 
 export function setUpGoals(): void {
   const open = () => {
     game.state.goals.seen = true;
+    sure = false;
     persist();
     dialog.showModal();
     drawHud();
   };
   button.addEventListener('click', open);
   $('new-goals').addEventListener('click', open);
+  fresh.addEventListener('click', () => {
+    if (!canUseStars(game.state, 'newGoals')) return;
+    if (!sure) {
+      sure = true;
+      second.ask();
+    } else if (!second.tooSoon()) {
+      useStars(game.state, 'newGoals');
+      sure = false;
+      hearTap('buy');
+      persist();
+    }
+    drawHud();
+  });
   $('goals-close').addEventListener('click', () => dialog.close());
   // A line of its own where the screen is tall enough. On small phones a button in the room, so that the room stays large.
   const tall = window.matchMedia('(min-height: 740px) and (orientation: portrait)');

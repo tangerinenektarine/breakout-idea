@@ -58,6 +58,8 @@ export interface GameState {
   starsSpent: number;
   /** Stars found in surprises and from goals. */
   starsFound: number;
+  /** Does the next long time away count for longer? Bought with stars. */
+  longAway: boolean;
   /** The surprise that waits in the room, and after how many seconds of play the next one comes. */
   surprise: Surprise | null;
   surpriseIn: number;
@@ -107,6 +109,7 @@ export function newGame(now: number): GameState {
     breakerSeen: false,
     starsSpent: 0,
     starsFound: 0,
+    longAway: false,
     surprise: null,
     surpriseIn: SURPRISE_FIRST_SECONDS,
     starsSeen: false,
@@ -205,6 +208,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.starsFound = int(r.starsFound, MAX_LAYER);
   s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound);
   Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
+  s.longAway = r.longAway === true;
   s.goals = goalsFrom(r.goals);
   s.starsSeen = r.starsSeen === true;
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));

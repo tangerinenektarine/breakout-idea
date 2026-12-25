@@ -29,7 +29,7 @@ header{display:flex;align-items:center;gap:10px}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #surprise{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(18,19,22,.8);box-shadow:0 0 0 3px #ff86bf}@media (prefers-reduced-motion:no-preference){#surprise{animation:gift 1.6s ease-in-out infinite}@keyframes gift{50%{transform:scale(1.1) rotate(4deg)}}}
-#stars-open{position:absolute;right:0;bottom:0;min-width:44px;height:44px;padding:0 4px;display:grid;place-content:center;justify-items:center;border-radius:12px;background:rgba(18,19,22,.72);line-height:1;font-size:13px}.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.big .star{width:32px;height:32px}#stars .talent:not(:last-child)::after{display:none}#stars .talent{margin-bottom:10px}#stars .sure{border-color:var(--boost);background:var(--boost-off);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
+#stars-open{position:absolute;right:0;bottom:0;min-width:44px;height:44px;padding:0 4px;display:grid;place-content:center;justify-items:center;border-radius:12px;background:rgba(18,19,22,.72);line-height:1;font-size:13px}.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.big .star{width:32px;height:32px}#stars .talent:not(:last-child)::after{display:none}#stars p{margin-bottom:10px;font-size:14px}#stars .big{font-size:30px}#stars .talent{margin-bottom:8px;padding:8px 12px}#stars .sure{border-color:var(--boost);background:var(--boost-off);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
 #sound{position:absolute;left:0;bottom:0;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=false]{color:var(--soft)}
 #hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
 #back,#new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
@@ -49,8 +49,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #goals-open{position:relative;overflow:hidden;flex:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:14px;background:var(--card);color:var(--card-text);font-size:14px;text-align:left}#goals-open>*{position:relative}#goals-open svg{flex:none}#goals-open .fill{position:absolute;inset:0;background:var(--fill);transform:scaleX(0);transform-origin:left}#goals-open .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#goals-open .count{white-space:nowrap;font-variant-numeric:tabular-nums}#goals-open .waiting{display:none}
 #goals-open.can{background:var(--boost);color:var(--boost-text);font-weight:800}#goals-open.can .fill{display:none}
 #stage>#goals-open{position:absolute;left:0;bottom:50px;width:44px;height:44px;padding:0;justify-content:center;gap:2px;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#stage>#goals-open.can{background:var(--boost);color:var(--boost-text)}#stage>#goals-open :is(.name,.count){display:none}#stage>#goals-open.can .waiting{display:block}
-#goals .big{font-size:30px}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--can);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal button{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal button.off{visibility:hidden}.goal.done{border-color:var(--boost);background:var(--boost-off)}.goal.done .bar span{background:var(--boost)}.goal.done button{background:var(--boost);border-color:var(--boost);color:var(--boost-text)}
-@media (max-height:640px){#goals{padding:12px 14px}#goals h2{float:left;margin:0;line-height:32px}#goals .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:6px;font-size:13px}.goal{padding:7px 10px;margin-bottom:6px;gap:4px 10px}.goal b{font-size:14px}}
+#goals .pair{margin-top:4px}#goals .pair button{flex:1;margin:0;padding-inline:4px}#goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--boost-off);border-color:var(--boost);color:var(--text)}#goals .big{font-size:30px}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--can);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal button{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal button.off{visibility:hidden}.goal.done{border-color:var(--boost);background:var(--boost-off)}.goal.done .bar span{background:var(--boost)}.goal.done button{background:var(--boost);border-color:var(--boost);color:var(--boost-text)}
+@media (max-height:700px){:is(#goals,#stars){padding:14px 18px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:22px}#stars .big .star{width:24px;height:24px}#goals .big+p{display:none}}
+@media (max-height:640px){#goals,#stars{padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}#stars .big .star{width:22px;height:22px}#stars .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}#stars .talent .text,#stars p{font-size:13px;line-height:1.25}#stars p{margin-bottom:7px}#stars-close{margin-top:4px}:is(#goals,#stars) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:6px;font-size:13px}.goal{padding:5px 10px;margin-bottom:5px;gap:3px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
 .buy{grid-column:span 5;position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
@@ -118,13 +119,13 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="menu-run" hidden></p>
 <details>
 <summary>How to play</summary>
-<p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
+<p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time. Stars can make one time longer.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks. Half of what a wall pays comes while it wears down, and the rest when it breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
-<p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it.</p>
+<p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it. You keep unused stars in a new run. The goals window has new goals for a star.</p>
 <p>Every goal you finish gives 1% more tokens for good, also in a new run. After the first 40 there are harder ones for tokens.</p>
-<p>Now and then a gift appears in the room. It waits until you tap it. One can also be waiting when you come back.</p>
+<p>Now and then a gift appears in the room. It waits until you tap it, and rarely holds a star. One can also be waiting when you come back.</p>
 <p>If you buy Triple speed again and again, it costs more. After 15 minutes of rest it is back at its normal price.</p>
 <p>Power is how hard your balls hit. Payout is how many tokens walls pay.</p>
 <p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
@@ -177,11 +178,12 @@ dialog button.quiet{background:none;color:#ff8a80}
 <dialog id="stars" aria-labelledby="stars-title">
 <h2 id="stars-title">Stars</h2>
 <div class="big"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><span id="stars-left"></span></div>
-<p>You get one the first time you ever clear a stretch of steel. The next one is in room <b id="stars-next"></b>. Every tenth goal gives one, and gifts rarely hold one.</p>
+<p>The next one is for clearing room <b id="stars-next"></b>. Every tenth goal gives one too.</p>
 <button id="treat-breaker" type="button" class="talent"><b>Steel breaker</b><span class="price"></span><span class="text"></span></button>
 <button id="treat-income" type="button" class="talent"><b></b><span class="price"></span><span class="text"></span></button>
+<button id="treat-longer" type="button" class="talent"><b>Longer away</b><span class="price"></span><span class="text"></span></button>
+<button id="treat-fourth" type="button" class="talent"><b>Fourth goal</b><span class="price"></span><span class="text"></span></button>
 <p id="stars-note" role="status"></p>
-<p>You keep unused stars, also in a new run.</p>
 <button id="stars-close" type="button">Close</button>
 </dialog>
 <dialog id="goals" aria-labelledby="goals-title">
@@ -190,7 +192,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>From the goals you have done, for good.</p>
 <div id="goal-list"></div>
 <p id="goals-swap"></p>
-<button id="goals-close" type="button" class="outline">Close</button>
+<div class="pair"><button id="goals-new" type="button" hidden></button><button id="goals-close" type="button" class="outline">Close</button></div>
 </dialog>
 <dialog id="talents" aria-labelledby="talents-title">
 <h2 id="talents-title">Talents</h2>
@@ -231,7 +233,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <form id="test-jump"><label for="test-room">Room</label><input id="test-room" type="number" inputmode="numeric" min="1" max="1000000" value="24" required><button type="submit">Go</button></form>
 <button id="test-tokens" type="button">Get an hour of tokens</button>
 <div class="pair"><button id="test-surprise" type="button">Get a gift</button><button id="test-goals" type="button">Finish goals</button></div>
-<div class="pair"><button id="test-away-1" type="button">1 hour away</button><button id="test-away-8" type="button">8 hours away</button></div>
+<div class="pair"><button id="test-away-1" type="button">1 hour away</button><button id="test-away-8" type="button">8 hours</button><button id="test-away-24" type="button">24 hours</button></div>
 <button id="test-speed" type="button">Run 10 times faster</button>
 <button id="test-restart" type="button">Start test game over</button>
 <button id="test-leave" type="button" class="quiet">Leave test mode</button>

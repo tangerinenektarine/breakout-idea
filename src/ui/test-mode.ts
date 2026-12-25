@@ -21,6 +21,7 @@ export function setUpTestMode(comeBack: () => void): void {
   tool('test-goals', () => { finishGoals(game.state); refresh(); });
   tool('test-away-1', () => { pretendAway(game.state, 1); comeBack(); });
   tool('test-away-8', () => { pretendAway(game.state, 8); comeBack(); });
+  tool('test-away-24', () => { pretendAway(game.state, 24); comeBack(); });
   tool('test-restart', startOver);
   tool('test-leave', () => { location.hash = ''; });
   tool('test-speed', () => {

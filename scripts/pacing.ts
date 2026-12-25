@@ -114,6 +114,18 @@ if (part('talents')) {
 }
 
 if (part('runs')) {
+  console.log('\nMean room before each visit, days 3 to 5, for each use of stars   10 min every 24 h   every 12 h');
+  for (const stars of [undefined, 'breaker', 'income', 'longer', 'fourth'] as (TreatId | undefined)[]) {
+    const mean = (hours: number) => {
+      const at = Array.from({ length: 5 * (24 / hours) }, (_, i) => (i + 1) * hours * H - 1);
+      const later = play(5 * 24 * H, at, {
+        style: 'cheapest', mix: mixOf(0.5, 0.5), goals: true, surprises: true, cap: true, present: (t) => t % (hours * H) < 600, ...(stars && { stars }),
+      }).marks.slice(at.length / 2);
+      return String(Math.round(later.reduce((sum, m) => sum + roomOf(m.state) + 1, 0) / later.length));
+    };
+    console.log(`  ${(stars ?? 'none').padEnd(62)} ${mean(24).padStart(12)} ${mean(12).padStart(12)}`);
+  }
+
   // Each line: a new run whenever the bonus would be this many times the one you have.
   console.log('\nFurthest room with new runs            always there: 6 h, 12 h, 24 h   (runs)   5 min every 4 h: 1, 3, 7 days   (runs)');
   const plans: [string, (state: GameState) => boolean][] = [

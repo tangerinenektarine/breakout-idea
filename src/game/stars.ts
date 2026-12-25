@@ -6,14 +6,14 @@
  * gives one, and surprises rarely hold one; those are counted in the save, and so are the spent ones.
  */
 import { STAR_COST, STAR_HOURS } from './balance.ts';
-import { tally } from './goals.ts';
+import { fillGoals, goalsUnlocked, replaceUnfinished, tally, unfinished } from './goals.ts';
 import { breakerUnlocked, giveBreaker, hasBreaker, plainIncome } from './shop.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { grantTokens } from './tokens.ts';
 import { steelCleared } from './zones.ts';
 
-export type TreatId = 'breaker' | 'income';
-export const TREATS: readonly TreatId[] = ['breaker', 'income'];
+export type TreatId = keyof typeof STAR_COST;
+export const TREATS: readonly TreatId[] = ['breaker', 'income', 'longer', 'fourth', 'newGoals'];
 
 export function starsEarned(state: GameState): number {
   return steelCleared(furthestRoom(state)) + state.starsFound;
@@ -34,14 +34,29 @@ export function treatIncome(state: GameState): number {
 }
 
 export function canUseStars(state: GameState, id: TreatId): boolean {
-  return starsLeft(state) >= STAR_COST[id] && (id !== 'breaker' || (breakerUnlocked(state) && !hasBreaker(state)));
+  if (starsLeft(state) < STAR_COST[id]) return false;
+  switch (id) {
+    case 'breaker': return breakerUnlocked(state) && !hasBreaker(state);
+    case 'longer': return !state.longAway;
+    case 'fourth': return goalsUnlocked(state) && !state.goals.fourth;
+    case 'newGoals': return unfinished(state) > 0;
+    default: return true;
+  }
 }
 
 export function useStars(state: GameState, id: TreatId): boolean {
   if (!canUseStars(state, id)) return false;
   state.starsSpent += STAR_COST[id];
   tally(state, 'star');
-  if (id === 'breaker') giveBreaker(state);
-  else grantTokens(state, treatIncome(state), 'star');
+  switch (id) {
+    case 'breaker': giveBreaker(state); break;
+    case 'income': grantTokens(state, treatIncome(state), 'star'); break;
+    case 'longer': state.longAway = true; break;
+    case 'fourth':
+      state.goals.fourth = true;
+      fillGoals(state);
+      break;
+    case 'newGoals': replaceUnfinished(state); break;
+  }
   return true;
 }

@@ -21,7 +21,7 @@ import {
   JACKPOT_EVERY,
   MAX_DAMAGE,
   milestoneBonus,
-  OFFLINE_CAP_SECONDS,
+  LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS,
   OPEN_BONUS,
   POWER_HIT,
   POWER_HIT_EVERY,
@@ -538,6 +538,8 @@ export function fastForward(state: GameState, seconds: number): Progress {
 
 export interface AwayReport extends Progress {
   capped: boolean;
+  /** Did it count for longer than usual, bought with stars? */
+  longer: boolean;
   /** Did the away mix take over? */
   awayMix: boolean;
   /** Was a steel breaker used up? */
@@ -552,7 +554,10 @@ export interface AwayReport extends Progress {
  */
 export function catchUp(state: GameState, now: number): AwayReport {
   const away = Math.max(0, (now - state.countedTo) / 1000);
-  const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
+  const longer = state.longAway && away >= LONG_AWAY_FROM;
+  if (longer) state.longAway = false;
+  const cap = longer ? LONG_AWAY_SECONDS : OFFLINE_CAP_SECONDS;
+  const seconds = Math.min(away, cap);
   state.countedTo = now;
   const boosted = Math.min(seconds, boostTimeLeft(state));
   const starsBefore = steelCleared(furthestRoom(state));
@@ -569,7 +574,8 @@ export function catchUp(state: GameState, now: number): AwayReport {
     rooms: first.rooms + rest.rooms,
     milestones: [...first.milestones, ...rest.milestones],
     tokens: clamp(first.tokens + rest.tokens),
-    capped: away > OFFLINE_CAP_SECONDS,
+    capped: away > cap,
+    longer,
     awayMix,
     breakerUsed: hadBreaker && state.breaker <= roomOf(state),
     stars: steelCleared(furthestRoom(state)) - starsBefore,
