@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { play, switchForSteel } from '../scripts/player.ts';
 import { BOOST_MAX_SECONDS, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM } from '../src/game/balance.ts';
 import { finishGoals, jumpToRoom } from '../src/game/cheats.ts';
-import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, metricOf, type OpenGoal, sortOf, swapGoal, tallyRoom } from '../src/game/goals.ts';
+import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, metricOf, nextStarGoal, type OpenGoal, sortOf, swapGoal, tallyRoom } from '../src/game/goals.ts';
 import { isUnlocked, SPECIALS } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { ballLevelsUnlocked, buyUpgrade, plainIncome } from '../src/game/shop.ts';
@@ -171,4 +171,12 @@ test('goals help, but nobody needs them', () => {
   const rooms = (goals: boolean) => roomOf(play(6 * H, [], { style: 'cheapest', mix: switchForSteel, goals }).state);
   const [without, withGoals] = [rooms(false), rooms(true)];
   assert.ok(withGoals > without && withGoals < 1.3 * without, `${without} and ${withGoals}`);
+});
+
+test('the next goal that gives a star is named, until there are no more', () => {
+  const s = newGame(0);
+  for (const [done, next] of [[0, 10], [9, 10], [10, 20], [39, 40], [40, null]] as const) {
+    s.goals.done = GOALS.slice(0, done).map((g) => g.id);
+    assert.equal(nextStarGoal(s), next);
+  }
 });

@@ -150,7 +150,7 @@ export function drawHud(): void {
     boostButton,
     boostFits(state) && canBoost ? currentBoostCost(state) : null,
     boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left${dear ? ', price up' : ''}` : !canBoost ? 'Normal balls only'
-      : dear ? `Normal price in ${Math.ceil(boostRestLeft(state.recentBoosts) / 60)} min`
+      : dear ? `Price up for ${Math.ceil(boostRestLeft(state.recentBoosts) / 60)} min`
       : !unlocked ? `All balls, for ${full} seconds`
       : `${normal} normal ${normal === 1 ? 'ball' : 'balls'}, ${full} s`,
     boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,

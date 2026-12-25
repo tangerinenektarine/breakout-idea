@@ -1,5 +1,6 @@
 /** Stars, the rare tokens: the button that shows how many there are, and the window to use them. */
 import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, STAR_COST, STAR_HOURS } from '../game/balance.ts';
+import { nextStarGoal } from '../game/goals.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { breakerUnlocked, hasBreaker } from '../game/shop.ts';
 import { canUseStars, starsEarned, starsLeft, type TreatId, treatIncome, useStars } from '../game/stars.ts';
@@ -24,7 +25,7 @@ const HOUR = 3600;
 const about: Record<Offer, (state: GameState) => string> = {
   breaker: (s) => (!breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? 'You already have one.'
     : `All your balls hit steel fully in rooms ${formatCount(nextSteel(roomOf(s)) + 1)} to ${formatCount(steelEnd(roomOf(s)))}.`),
-  income: (s) => `${format(treatIncome(s))} tokens at once, and more the further you are.`,
+  income: (s) => `${format(treatIncome(s))} tokens at once. Upgrades raise it.`,
   longer: (s) => (s.longAway ? `Ready. Used up when you are away for ${LONG_AWAY_FROM / HOUR} hours or more.`
     : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${OFFLINE_CAP_SECONDS / HOUR}.`),
   fourth: (s) => (s.goals.fourth ? 'You have it, for good.' : 'Four goals are open at a time instead of three, for good.'),
@@ -49,6 +50,8 @@ export function drawStars(): void {
   if (!dialog.open) return;
   setText($('stars-left'), starCount(left));
   setText($('stars-next'), formatCount(steelEnd(furthestRoom(state))));
+  const goal = nextStarGoal(state);
+  setText($('stars-goal'), goal === null ? '' : `Goal ${goal} gives one too.`);
   for (const id of OFFERS) {
     const button = $(`treat-${id}`);
     const can = canUseStars(state, id);
