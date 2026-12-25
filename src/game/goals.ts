@@ -170,6 +170,9 @@ export function tally(state: GameState, metric: Metric, times = 1): void {
 const BY = { heavy: 'byHeavy', collector: 'byCollector', splitter: 'bySplitter' } as const;
 const ONLY = { normal: 'onlyNormal', heavy: 'onlyHeavy', collector: 'onlyCollector', splitter: 'onlySplitter' } as const;
 
+/** Does this goal ask for one other kind alone, without normal balls? */
+export const needsNoNormal = (metric: Metric): boolean => metric !== ONLY.normal && (Object.values(ONLY) as Metric[]).includes(metric);
+
 /** A ball of this kind broke a wall. */
 export function tallyWall(state: GameState, kind: Kind): void {
   if (state.goals.open.length === 0) return;
@@ -204,6 +207,12 @@ export interface Reward {
 export function rewardOf(state: GameState, open: OpenGoal): Reward {
   if (open.again) return { bonus: 0, tokens: Math.round(plainIncome(state) * GOAL_REPEAT_MINUTES * 60), star: false };
   return { bonus: GOAL_BONUS, tokens: 0, star: (state.goals.done.length + 1) % GOAL_STAR_EVERY === 0 };
+}
+
+/** Which goal, counted from the first, gives the next star? Null after the last of those done for the first time. */
+export function nextStarGoal(state: GameState): number | null {
+  const next = (Math.floor(state.goals.done.length / GOAL_STAR_EVERY) + 1) * GOAL_STAR_EVERY;
+  return next <= GOALS.length ? next : null;
 }
 
 export function collectGoal(state: GameState, slot: number): Reward | null {

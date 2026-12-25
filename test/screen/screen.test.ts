@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { ballCountAt } from '../../src/game/balance.ts';
 import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
 import type { GameState } from '../../src/game/state.ts';
@@ -69,9 +70,9 @@ describe('on a phone', { concurrency: 3 }, () => {
   test('the price of a boost is still up after it ended, also after a reload', () => withPhone({
     save: gameAt(60, { recentBoosts: 2, heavySeen: true, collectorSeen: true }),
   }, async ({ page, text }) => {
-    assert.equal(await text('#boost .what'), 'Normal price in 8 min');
+    assert.equal(await text('#boost .what'), 'Price up for 8 min');
     await page.reload();
-    assert.equal(await text('#boost .what'), 'Normal price in 8 min');
+    assert.equal(await text('#boost .what'), 'Price up for 8 min');
   }));
 
   test('the first heavy balls are said to be extra strong, until they are not', async () => {
@@ -103,11 +104,46 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.match(await text('#away-tokens'), /^\+\d/);
     assert.match(await text('#away-walls'), /rooms further in/);
     assert.match(await text('#away-milestones'), /cleared/);
-    assert.match(await text('#away-time'), /^Counted 8 h.* with your away mix, the most for one absence/);
+    assert.match(await text('#away-time'), /^Counted 8 h of the 20 h you were away, with your away mix\. 8 h is the most\.$/);
+    assert.ok(!(await page.isVisible('#away-tip')), 'no word of stars before the first one');
     await tap('#away-close');
     assert.ok(!(await page.isVisible('#away')));
     assert.equal(await text('#mix-switch b'), 'Playing mix');
   }));
+
+  test('a long time away says what was not counted, and that a star helps', () => withPhone({
+    save: gameAt(430, { countedTo: Date.now() - 24 * HOUR }),
+  }, async ({ text }) => {
+    assert.match(await text('#away-time'), /^Counted 8 h of the 24 h you were away/);
+    assert.equal(await text('#away-tip'), 'For 1 star, the next long time away counts for up to 24 h.');
+  }));
+
+  test('time away without a broken wall still shows the tokens', () => {
+    const save = gameAt(60, { countedTo: Date.now() - 120_000 });
+    save.levels = { ...save.levels, power: 20 };
+    return withPhone({ save }, async ({ text }) => {
+      assert.match(await text('#away-tokens'), /^\+\d/);
+      assert.equal(await text('#away-walls'), 'No wall broke yet, but they are wearing down.');
+    });
+  });
+
+  test('a goal for one kind alone says when normal balls stop it, and the stars window stops promising goals', async () => {
+    const save = gameAt(130, { heavySeen: true, collectorSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true });
+    save.heavy = ballCountAt(save.levels.balls) - 1;
+    save.goals.open = [{ id: 'walls150', goal: 150, have: 1, again: false }, { id: 'onlyHeavy5', goal: 10, have: 3, again: false }];
+    await withPhone({ save }, async ({ text, tap }) => {
+      await tap('#goals-open');
+      assert.equal(await text('.goal:nth-child(2) small'), '3 / 10 · waits: 1 normal ball in the room');
+      await tap('#goals-close');
+      await tap('#stars-open');
+      assert.equal(await text('#stars-goal'), 'Goal 10 gives one too.');
+    });
+    save.goals = { ...newGoals(), seen: true, done: GOALS.map((g) => g.id) };
+    await withPhone({ save }, async ({ text, tap }) => {
+      await tap('#stars-open');
+      assert.equal(await text('#stars-goal'), '');
+    });
+  });
 
   test('a short absence shows no window', () => withPhone({ save: gameAt(10, { countedTo: Date.now() - 20_000 }) }, async ({ page }) => {
     await page.waitForTimeout(200);
@@ -514,18 +550,21 @@ describe('on a phone', { concurrency: 3 }, () => {
     const save = gameAt(30, { heavySeen: true });
     save.goals.open = [{ id: 'walls150', goal: 150, have: 150, again: false }, { id: 'buy25', goal: 25, have: 3, again: false }, { id: 'onlyHeavy5', goal: 5, have: 0, again: false }];
     for (const height of [667, 812]) {
-      await withPhone({ save, height }, async ({ page, text, tap, saved }) => {
+      await withPhone({ save, height }, async ({ page, text, tap, tapAgain, saved }) => {
         assert.equal(await page.getAttribute('#goals-open', 'aria-label'), 'Goals: 1 done');
         // In the room on a small phone, above it on a tall one.
         assert.equal(await page.locator('#stage #goals-open').count(), height === 667 ? 1 : 0);
         await tap('#goals-open');
         assert.equal(await text('#goals-bonus'), '+0% tokens');
         assert.equal(await text('.goal:nth-child(1) b'), 'Break 150 walls');
-        assert.match(await text('.goal:nth-child(2) small'), /^3 \/ 25 · \+1% tokens$/);
-        await tap('.goal:nth-child(1) button');
+        assert.match(await text('.goal:nth-child(2) small'), /^3 \/ 25 · \+1% for good$/);
+        await page.locator('.goal:nth-child(1) button').dblclick({ delay: 20 }); // the second tap must not swap the next goal
         assert.equal(await text('#goals-bonus'), '+1% tokens');
+        assert.equal((await saved()).goals.swap, true);
+        assert.match(await text('#goals-swap'), /^You can swap/);
         assert.notEqual(await text('.goal:nth-child(1) b'), 'Break 150 walls');
-        await tap('.goal:nth-child(3) button');
+        await page.waitForTimeout(300);
+        await tapAgain('.goal:nth-child(3) button');
         assert.notEqual(await text('.goal:nth-child(3) b'), 'Clear 5 rooms with only heavy balls');
         assert.match(await text('#goals-swap'), /^Collect a goal/);
         assert.equal(await page.locator('.goal button:visible').count(), 0);

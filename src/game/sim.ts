@@ -537,6 +537,8 @@ export function fastForward(state: GameState, seconds: number): Progress {
 }
 
 export interface AwayReport extends Progress {
+  /** How long it really was, in seconds, also what did not count. */
+  away: number;
   capped: boolean;
   /** Did it count for longer than usual, bought with stars? */
   longer: boolean;
@@ -574,6 +576,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
     rooms: first.rooms + rest.rooms,
     milestones: [...first.milestones, ...rest.milestones],
     tokens: clamp(first.tokens + rest.tokens),
+    away,
     capped: away > cap,
     longer,
     awayMix,
