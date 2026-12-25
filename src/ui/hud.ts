@@ -1,6 +1,6 @@
 /** The shop, and the numbers around the room. */
 import {
-  BOOST_MAX_SECONDS, BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
+  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
@@ -112,6 +112,10 @@ function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: num
 export const wallsBroken = (state: GameState): string =>
   `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? 'wall' : 'walls'} broken`;
 
+/** The seconds of Triple speed that count as a full bar. */
+let boostFull = 0;
+let boostBefore = 0;
+
 export function drawHud(): void {
   const { state } = game;
   const tokens = format(state.tokens);
@@ -169,10 +173,14 @@ export function drawHud(): void {
   const normal = normalBalls(state);
   const canBoost = normal > 0;
   boostButton.root.classList.toggle('on', boosting);
-  // Gold when it earns more than it costs. You can always buy it, for the speed or for a goal.
+  // Only the text says when it does not pay: the button looks the same with every mix. You can always buy it, for the speed or for a goal.
   const cost = currentBoostCost(state);
   const pays = boostEarns(state) > cost;
-  boostButton.root.classList.toggle('dull', !pays);
+  // The bar is full when a boost starts, or when more is added, and empty when it ends.
+  // In a game that was just opened, whole boosts are a guess at how much it was.
+  if (state.boostSeconds > boostBefore) boostFull = boostFull === 0 ? Math.ceil(state.boostSeconds / BOOST_SECONDS) * BOOST_SECONDS : state.boostSeconds;
+  if (!boosting) boostFull = 0;
+  boostBefore = state.boostSeconds;
   const dear = boostPriceFactor(state.recentBoosts) > 1.05;
   drawButton(
     boostButton,
@@ -182,7 +190,7 @@ export function drawHud(): void {
       : !pays && unlocked ? 'Costs more than it earns'
       : !unlocked ? `All balls, for ${full} seconds`
       : `${normal} normal ${normal === 1 ? 'ball' : 'balls'}, ${full} s`,
-    boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,
+    boosting ? state.boostSeconds / boostFull : undefined,
     canBoost ? 'Max' : '–',
   );
 }
