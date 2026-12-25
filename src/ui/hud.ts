@@ -1,6 +1,6 @@
 /** The shop, and the numbers around the room. */
 import {
-  BOOST_MAX_SECONDS, BOOST_SECONDS, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
+  BOOST_MAX_SECONDS, BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
@@ -142,10 +142,12 @@ export function drawHud(): void {
   const normal = normalBalls(state);
   const canBoost = normal > 0;
   boostButton.root.classList.toggle('on', boosting);
+  const dear = boostPriceFactor(state.recentBoosts) > 1.05;
   drawButton(
     boostButton,
     boostFits(state) && canBoost ? currentBoostCost(state) : null,
-    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : !canBoost ? 'Normal balls only'
+    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left${dear ? ', price up' : ''}` : !canBoost ? 'Normal balls only'
+      : dear ? `Normal price in ${Math.ceil(boostRestLeft(state.recentBoosts) / 60)} min`
       : !unlocked ? `All balls, for ${full} seconds`
       : `${normal} normal ${normal === 1 ? 'ball' : 'balls'}, ${full} s`,
     boosting ? state.boostSeconds / BOOST_MAX_SECONDS : undefined,

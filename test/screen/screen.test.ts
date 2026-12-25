@@ -54,6 +54,34 @@ describe('on a phone', { concurrency: 3 }, () => {
     await until('the countdown', async () => (await text('#boost .what')) === '0:58 left');
   }));
 
+  test('boosting again and again costs more, and the button says until when', () => withPhone({
+    save: gameAt(60, { tokens: 1e15, heavySeen: true, collectorSeen: true }),
+  }, async ({ text, tap }) => {
+    const price = await text('#boost .cost');
+    await tap('#boost');
+    assert.equal(await text('#boost .cost'), price);
+    await tap('#boost');
+    assert.notEqual(await text('#boost .cost'), price);
+    assert.match(await text('#boost .what'), /^(2:00|1:5\d) left, price up$/);
+  }));
+
+  test('the price of a boost is still up after it ended, also after a reload', () => withPhone({
+    save: gameAt(60, { recentBoosts: 2, heavySeen: true, collectorSeen: true }),
+  }, async ({ page, text }) => {
+    assert.equal(await text('#boost .what'), 'Normal price in 8 min');
+    await page.reload();
+    assert.equal(await text('#boost .what'), 'Normal price in 8 min');
+  }));
+
+  test('the first heavy balls are said to be extra strong, until they are not', async () => {
+    for (const [room, about] of [[30, /Extra strong until room 60/], [70, /^Slow, but hit much harder\.$/]] as const) {
+      await withPhone({ save: gameAt(room) }, async ({ text, tap }) => {
+        await tap('#balls-open');
+        assert.match(await text('#heavy-about'), about);
+      });
+    }
+  });
+
   test('progress is still there after a reload', () => withPhone({ save: gameAt(20, { tokens: 5e5 }) }, async ({ page, text, tap }) => {
     await tap('#buy-power');
     const bought = (await text('#buy-power .what')).split(' → ')[0];
@@ -136,6 +164,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#new-balls');
       assert.ok(await page.isVisible('#level-note'));
       assert.match(await text('#normal-level'), /^Level 24\s+\S+\s+Jump in 1$/);
+      assert.match(await text('#heavy-level'), /^Level 3\s+\S+\s+Cheap to 24$/);
       const room = await text('#mix-room');
       await tap('#normal-level');
       assert.match(await text('#normal-level'), /^Level 25\s+\S+\s+Jump in 25$/);
@@ -734,7 +763,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
   for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 760], [375, 812], [430, 932]] as const) for (const wide of [false, true]) {
     test(`"Your balls" fits with four kinds at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
-      save: gameAt(1330, { heavySeen: true, collectorSeen: true, splitterSeen: true, heavy: 10, splitter: 10 }), width, height,
+      save: gameAt(1330, { heavySeen: true, collectorSeen: true, splitterSeen: true, heavy: 10, splitter: 10, ballLevels: { normal: 1234, heavy: 1233, collector: 0, splitter: 7 } }), width, height,
     }, async ({ page, tap }) => {
       if (wide) await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });
       await tap('#balls-open');
@@ -747,7 +776,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(await page.$eval('#heavy', (i) => i.getBoundingClientRect().right < document.getElementById('heavy-level')!.getBoundingClientRect().left));
     }));
     test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
-      save: gameAt(4313, { ballLevelsSeen: true, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
+      save: gameAt(4313, { ballLevelsSeen: true, recentBoosts: 3, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
     }, async ({ page, tap, tapAgain }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });

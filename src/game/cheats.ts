@@ -35,6 +35,7 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.wallsBroken = layer * 4;
   state.tokens = 0;
   state.boostSeconds = 0;
+  state.recentBoosts = 0;
 }
 
 /** Tokens worth an hour of play, so it is useful in every room. */

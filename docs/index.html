@@ -117,13 +117,14 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
 <p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it.</p>
-<p>Now and then a gift appears in the room. It waits until you tap it.</p>
+<p>Now and then a gift appears in the room. It waits until you tap it. One can also be waiting when you come back.</p>
+<p>If you buy Triple speed again and again, it costs more. After 15 minutes of rest it is back at its normal price.</p>
 <p>Power is how hard your balls hit. Payout is how many tokens walls pay.</p>
 <p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
 <p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder.</p>
 <p id="help-collector"><b>Collectors</b> hit weakly, but get paid extra.</p>
 <p id="help-splitter"><b>Splitters</b> become two for 10 seconds after a wall breaks.</p>
-<p id="help-levels"><b>Levels</b> make one kind of ball stronger, and every 25th level doubles its damage.</p>
+<p id="help-levels"><b>Levels</b> make one kind of ball stronger, and every 25th level doubles its damage. Levels are cheap until that kind has caught up with your best one.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly.</p>
 </details>
@@ -201,7 +202,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="balls-title">Your balls</h2>
 <div class="tabs"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
 <div class="kind"><b>Normal</b><b id="normal-count"></b><span>Pay up to 40% more while you play. Only these can be tripled.</span><button class="level" id="normal-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
-<div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"><button class="level" id="heavy-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
+<div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span id="heavy-about"></span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"><button class="level" id="heavy-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but get paid extra.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"><button class="level" id="collector-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <div class="kind" id="splitter-row"><b>Splitter</b><b id="splitter-count"></b><span>Two for 10 s after a wall breaks.</span><input id="splitter" type="range" min="0" step="1" aria-label="How many balls are splitters"><button class="level" id="splitter-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
@@ -300,6 +301,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   var BALL_R = 3;
   var STEEL_DAMAGE = 1 / 3;
   var HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0, steel: 1 };
+  var FIRST_HEAVY = { strength: 2.5, until: 60 };
+  function firstHeavy(room) {
+    const left = (FIRST_HEAVY.until - room) / (FIRST_HEAVY.until - HEAVY.unlockRoom);
+    return room < HEAVY.unlockRoom || left <= 0 ? 1 : FIRST_HEAVY.strength ** left;
+  }
   var COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7, steel: STEEL_DAMAGE };
   var COLLECTOR_CURVE = 0.8;
   var COLLECTOR_LEVEL_CURVE = 0.3;
@@ -311,6 +317,19 @@ dialog button.quiet{background:none;color:#ff8a80}
   var BOOST_SECONDS = 60;
   var BOOST_MAX_SECONDS = 300;
   var BOOST_PRICE_SECONDS = 50;
+  var BOOSTS_AT_REST = 2;
+  var BOOST_REST_SECONDS = 15 * 60;
+  var BOOST_PRICE_GROWTH = 1.4;
+  var MAX_RECENT_BOOSTS = 3;
+  function recentBoostsAfter(recent, seconds) {
+    return Math.max(0, recent - seconds * BOOSTS_AT_REST / BOOST_REST_SECONDS);
+  }
+  function boostPriceFactor(recent) {
+    return BOOST_PRICE_GROWTH ** Math.max(0, recent - (BOOSTS_AT_REST - 1));
+  }
+  function boostRestLeft(recent) {
+    return Math.max(0, recent - (BOOSTS_AT_REST - 1)) * BOOST_REST_SECONDS / BOOSTS_AT_REST;
+  }
   var UPGRADES = [
     { id: "power", name: "Power", baseCost: 15, costGrowth: 1.15, maxLevel: 1e5 },
     { id: "balls", name: "Extra ball", baseCost: 40, costGrowth: 3.5, maxLevel: 29 },
@@ -360,8 +379,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   var JUMP_EVERY = 25;
   var JUMP = 2;
   var MAX_BALL_LEVEL = 1e5;
-  function ballLevelCost(level) {
-    return clamp(Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level));
+  var CATCH_UP_PRICE = 0.1;
+  function ballLevelCost(level, best = level) {
+    return clamp(Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level * (level < best ? CATCH_UP_PRICE : 1)));
   }
   function ballStrength(level) {
     return clamp(BALL_LEVEL.gain ** level * JUMP ** Math.floor(level / JUMP_EVERY));
@@ -407,8 +427,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   function runBonus(rooms) {
     return Math.floor(10 * (1 + RUN_BONUS_START * (rooms / NEW_RUN_ROOM) ** RUN_BONUS_CURVE) + 1e-9) / 10;
   }
-  function boostCost(incomePerSecond2) {
-    const raw = Math.max(10, incomePerSecond2 * BOOST_PRICE_SECONDS);
+  function boostCost(incomePerSecond2, recent = 0) {
+    const raw = Math.max(10, incomePerSecond2 * BOOST_PRICE_SECONDS) * boostPriceFactor(recent);
     return clamp(Number(raw.toPrecision(2)));
   }
   var BREAKER_PRICE = 0.25;
@@ -442,6 +462,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var STAR_HOURS = 3;
   var SURPRISE_EVERY_SECONDS = [30 * 60, 90 * 60];
   var SURPRISE_FIRST_SECONDS = 20 * 60;
+  var SURPRISE_AWAY = 1 / 8;
   var SURPRISE_MINUTES = 10;
   var SURPRISE_STAR_CHANCE = 0.05;
 
@@ -558,6 +579,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       talentsSeen: false,
       walls: [wall(), wall(), wall(), wall()],
       boostSeconds: 0,
+      recentBoosts: 0,
       countedTo: now
     };
   }
@@ -626,6 +648,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
     s.starsSeen = r.starsSeen === true;
     s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
+    s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
     s.countedTo = num(r.countedTo, now);
     return s;
   }
@@ -783,7 +806,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   var power = (state, kind) => Math.min(MAX_DAMAGE, damageAt(state.levels.power) * strengthOf(state, kind));
   function hitDamage(state, kind, layer) {
     const steel2 = !isSteel(layer) ? 1 : isHeavy(kind) && hasTalent(state, "steelDrill") ? STEEL_DRILL : layer >= state.breaker ? kind.steel : 1;
-    return Math.max(1, Math.round(power(state, kind) * kind.damage * steel2));
+    const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
+    return Math.max(1, Math.round(power(state, kind) * kind.damage * steel2 * first));
   }
   var FRESH = 0.5;
   var strikesFirst = (state, kind) => isHeavy(kind) && hasTalent(state, "firstStrike");
@@ -864,6 +888,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return speedAt(state.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1) * (kind === NORMAL ? companySpeed(state) : kind === COLLECTOR && hasTalent(state, "quickHands") ? QUICK_HANDS : 1);
   }
   function step(state, balls, seconds, open = true) {
+    state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
     const events = [];
     let left = seconds;
     while (left > 0) {
@@ -986,6 +1011,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return clamp((pay * openPay(state, open) / secondsPerRoom(state, boosted) + fromHits) * state.bonus);
   }
   function fastForward(state, seconds) {
+    state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
     const wallsBefore = state.wallsBroken;
     const roomBefore = roomOf(state);
     const boosted = Math.min(seconds, boostTimeLeft(state));
@@ -1117,8 +1143,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   function ballLevelsUnlocked(state) {
     return furthestRoom(state) >= BALL_LEVELS_ROOM;
   }
+  function bestBallLevel(state) {
+    return Math.max(...KIND_IDS.map((id) => state.ballLevels[id]));
+  }
   function nextBallLevelCost(state, id) {
-    return ballLevelCost(state.ballLevels[id]);
+    return ballLevelCost(state.ballLevels[id], bestBallLevel(state));
   }
   function canLevelBall(state, id) {
     return ballLevelsUnlocked(state) && (id === "normal" || isUnlocked(state, id)) && state.ballLevels[id] < MAX_BALL_LEVEL && state.tokens >= nextBallLevelCost(state, id);
@@ -1129,10 +1158,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     return true;
   }
   function plainIncome(state) {
-    return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: Math.max(...KIND_IDS.map((id) => state.ballLevels[id])) } });
+    return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } });
   }
   function currentBoostCost(state) {
-    return boostCost(plainIncome(state));
+    return boostCost(plainIncome(state), state.recentBoosts);
   }
   function boostFits(state) {
     return state.boostSeconds + BOOST_SECONDS <= BOOST_MAX_SECONDS;
@@ -1140,6 +1169,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function buyBoost(state) {
     if (!boostFits(state) || normalBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
     state.boostSeconds += BOOST_SECONDS;
+    state.recentBoosts = Math.min(MAX_RECENT_BOOSTS, state.recentBoosts + 1);
     return true;
   }
   function breakerUnlocked(state) {
@@ -1194,6 +1224,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.surprise = random() < SURPRISE_STAR_CHANCE ? "star" : "tokens";
     const [from, to] = SURPRISE_EVERY_SECONDS;
     state.surpriseIn = from + (to - from) * random();
+  }
+  function wasAway(state, seconds, random) {
+    playOn(state, seconds * SURPRISE_AWAY, random);
   }
   function openSurprise(state) {
     const id = state.surprise;
@@ -2338,10 +2371,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     const normal = normalBalls(state);
     const canBoost = normal > 0;
     boostButton.root.classList.toggle("on", boosting);
+    const dear = boostPriceFactor(state.recentBoosts) > 1.05;
     drawButton(
       boostButton,
       boostFits(state) && canBoost ? currentBoostCost(state) : null,
-      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : !canBoost ? "Normal balls only" : !unlocked ? `All balls, for ${full} seconds` : `${normal} normal ${normal === 1 ? "ball" : "balls"}, ${full} s`,
+      boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left${dear ? ", price up" : ""}` : !canBoost ? "Normal balls only" : dear ? `Normal price in ${Math.ceil(boostRestLeft(state.recentBoosts) / 60)} min` : !unlocked ? `All balls, for ${full} seconds` : `${normal} normal ${normal === 1 ? "ball" : "balls"}, ${full} s`,
       boosting ? state.boostSeconds / BOOST_MAX_SECONDS : void 0,
       canBoost ? "Max" : "–"
     );
@@ -2511,6 +2545,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var drawLevels = () => {
     const { state } = game;
     const open = ballLevelsUnlocked(state);
+    const best = bestBallLevel(state);
     $("balls").classList.toggle("levels", open);
     for (const id of KIND_IDS) {
       const button = levelButton(id);
@@ -2519,7 +2554,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       button.hidden = !open;
       setText(level, `${now < 1e4 ? "Level" : "Lv"} ${now}`);
       setText(cost, format(nextBallLevelCost(state, id)));
-      setText(jump, `Jump in ${JUMP_EVERY - now % JUMP_EVERY}`);
+      setText(jump, now < best ? best < 1e3 ? `Cheap to ${best}` : "Catching up" : `Jump in ${JUMP_EVERY - now % JUMP_EVERY}`);
       const can = canLevelBall(state, id);
       const label = `${NAMES[id]}: ${[level, cost, jump].map((e) => e.textContent).join(", ")}`;
       if (button.ariaLabel !== label) button.ariaLabel = label;
@@ -2540,6 +2575,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       setText($(`${id}-count`), String(state[id]));
     }
     setText($("talents-open"), talentWaiting(state) ? `Talents (${pointsLeft(state)})` : "Talents");
+    setText($("heavy-about"), state.runs === 0 && firstHeavy(roomOf(state)) > 1 ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : "Slow, but hit much harder.");
     drawLevels();
     for (const boosted of [false, true]) {
       const end = boosted ? "-boosted" : "";
@@ -2875,6 +2911,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.wallsBroken = layer * 4;
     state.tokens = 0;
     state.boostSeconds = 0;
+    state.recentBoosts = 0;
   }
   function giveTokens(state) {
     grantTokens(state, Math.max(1e3, incomePerSecond(state) * 3600), "test");
@@ -2993,6 +3030,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var lastHud = 0;
   function comeBack() {
     const report = catchUp(game.state, Date.now());
+    wasAway(game.state, report.seconds, Math.random);
     placeBalls();
     renderer.reset(game.state);
     persist();

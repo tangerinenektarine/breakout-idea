@@ -1,5 +1,5 @@
 /** Starts the game and runs it frame by frame. */
-import { playOn } from '../game/surprises.ts';
+import { playOn, wasAway } from '../game/surprises.ts';
 import { catchUp, step, syncBalls } from '../game/sim.ts';
 import { setUpAway, showAway } from './away.ts';
 import { setUpBreaker } from './breaker-window.ts';
@@ -95,6 +95,7 @@ let lastHud = 0;
 /** Count everything since the last counted moment. Used on opening and after any long gap. */
 function comeBack(): void {
   const report = catchUp(game.state, Date.now());
+  wasAway(game.state, report.seconds, Math.random);
   placeBalls();
   renderer.reset(game.state);
   persist();

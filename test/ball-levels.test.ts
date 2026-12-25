@@ -36,10 +36,13 @@ test('levels open when room 200 is cleared, and each kind has its own price', ()
   for (let i = 0; i < 10; i++) assert.ok(levelBall(s, 'heavy'));
   assert.deepEqual(s.ballLevels, { normal: 0, heavy: 10, collector: 0, splitter: 0 });
   assert.equal(nextBallLevelCost(s, 'heavy'), ballLevelCost(10));
-  assert.equal(nextBallLevelCost(s, 'normal'), ballLevelCost(0));
+  // Levels up to those of the best kind are cheap, and new top levels are not.
+  assert.equal(nextBallLevelCost(s, 'normal'), ballLevelCost(0) / 10);
   const before = s.tokens;
-  levelBall(s, 'normal');
-  assert.equal(before - s.tokens, ballLevelCost(0));
+  for (let i = 0; i < 10; i++) levelBall(s, 'normal');
+  const top = Array.from({ length: 10 }, (_, n) => ballLevelCost(n)).reduce((a, b) => a + b);
+  assert.ok(Math.abs((before - s.tokens) / top - 0.1) < 1e-6);
+  assert.equal(nextBallLevelCost(s, 'normal'), ballLevelCost(10));
 });
 
 test('a level makes only its own kind better, with a jump at every 25th', () => {
@@ -164,13 +167,15 @@ test('at the far end nothing becomes infinite, and walls still take many hits', 
   }
 });
 
-test('levels are worth buying, a favourite kind is best, and spreading them out is fine', () => {
+test('levels are worth buying, and a good mix of kinds keeps up with a single one', () => {
   const room = (mix: [number, number, number?], levels?: ('normal' | 'heavy' | 'collector' | 'splitter')[]) =>
     roomOf(play(6 * H, [], { style: 'cheapest', mix: mixOf(...mix), ...(levels && { levels }) }).state);
-  const [without, normal, two, three] = [room([0, 0], []), room([0, 0]), room([0.5, 0.5]), room([0.34, 0.33, 0.33])];
-  const text = JSON.stringify({ without, normal, two, three });
+  const [without, normal, heavy, two, half, three] = [room([0, 0], []), room([0, 0]), room([1, 0]), room([0.5, 0.5]), room([0.5, 0]), room([0.34, 0.33, 0.33])];
+  const text = JSON.stringify({ without, normal, heavy, two, half, three });
   assert.ok(without < normal * 0.75, text);
-  assert.ok(three < two && three > two * 0.88, text);
+  const single = Math.max(normal, heavy);
+  assert.ok(two > single * 0.95 && two < single * 1.15, text);
+  assert.ok(Math.min(half, three) > single * 0.9, text);
 });
 
 test('there is a jump to look forward to at least once an hour', () => {

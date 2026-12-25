@@ -1,4 +1,4 @@
-import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, runBonus, LONG_SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, MAX_RECENT_BOOSTS, runBonus, LONG_SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
@@ -76,6 +76,8 @@ export interface GameState {
   talentsSeen: boolean;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
+  /** Boosts bought lately, fading out with time. They make the next one cost more. */
+  recentBoosts: number;
   /** Clock time (ms) up to which progress has been counted. */
   countedTo: number;
 }
@@ -115,6 +117,7 @@ export function newGame(now: number): GameState {
     talentsSeen: false,
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
+    recentBoosts: 0,
     countedTo: now,
   };
 }
@@ -201,6 +204,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
   s.starsSeen = r.starsSeen === true;
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
+  s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
   s.countedTo = num(r.countedTo, now);
   return s;
 }

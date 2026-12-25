@@ -4,10 +4,9 @@ import { BOOST_MAX_SECONDS, SURPRISE_FIRST_SECONDS } from '../src/game/balance.t
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { plainIncome } from '../src/game/shop.ts';
-import { catchUp } from '../src/game/sim.ts';
 import { starsEarned, starsLeft, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, restore } from '../src/game/state.ts';
-import { openSurprise, playOn } from '../src/game/surprises.ts';
+import { openSurprise, playOn, wasAway } from '../src/game/surprises.ts';
 
 function at(room: number): GameState {
   const s = newGame(0);
@@ -53,11 +52,26 @@ test('one waits until it is opened, also after a reload, and what is inside stay
   assert.deepEqual([s.surprise, openSurprise(s), starsLeft(s)], [null, null, 1]);
 });
 
-test('time away brings no surprise nearer', () => {
+test('a surprise is often waiting after a night away, sometimes after an hour, and never more than one', () => {
+  const chance = (hours: number) => {
+    const s = at(50);
+    const random = dice();
+    let found = 0;
+    for (let i = 0; i < 4000; i++) {
+      wasAway(s, hours * 3600, random);
+      if (openSurprise(s)) found += 1;
+      assert.equal(openSurprise(s), null);
+    }
+    return found / 4000;
+  };
+  const [night, hour] = [chance(8), chance(1)];
+  assert.ok(night > 0.6 && night < 0.95, `${night}`);
+  assert.ok(hour > 0.08 && hour < 0.18, `${hour}`);
+  // One that was already there stays the same.
   const s = at(50);
-  const wait = s.surpriseIn;
-  catchUp(s, 8 * 3600_000);
-  assert.deepEqual([s.surprise, s.surpriseIn], [null, wait]);
+  s.surprise = 'star';
+  wasAway(s, 8 * 3600, () => 0.9);
+  assert.equal(s.surprise, 'star');
 });
 
 test('tokens are worth ten minutes, with the bonus only once, and something even at the start', () => {

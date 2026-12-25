@@ -1,10 +1,10 @@
 /** The window where you choose your kinds of balls. */
-import { ballCountAt, JUMP_EVERY } from '../game/balance.ts';
+import { ballCountAt, FIRST_HEAVY, firstHeavy, JUMP_EVERY } from '../game/balance.ts';
 import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type Special, withMix } from '../game/kinds.ts';
 import { format, formatDuration } from '../game/numbers.ts';
-import { ballLevelsUnlocked, canLevelBall, levelBall, nextBallLevelCost } from '../game/shop.ts';
+import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLevelCost } from '../game/shop.ts';
 import { incomePerSecond, secondsPerRoom } from '../game/sim.ts';
-import type { MixId } from '../game/state.ts';
+import { type MixId, roomOf } from '../game/state.ts';
 import { pointsLeft, talentWaiting } from '../game/talents.ts';
 import { $, onTapOrHold, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
@@ -20,6 +20,7 @@ const levelButton = (id: KindId) => $(`${id}-level`);
 const drawLevels = () => {
   const { state } = game;
   const open = ballLevelsUnlocked(state);
+  const best = bestBallLevel(state);
   $('balls').classList.toggle('levels', open);
   for (const id of KIND_IDS) {
     const button = levelButton(id);
@@ -28,7 +29,8 @@ const drawLevels = () => {
     button.hidden = !open;
     setText(level!, `${now < 10000 ? 'Level' : 'Lv'} ${now}`);
     setText(cost!, format(nextBallLevelCost(state, id)));
-    setText(jump!, `Jump in ${JUMP_EVERY - (now % JUMP_EVERY)}`);
+    // A kind that is behind catches up for a lower price.
+    setText(jump!, now < best ? (best < 1000 ? `Cheap to ${best}` : 'Catching up') : `Jump in ${JUMP_EVERY - (now % JUMP_EVERY)}`);
     const can = canLevelBall(state, id);
     const label = `${NAMES[id]}: ${[level, cost, jump].map((e) => e!.textContent).join(', ')}`;
     if (button.ariaLabel !== label) button.ariaLabel = label;
@@ -50,6 +52,8 @@ const drawChoice = () => {
     setText($(`${id}-count`), String(state[id]));
   }
   setText($('talents-open'), talentWaiting(state) ? `Talents (${pointsLeft(state)})` : 'Talents');
+  setText($('heavy-about'), state.runs === 0 && firstHeavy(roomOf(state)) > 1
+    ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : 'Slow, but hit much harder.');
   drawLevels();
   for (const boosted of [false, true]) {
     const end = boosted ? '-boosted' : '';
