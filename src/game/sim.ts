@@ -6,16 +6,19 @@
  */
 import {
   ballCountAt,
+  ballLevelHealth,
   BOOST_MULTIPLIER,
   BREAKTHROUGH,
   COLLECTOR,
   COLLECTOR_CURVE,
+  COLLECTOR_LEVEL_CURVE,
   damageAt,
   EARLY_SPLIT_EVERY,
   FINDERS_FEE,
   FIRST_STRIKE,
   JACKPOT,
   JACKPOT_EVERY,
+  MAX_DAMAGE,
   milestoneBonus,
   OFFLINE_CAP_SECONDS,
   OPEN_BONUS,
@@ -35,7 +38,7 @@ import {
   wallReward,
   paidByWear,
 } from './balance.ts';
-import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, SPLIT_KIND, useMix } from './kinds.ts';
+import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
 import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds } from './talents.ts';
@@ -143,11 +146,14 @@ export function damagedSide(state: GameState, side: Side): Side {
     .reduce((a, b) => (state.walls[b].hp > state.walls[a].hp ? b : a));
 }
 
+/** Damage of an ordinary ball with the level of this kind. */
+const power = (state: GameState, kind: Kind): number => Math.min(MAX_DAMAGE, damageAt(state.levels.power) * strengthOf(state, kind));
+
 export function hitDamage(state: GameState, kind: Kind, layer: number): number {
   const steel = !isSteel(layer) ? 1
     : isHeavy(kind) && hasTalent(state, 'steelDrill') ? STEEL_DRILL
     : layer >= state.breaker ? kind.steel : 1;
-  return Math.max(1, Math.round(damageAt(state.levels.power) * kind.damage * steel));
+  return Math.max(1, Math.round(power(state, kind) * kind.damage * steel));
 }
 
 /** First strike counts while more than this part of a wall is left. */
@@ -190,9 +196,10 @@ const freshWall = (layer: number, lost: number): number => Math.max(1, Math.ceil
 /** What one hit pays by itself, on top of what the wall pays. */
 export function hitPay(state: GameState, kind: Kind, layer: number): number {
   if (kind.pay === 0) return 0;
-  const part = Math.min(1, damageAt(state.levels.power) / wallHealth(layer));
+  const ahead = strengthOf(state, kind) / ballLevelHealth(layer);
+  const part = Math.min(1, (damageAt(state.levels.power) * ballLevelHealth(layer)) / wallHealth(layer));
   const rare = hasTalent(state, 'rareFind') ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
-  return Math.max(1, Math.round(kind.pay * rare * part ** COLLECTOR_CURVE * wallReward(layer, state.levels.bounty)));
+  return Math.max(1, Math.round(kind.pay * rare * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
 }
 
 /** What walls and rooms pay, as a multiple: more with normal balls while the game is open. */
@@ -205,12 +212,12 @@ function hitWall(state: GameState, open: boolean, kind: Kind, ball: Ball, bounce
   const at = where / sideLength(bounced);
   const { layer } = state.walls[side];
   ball.hits += 1;
-  const power = isPowerHit(state, kind, ball.hits);
+  const strong = isPowerHit(state, kind, ball.hits);
   const jackpot = isJackpot(state, kind, ball.hits);
   const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1), 'hit');
-  const damage = hitDamage(state, kind, layer) * (power ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1);
+  const damage = hitDamage(state, kind, layer) * (strong ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1);
   if (kind === SPLITTER && ball.part === 0 && ball.hits % EARLY_SPLIT_EVERY === 0 && hasTalent(state, 'earlySplit')) ball.splitFor = splitSeconds(state);
-  hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: power || jackpot }, events);
+  hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: strong || jackpot }, events);
   if (isHeavy(kind) && hasTalent(state, 'shockwave')) {
     const opposite = damagedSide(state, ((bounced + 2) % 4) as Side);
     const shock = Math.ceil(hitDamage(state, kind, state.walls[opposite].layer) * SHOCKWAVE);
@@ -350,9 +357,9 @@ function damageRates(state: GameState, rates: number[], fresh: boolean): number[
   const room = roomOf(state);
   return rates.map((rate, i) => {
     const kind = KIND_LIST[i]!;
-    const power = kind === NORMAL && hasTalent(state, 'powerHit') ? 1 + (POWER_HIT - 1) / POWER_HIT_EVERY : 1;
+    const strong = kind === NORMAL && hasTalent(state, 'powerHit') ? 1 + (POWER_HIT - 1) / POWER_HIT_EVERY : 1;
     const shock = isHeavy(kind) && hasTalent(state, 'shockwave') ? 1 + SHOCKWAVE : 1;
-    return rate * hitDamage(state, kind, room) * power * shock * (fresh && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
+    return rate * hitDamage(state, kind, room) * strong * shock * (fresh && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
   });
 }
 

@@ -1,4 +1,5 @@
-import { ballCountAt, runBonus, LONG_SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, runBonus, LONG_SPLIT_SECONDS, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { type KindId, KIND_IDS } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
 import { setTalents, type TalentId } from './talents.ts';
@@ -26,6 +27,10 @@ export interface GameState {
   tokens: number;
   wallsBroken: number;
   levels: Record<UpgradeId, number>;
+  /** The level of each kind of ball. A new run starts them over. */
+  ballLevels: Record<KindId, number>;
+  /** Has the player opened the balls since their levels unlocked? */
+  ballLevelsSeen: boolean;
   /** How many of the balls are of each special kind; the rest are normal. */
   heavy: number;
   collector: number;
@@ -82,6 +87,8 @@ export function newGame(now: number): GameState {
     tokens: 0,
     wallsBroken: 0,
     levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
+    ballLevels: { normal: 0, heavy: 0, collector: 0, splitter: 0 },
+    ballLevelsSeen: false,
     heavy: 0,
     collector: 0,
     splitter: 0,
@@ -178,9 +185,14 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
     const w = (r.walls[side] ?? {}) as Record<string, unknown>;
     const layer = int(w.layer, MAX_LAYER);
     const full = wallHealth(layer);
-    const hp = num(w.hp, full);
+    // Walls became tougher when the levels came: the same part of it stays.
+    const hp = num(w.hp, full) * (r.ballLevels === undefined ? ballLevelHealth(layer) : 1);
     s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
   }
+  // A save from before ball levels gets those that match how far it is, so that no wall is harder than it was.
+  const ballLevels = (r.ballLevels ?? {}) as Record<string, unknown>;
+  for (const id of KIND_IDS) s.ballLevels[id] = r.ballLevels === undefined ? expectedBallLevel(roomOf(s)) : int(ballLevels[id], MAX_BALL_LEVEL);
+  s.ballLevelsSeen = r.ballLevelsSeen === true;
   s.talentsSeen = r.talentsSeen === true;
   setTalents(s, r.talents); // needs the furthest room and the walls
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEnd(roomOf(s)));

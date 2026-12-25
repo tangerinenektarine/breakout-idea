@@ -5,7 +5,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before } from 'node:test';
 import { type Browser, chromium, type Page } from 'playwright';
-import { expectedLevels, wallHealth } from '../../src/game/balance.ts';
+import { expectedBallLevel, expectedLevels, wallHealth } from '../../src/game/balance.ts';
+import { KIND_IDS } from '../../src/game/kinds.ts';
 import { GAME_KEY, TEST_KEY } from '../../src/game/save.ts';
 import { type GameState, newGame } from '../../src/game/state.ts';
 
@@ -32,6 +33,7 @@ export function gameAt(room: number, change: Partial<GameState> = {}): GameState
   const state = newGame(Date.now());
   const layer = room - 1;
   state.levels = expectedLevels(layer);
+  for (const id of KIND_IDS) state.ballLevels[id] = expectedBallLevel(layer);
   state.wallsBroken = layer * 4;
   for (const wall of state.walls) Object.assign(wall, { layer, hp: wallHealth(layer) });
   return Object.assign(state, change);

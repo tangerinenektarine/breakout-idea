@@ -121,6 +121,50 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#splitter-count'), '3');
   }));
 
+  test('ball levels are announced after room 200, bought in the window, and kept', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true };
+    await withPhone({ save: gameAt(150, seen) }, async ({ page, tap }) => {
+      await tap('#balls-open');
+      assert.equal(await page.locator('.level:visible').count(), 0, 'not before room 200');
+      assert.ok(await page.isVisible('#heavy-row span'));
+    });
+    const levels = { normal: 24, heavy: 3, collector: 0, splitter: 0 };
+    await withPhone({ save: gameAt(210, { ...seen, ballLevels: levels, tokens: 5e13 }) }, async ({ page, text, tap, saved, until }) => {
+      assert.equal(await text('#new-balls'), 'New: ball levels');
+      const blue = () => page.$eval('#balls-open', (e) => e.classList.contains('can'));
+      assert.ok(await blue(), 'the room shows that there is a level to buy');
+      await tap('#new-balls');
+      assert.ok(await page.isVisible('#level-note'));
+      assert.match(await text('#normal-level'), /^Level 24\s+\S+\s+Jump in 1$/);
+      const room = await text('#mix-room');
+      await tap('#normal-level');
+      assert.match(await text('#normal-level'), /^Level 25\s+\S+\s+Jump in 25$/);
+      assert.ok(await page.$eval('#normal-level', (e) => e.classList.contains('jumped')), 'a jump is marked');
+      assert.notEqual(await text('#mix-room'), room);
+      // Holding keeps buying.
+      const box = (await page.locator('#heavy-level').boundingBox())!;
+      await page.mouse.move(box.x + 30, box.y + 30);
+      await page.mouse.down();
+      await until('several levels', async () => Number((await text('#heavy-level b')).slice(6)) >= 6);
+      await page.mouse.up();
+      const heavy = Number((await text('#heavy-level b')).slice(6));
+      await tap('#balls-close');
+      assert.ok(!(await page.isVisible('#new-balls')), 'announced only once');
+      await until('the save', async () => (await saved()).ballLevels.heavy === heavy && (await saved()).ballLevelsSeen);
+      await page.reload();
+      await tap('#balls-open');
+      assert.equal(await text('#normal-level b'), 'Level 25');
+      assert.equal(await text('#heavy-level b'), `Level ${heavy}`);
+    });
+    await withPhone({ save: gameAt(210, { ...seen, ballLevelsSeen: true, tokens: 0, levels: { power: 0, balls: 0, speed: 0, bounty: 0 } }) }, async ({ page, text, tap }) => {
+      assert.ok(!(await page.$eval('#balls-open', (e) => e.classList.contains('can'))));
+      await tap('#balls-open');
+      const before = await text('#normal-level b');
+      await page.tap('#normal-level', { force: true });
+      assert.equal(await text('#normal-level b'), before, 'nothing without tokens');
+    });
+  });
+
   test('the mix button switches between playing and away', () => withPhone({ save: gameAt(60) }, async ({ text, tap }) => {
     assert.equal(await text('#mix-switch b'), 'Playing mix');
     await tap('#mix-switch');
@@ -159,7 +203,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await page.reload();
       assert.ok(!(await page.isVisible('#new-steel')));
     });
-    await withPhone({ save: gameAt(213, { heavySeen: true, collectorSeen: true, splitterSeen: true }) }, async ({ text, tap }) => {
+    await withPhone({ save: gameAt(213, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true }) }, async ({ text, tap }) => {
       assert.equal(await text('#walls'), 'Steel walls');
       await tap('#new-steel');
       assert.equal(await text('#steel-rooms'), 'Rooms 211 to 220 are made of steel.');
@@ -170,7 +214,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   });
 
   test('a steel breaker can be bought ahead of the steel or in it, once, and is still there after a reload', async () => {
-    const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true };
+    const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true };
     await withPhone({ save: gameAt(118, seen) }, async ({ page, text }) => {
       assert.ok(!(await page.isVisible('#new-breaker')));
       assert.equal(await text('#walls'), 'Steel walls');
@@ -211,7 +255,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(!(await page.isVisible('#new-talents')));
       assert.ok(!(await page.isVisible('#balls-open')));
     });
-    await withPhone({ save: gameAt(201, { heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true }) }, async ({ page, text, tap, saved }) => {
+    await withPhone({ save: gameAt(201, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true }) }, async ({ page, text, tap, saved }) => {
       const chosen = (id: string) => page.getAttribute(`#talent-${id}`, 'aria-pressed');
       const dot = () => page.$eval('#balls-open', (e) => e.classList.contains('dot'));
       assert.equal(await dot(), true);
@@ -298,7 +342,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('a star is shown once it is earned, explained once, and used with two taps', async () => {
-    const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, talentsSeen: true };
+    const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, talentsSeen: true };
     await withPhone({ save: gameAt(119, seen) }, async ({ page }) => {
       assert.ok(!(await page.isVisible('#stars-open')) && !(await page.isVisible('#new-stars')));
     });
@@ -370,7 +414,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('a new run is announced, explained and takes two taps', () => withPhone({
-    save: gameAt(312, { heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, tokens: 1e15 }),
+    save: gameAt(312, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, tokens: 1e15 }),
   }, async ({ page, text, tap, saved }) => {
     assert.equal(await text('#new-run'), 'New: start a new run');
     await tap('#new-run');
@@ -592,7 +636,7 @@ describe('on a phone', { concurrency: 3 }, () => {
 
   // Phones have different fonts. Every size is tried with the font this computer has, and with one
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
-  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [430, 932]] as const) for (const wide of [false, true]) {
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 760], [375, 812], [430, 932]] as const) for (const wide of [false, true]) {
     test(`"Your balls" fits with four kinds at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
       save: gameAt(1330, { heavySeen: true, collectorSeen: true, splitterSeen: true, heavy: 10, splitter: 10 }), width, height,
     }, async ({ page, tap }) => {
@@ -602,9 +646,12 @@ describe('on a phone', { concurrency: 3 }, () => {
       // Names and numbers stay clear of the sliders.
       assert.ok(await page.$$eval('.kind b', (all) => all.every((b) => b.scrollWidth <= b.clientWidth + 1)));
       assert.ok(await page.$$eval('.kind input', (all) => all.length === 3 && all.every((i) => i.clientWidth > 90 && i.clientHeight >= 40)));
+      assert.ok(await page.$$eval('.level', (all) => all.length === 4 && all.every((b) => b.clientHeight >= 44 && [...b.children].every((c) => c.scrollWidth <= b.clientWidth))));
+      // The slider does not run under the button.
+      assert.ok(await page.$eval('#heavy', (i) => i.getBoundingClientRect().right < document.getElementById('heavy-level')!.getBoundingClientRect().left));
     }));
     test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
-      save: gameAt(4313, { tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
+      save: gameAt(4313, { ballLevelsSeen: true, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
     }, async ({ page, tap }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });

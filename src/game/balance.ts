@@ -27,6 +27,8 @@ export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, r
  */
 export const COLLECTOR = { unlockRoom: 50, speed: 1, damage: 0.1, boosts: false, radius: 3, pay: 0.7, steel: STEEL_DAMAGE };
 export const COLLECTOR_CURVE = 0.8;
+/** The same for how far ahead their ball level is. Much higher, and staying in one room to collect would never stop paying off. */
+export const COLLECTOR_LEVEL_CURVE = 0.3;
 
 /**
  * Splitters, relative to a normal ball. When any wall breaks, each becomes two for SPLIT_SECONDS.
@@ -78,7 +80,7 @@ export function upgradeCost(id: UpgradeId, level: number): number {
 }
 
 /** Kept below the top wall health, so walls still take many hits at the very end. */
-const MAX_DAMAGE = MAX / 1000;
+export const MAX_DAMAGE = MAX / 1000;
 
 export function damageAt(level: number): number {
   return Math.min(MAX_DAMAGE, Math.round(10 * 1.15 ** level));
@@ -126,12 +128,52 @@ export function wallHealth(layer: number): number {
   // Up to 60% extra around room 40, to pace the first hour. Gone again after a few hundred rooms.
   const x = layer / 40;
   const early = 1 + 0.6 * x * Math.exp(1 - x);
-  const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early));
+  const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early * ballLevelHealth(layer)));
   if (healths.size > 5000) healths.clear();
   healths.set(layer, health);
   return health;
 }
 const healths = new Map<number, number>();
+
+/**
+ * Levels for each kind of ball, from the time that Speed and Extra ball run out. Prices grow so fast
+ * that a second kind stays affordable, and so slowly that a favourite is clearly ahead.
+ */
+export const BALL_LEVELS_ROOM = 200;
+const BALL_LEVEL = { baseCost: 2e10, costGrowth: 1.3, gain: 1.03 };
+/** Every so many levels, a kind also gets this many times better. */
+export const JUMP_EVERY = 25;
+export const JUMP = 2;
+export const MAX_BALL_LEVEL = 100_000;
+
+export function ballLevelCost(level: number): number {
+  return clamp(Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level));
+}
+
+/** How many times as strong this level makes a ball. */
+export function ballStrength(level: number): number {
+  return clamp(BALL_LEVEL.gain ** level * JUMP ** Math.floor(level / JUMP_EVERY));
+}
+
+/** The level that costs as much as the Power a player buys around this layer. */
+function steadyBallLevel(layer: number): number {
+  if (layer < BALL_LEVELS_ROOM) return 0;
+  const power = upgradeDef('power');
+  const level = layer / roomsPerLevel.power + Math.log(payoutAt(layer / roomsPerLevel.bounty)) / Math.log(power.costGrowth);
+  const cost = Math.log(power.baseCost) + level * Math.log(power.costGrowth);
+  return Math.min(MAX_BALL_LEVEL, Math.max(0, (cost - Math.log(BALL_LEVEL.baseCost)) / Math.log(BALL_LEVEL.costGrowth)));
+}
+
+/** The same in whole levels, for test mode and for saves from before there were ball levels. */
+export function expectedBallLevel(layer: number): number {
+  return Math.floor(steadyBallLevel(layer));
+}
+
+/** Walls are this much tougher because of ball levels: never more than those levels make up for, also just before a jump. */
+export function ballLevelHealth(layer: number): number {
+  const level = steadyBallLevel(layer);
+  return clamp(Math.max(1, BALL_LEVEL.gain ** (level - 1) * JUMP ** (level / JUMP_EVERY - 1)));
+}
 
 /** About the upgrades a steady player has when reaching a layer. Used by test mode. */
 export function expectedLevels(layer: number): Record<UpgradeId, number> {

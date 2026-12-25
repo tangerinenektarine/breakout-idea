@@ -2,17 +2,17 @@
 import {
   BOOST_MAX_SECONDS, BOOST_SECONDS, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
-import { isUnlocked, normalBalls, useMix } from '../game/kinds.ts';
+import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { canStartNewRun } from '../game/runs.ts';
-import { boostFits, breakerUnlocked, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
+import { ballLevelsUnlocked, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
 import { starsEarned } from '../game/stars.ts';
 import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
-import { $, setText } from './dom.ts';
+import { $, onTapOrHold, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
 import { drawStars } from './stars-window.ts';
@@ -43,33 +43,10 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
   const b: BuyButton = { root, fill: part('span', 'fill'), name: part('b', ''), cost: part('span', 'cost'), what: part('span', 'what') };
   b.name.textContent = name;
 
-  // Tap buys one; holding keeps buying.
-  let timer = 0;
-  let held = false;
-  const attempt = () => {
+  onTapOrHold(root, () => {
     if (!buy()) return;
     hearTap(sound);
     drawHud();
-  };
-  const release = () => window.clearTimeout(timer);
-  const repeat = () => {
-    held = true;
-    attempt();
-    timer = window.setTimeout(repeat, 90);
-  };
-  root.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    release();
-    held = false;
-    timer = window.setTimeout(repeat, 400);
-  });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(type, release);
-  window.addEventListener('blur', release);
-  document.addEventListener('visibilitychange', release);
-  root.addEventListener('contextmenu', (e) => e.preventDefault());
-  root.addEventListener('click', () => {
-    if (!held) attempt();
-    held = false;
   });
   $('shop').append(root);
   return b;
@@ -136,6 +113,8 @@ export function drawHud(): void {
   $('balls-open').hidden = !unlocked;
   // A dot when there is a talent to choose; the tree opens from the window with the balls.
   $('balls-open').classList.toggle('dot', talentWaiting(state));
+  // Blue, like the shop, when there is a level to buy for a kind in use.
+  $('balls-open').classList.toggle('can', KIND_IDS.some((id) => (id === 'normal' ? normalBalls(state) : state[id]) > 0 && canLevelBall(state, id)));
   mixButton.hidden = !unlocked;
   $('shop').classList.toggle('mixes', unlocked);
   const [now, next] = state.mix === 'away' ? ['Away', 'Playing'] : ['Playing', 'Away'];
@@ -147,7 +126,8 @@ export function drawHud(): void {
   // One announcement at a time, in the order things unlock.
   const balls = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
     : unlocked && !state.heavySeen ? 'New: heavy balls'
-    : isUnlocked(state, 'splitter') && !state.splitterSeen ? 'New: splitters' : '';
+    : isUnlocked(state, 'splitter') && !state.splitterSeen ? 'New: splitters'
+    : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? 'New: ball levels' : '';
   if (balls) setText($('new-balls'), balls);
   const news = balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
