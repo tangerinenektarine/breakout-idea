@@ -36,6 +36,7 @@ export function setUpMenu(): void {
     drawKinds();
     const { state } = game;
     $('run-open').hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
+    $('perks-open').hidden = state.runs === 0;
     $('menu-run').hidden = state.runs === 0;
     setText($('menu-run'), `Run ${state.runs + 1}, with ×${state.bonus} tokens. Furthest room: ${formatCount(furthestRoom(state) + 1)}.`);
     menu.showModal();

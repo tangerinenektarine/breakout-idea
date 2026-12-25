@@ -1,7 +1,8 @@
 /** A simple pretend player, used by the pacing report and the tests. */
-import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, PERK_AWAY_SECONDS, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { canReplace, collectGoal, fillGoals, metricOf, sortOf, swapGoal } from '../src/game/goals.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
+import { choosePerk, hasPerk, type PerkId, perkOffer } from '../src/game/perks.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
 import { boostFits, breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, hasBreaker, isMaxed, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
@@ -51,6 +52,8 @@ export interface Options {
   surprises?: boolean;
   /** Collects goals at once, does what those of a new run ask for, and swaps others that need another mix. Without this there are none. */
   goals?: boolean;
+  /** Which boost to choose for this run. Default: the first of the two. */
+  perks?: (offer: readonly [PerkId, PerkId], state: GameState) => PerkId | null;
   /** Talents to choose as soon as there are points for them. */
   talents?: TalentId[];
   /** Does the away mix take over when the player leaves, as in the real game? */
@@ -106,7 +109,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
     const here = o.present?.(t) ?? true;
     if (here && gone >= LONG_AWAY_FROM) state.longAway = false;
     gone = here ? 0 : gone + tick;
-    if (!o.cap || gone <= (state.longAway ? LONG_AWAY_SECONDS : OFFLINE_CAP_SECONDS)) {
+    if (!o.cap || gone <= (state.longAway ? LONG_AWAY_SECONDS : hasPerk(state, 'longDay') ? PERK_AWAY_SECONDS : OFFLINE_CAP_SECONDS)) {
       syncBalls(balls, state);
       step(state, balls, tick, o.open ?? here);
     }
@@ -134,6 +137,10 @@ export function play(seconds: number, marks: number[], o: Options): Run {
       if (o.goals) {
         fillGoals(state);
         state.goals.open.forEach((_, i) => collectGoal(state, i));
+        for (let offer; (offer = perkOffer(state));) {
+          const pick = o.perks ? o.perks(offer, state) : offer[0];
+          if (!pick || !choosePerk(state, pick)) break;
+        }
         const other = state.goals.open.findIndex((g) => canReplace(g) && sortOf(g) === 'try');
         if (other >= 0) swapGoal(state, other);
       }

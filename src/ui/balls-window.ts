@@ -5,7 +5,7 @@ import { format, formatDuration } from '../game/numbers.ts';
 import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLevelCost } from '../game/shop.ts';
 import { incomePerSecond, secondsPerRoom } from '../game/sim.ts';
 import { type MixId, roomOf } from '../game/state.ts';
-import { pointsLeft, talentWaiting } from '../game/talents.ts';
+import { pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
 import { $, onTapOrHold, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
@@ -41,6 +41,9 @@ const drawLevels = () => {
 const drawChoice = () => {
   const state = withMix(game.state, shown);
   for (const id of ['playing', 'away'] as const) $(`use-${id}`).setAttribute('aria-pressed', String(shown === id));
+  // The mixes and talents come one after another, after the first special balls.
+  for (const id of ['mix-tabs', 'mix-note']) $(id).hidden = !game.state.awayMet;
+  $('talents-open').hidden = !talentsUnlocked(game.state);
   setText($('mix-note'), shown === game.state.mix ? 'The away mix takes over when you leave.'
     : shown === 'away' ? 'For when you leave. Your game keeps the playing mix until then.' : 'Your game is using the away mix now.');
   $('mix').classList.toggle('away', shown === 'away');
@@ -70,7 +73,8 @@ const openBalls = () => {
   if (isUnlocked(state, 'collector')) state.collectorSeen = true;
   if (isUnlocked(state, 'splitter')) state.splitterSeen = true;
   if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
-  shown = state.mix;
+  shown = state.awayMet && !state.awaySeen ? 'away' : state.mix;
+  if (state.awayMet) state.awaySeen = true;
   for (const id of KIND_IDS) levelButton(id).classList.remove('jumped'); // closing the window may have cut a flash short
   drawChoice();
   drawHud();

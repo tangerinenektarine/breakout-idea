@@ -1,15 +1,14 @@
 import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, STAR_COST } from '../game/balance.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
-import type { AwayReport } from '../game/sim.ts';
+import { AWAY_NOTICED, type AwayReport } from '../game/sim.ts';
 import { starsEarned } from '../game/stars.ts';
 import { $, setText } from './dom.ts';
+import { drawHud, sayHold } from './hud.ts';
 import { game } from './session.ts';
 import { starCount } from './stars-window.ts';
 
-const AWAY_REPORT_SECONDS = 60; // shorter absences are counted without a pop-up
-
 export function showAway(r: AwayReport): void {
-  if (r.seconds < AWAY_REPORT_SECONDS || (r.walls === 0 && r.tokens <= 0)) return;
+  if (r.seconds < AWAY_NOTICED || (r.walls === 0 && r.tokens <= 0)) return;
   setText($('away-tokens'), `+${format(r.tokens)}`);
   const walls = `${formatCount(r.walls)} ${r.walls === 1 ? 'wall' : 'walls'} broken`;
   setText($('away-walls'), r.walls === 0 ? 'No wall broke yet, but they are wearing down.' : r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? 'room' : 'rooms'} further in.` : `${walls}.`);
@@ -30,6 +29,10 @@ export function showAway(r: AwayReport): void {
 }
 
 export function setUpAway(): void {
+  $('away').addEventListener('close', () => {
+    sayHold();
+    drawHud();
+  });
   $('away-close').addEventListener('click', () => {
     $<HTMLDialogElement>('away').close();
     // The second tap of a double tap must not press what was behind the window.

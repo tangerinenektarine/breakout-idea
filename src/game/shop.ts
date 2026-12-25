@@ -7,12 +7,14 @@ import {
   BOOST_SECONDS,
   boostCost,
   MAX_RECENT_BOOSTS,
+  PERK_DISCOUNT, PERK_TRIPLE,
   steelBreakerCost,
   type UpgradeId,
   upgradeCost,
   upgradeDef,
 } from './balance.ts';
 import { tally } from './goals.ts';
+import { hasPerk } from './perks.ts';
 import { incomePerSecond } from './sim.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
 import { boostDrain } from './talents.ts';
@@ -23,8 +25,17 @@ export function isMaxed(state: GameState, id: UpgradeId): boolean {
   return state.levels[id] >= upgradeDef(id).maxLevel;
 }
 
+const discount = (state: GameState, cost: number): number => (hasPerk(state, 'discount') ? Math.round(cost * PERK_DISCOUNT) : cost);
+
 export function nextCost(state: GameState, id: UpgradeId): number {
-  return upgradeCost(id, state.levels[id]);
+  return discount(state, upgradeCost(id, state.levels[id]));
+}
+
+/** Can this upgrade be bought so many times at once? */
+export function canBuyMany(state: GameState, id: UpgradeId, times: number): boolean {
+  let cost = 0;
+  for (let n = 0; n < times; n++) cost += discount(state, upgradeCost(id, state.levels[id] + n));
+  return state.levels[id] + times <= upgradeDef(id).maxLevel && cost <= state.tokens;
 }
 
 export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
@@ -46,7 +57,7 @@ export function bestBallLevel(state: GameState): number {
 }
 
 export function nextBallLevelCost(state: GameState, id: KindId): number {
-  return ballLevelCost(state.ballLevels[id], bestBallLevel(state));
+  return discount(state, ballLevelCost(state.ballLevels[id], bestBallLevel(state)));
 }
 
 export function canLevelBall(state: GameState, id: KindId): boolean {
@@ -63,10 +74,11 @@ export function levelBall(state: GameState, id: KindId): boolean {
 
 /**
  * The game with only normal balls and without steel: changing balls or waiting for a moment changes nothing.
- * They count as having your best level, so that prices, gifts and goals do not depend on which kind that is.
+ * They count as having your best level and no boost for their kind, so that prices, gifts and goals do not depend on
+ * which kind that is.
  */
 export function plainly(state: GameState): GameState {
-  return { ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } };
+  return { ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, perks: state.perks.filter((id) => id !== 'normal'), ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } };
 }
 
 /** Tokens per second like that. */
@@ -75,7 +87,7 @@ export function plainIncome(state: GameState): number {
 }
 
 export function currentBoostCost(state: GameState): number {
-  return boostCost(plainIncome(state), state.recentBoosts);
+  return boostCost(plainIncome(state) * (hasPerk(state, 'cheapTriple') ? PERK_TRIPLE : 1), state.recentBoosts);
 }
 
 /** More tokens from a boost bought now, about. Normal balls earn it, so it can be less than the price. */

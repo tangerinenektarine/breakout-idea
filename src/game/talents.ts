@@ -5,7 +5,7 @@
  */
 import { isUnlocked, normalBalls, type Special } from './kinds.ts';
 import { tally } from './goals.ts';
-import { COMPANY_SPEED, LONG_BOOST, LONG_SPLIT_SECONDS, SPLIT_SECONDS, TALENT_COSTS, TRIPLETS } from './balance.ts';
+import { COMPANY_SPEED, LONG_BOOST, LONG_SPLIT_SECONDS, SPLIT_SECONDS, TALENT_COSTS, TALENTS_ROOM, TRIPLETS } from './balance.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { zoneOf } from './zones.ts';
 
@@ -75,9 +75,14 @@ export function canChoose(state: GameState, talent: Talent): boolean {
   return pointsLeft(state) + (other ? talentCost(other) : 0) >= talentCost(talent);
 }
 
+/** They appear a little after the first heavy balls. Who had them before that keeps them. */
+export function talentsUnlocked(state: GameState): boolean {
+  return furthestRoom(state) >= TALENTS_ROOM || state.talentsSeen || state.talents.length > 0;
+}
+
 /** Is there a talent to choose without giving up another? */
 export function talentWaiting(state: GameState, branches: readonly Branch[] = BRANCHES): boolean {
-  return TALENTS.some((t) => branches.includes(t.branch) && !chosenAt(state, t.branch, t.step) && canChoose(state, t));
+  return talentsUnlocked(state) && TALENTS.some((t) => branches.includes(t.branch) && !chosenAt(state, t.branch, t.step) && canChoose(state, t));
 }
 
 /** Choose a talent, or take a chosen one back, together with the steps after it. Always free. */

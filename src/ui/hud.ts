@@ -5,8 +5,9 @@ import {
 import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
+import { perkOffer } from '../game/perks.ts';
 import { canStartNewRun } from '../game/runs.ts';
-import { ballLevelsUnlocked, boostEarns, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
+import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
 import { starsEarned } from '../game/stars.ts';
@@ -45,14 +46,30 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
   const b: BuyButton = { root, fill: part('span', 'fill'), name: part('b', ''), cost: part('span', 'cost'), what: part('span', 'what') };
   b.name.textContent = name;
 
-  onTapOrHold(root, () => {
+  onTapOrHold(root, (times) => {
     if (!buy()) return;
+    if (times >= 3) {
+      game.state.holdTold = true;
+      holdUntil = 0;
+    }
     hearTap(sound);
     persist(); // so that another tab that takes over has it
     drawHud();
   });
   $('shop').append(root);
   return b;
+}
+
+/** Until when the room says that holding buys more. */
+let holdUntil = 0;
+const HOLD_HINT_MS = 20_000;
+const MANY = 10;
+/** Said once, when the player is back and can afford a lot. */
+export function sayHold(): void {
+  const { state } = game;
+  if (state.holdTold || !UPGRADES.some((u) => canBuyMany(state, u.id, MANY))) return;
+  state.holdTold = true;
+  holdUntil = performance.now() + HOLD_HINT_MS;
 }
 
 const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, 'buy', () => buyUpgrade(game.state, u.id)) }));
@@ -105,7 +122,9 @@ export function drawHud(): void {
   setText($('rate'), `${income < 10 ? income.toFixed(1) : format(income)} / sec`);
   setText($('room'), `Room ${formatCount(roomOf(state) + 1)}`);
   $('back').hidden = !renderer.zoomedOut;
-  $('hint').hidden = renderer.zoomedOut || state.runs > 0 || Object.values(state.levels).some((n) => n > 0);
+  const hold = performance.now() < holdUntil;
+  setText($('hint'), hold ? 'Hold to buy more' : 'Hits pay tokens. Spend them below.');
+  $('hint').hidden = renderer.zoomedOut || (!hold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0)));
 
   for (const { id, ui } of upgradeButtons) {
     const level = state.levels[id];
@@ -118,8 +137,10 @@ export function drawHud(): void {
   $('balls-open').classList.toggle('dot', talentWaiting(state));
   // Blue, like the shop, when there is a level to buy for a kind in use.
   $('balls-open').classList.toggle('can', KIND_IDS.some((id) => (id === 'normal' ? normalBalls(state) : state[id]) > 0 && canLevelBall(state, id)));
-  mixButton.hidden = !unlocked;
-  $('shop').classList.toggle('mixes', unlocked);
+  // The other mix is explained after it was used for the first time.
+  const mixes = unlocked && state.awayMet;
+  mixButton.hidden = !mixes;
+  $('shop').classList.toggle('mixes', mixes);
   const [now, next] = state.mix === 'away' ? ['Away', 'Playing'] : ['Playing', 'Away'];
   setText(mixButton.querySelector('b')!, `${now} mix`);
   setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
@@ -131,16 +152,17 @@ export function drawHud(): void {
   const balls = isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
     : unlocked && !state.heavySeen ? 'New: heavy balls'
     : isUnlocked(state, 'splitter') && !state.splitterSeen ? 'New: splitters'
-    : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? 'New: ball levels' : '';
+    : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? 'New: ball levels'
+    : mixes && !state.awaySeen ? 'New: away mix' : '';
   if (balls) setText($('new-balls'), balls);
   setText($('new-goals'), state.runs > 0 ? 'New: goals for this run' : 'New: goals');
-  const news = goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
+  const news = perkOffer(state) ? 'new-perk' : goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
     : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
     : canStartNewRun(state) && !state.newRunSeen ? 'new-run'
     : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
-  for (const id of ['new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
+  for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));

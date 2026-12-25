@@ -20,9 +20,11 @@ import {
   JACKPOT,
   JACKPOT_EVERY,
   MAX_DAMAGE,
+  MILESTONE_PERK,
   milestoneBonus,
   LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS,
   OPEN_BONUS,
+  PERK_AWAY_SECONDS, PERK_FORCE, PERK_KIND, PERK_STEEL,
   POWER_HIT,
   POWER_HIT_EVERY,
   QUICK_HANDS,
@@ -41,8 +43,9 @@ import {
   paidByWear,
 } from './balance.ts';
 import { noteMix, tallyRoom, tallyWall } from './goals.ts';
-import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
+import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, perkForce, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
+import { hasPerk } from './perks.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
 import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds } from './talents.ts';
 import { earnBonus, grantTokens } from './tokens.ts';
@@ -157,7 +160,8 @@ export function hitDamage(state: GameState, kind: Kind, layer: number): number {
     : isHeavy(kind) && hasTalent(state, 'steelDrill') ? STEEL_DRILL
     : layer >= state.breaker ? kind.steel : 1;
   const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
-  return Math.max(1, Math.round(power(state, kind) * kind.damage * steel * first));
+  const perks = perkForce(state, kind) * (hasPerk(state, 'force') ? PERK_FORCE : 1) * (isSteel(layer) && hasPerk(state, 'steel') ? PERK_STEEL : 1);
+  return Math.max(1, Math.round(power(state, kind) * kind.damage * steel * first * perks));
 }
 
 /** First strike counts while more than this part of a wall is left. */
@@ -203,8 +207,11 @@ export function hitPay(state: GameState, kind: Kind, layer: number): number {
   const ahead = strengthOf(state, kind) / ballLevelHealth(layer);
   const part = Math.min(1, (damageAt(state.levels.power) * ballLevelHealth(layer)) / wallHealth(layer));
   const rare = hasTalent(state, 'rareFind') ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
-  return Math.max(1, Math.round(kind.pay * rare * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
+  return Math.max(1, Math.round(kind.pay * rare * (hasPerk(state, 'collector') ? PERK_KIND : 1) * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
 }
+
+/** The extra tokens for clearing a milestone room. */
+const milestonePay = (state: GameState, room: number): number => milestoneBonus(room, state.levels.bounty) * (hasPerk(state, 'milestones') ? MILESTONE_PERK : 1);
 
 /** What walls and rooms pay, as a multiple: more with normal balls while the game is open. */
 export function openPay(state: GameState, open: boolean): number {
@@ -262,7 +269,7 @@ function hurtWall(
   if (roomOf(state) > roomBefore) {
     tallyRoom(state, roomBefore, state.boostSeconds > 0);
     const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
-    const milestone = grantTokens(state, milestoneBonus(roomBefore, state.levels.bounty), 'milestone');
+    const milestone = grantTokens(state, milestonePay(state, roomBefore), 'milestone');
     events.push({ type: 'room', side, at, room: roomBefore + 1, bonus, milestone, stars: steelCleared(furthestRoom(state)) - starsBefore });
   }
 }
@@ -524,7 +531,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
   for (let r = roomBefore; r < roomAfter; r++) {
     tokens += grantTokens(state, roomBonus(r, state.levels.bounty), 'room');
     if (isMilestone(r)) {
-      tokens += grantTokens(state, milestoneBonus(r, state.levels.bounty), 'milestone');
+      tokens += grantTokens(state, milestonePay(state, r), 'milestone');
       milestones.push(r + 1);
     }
   }
@@ -537,6 +544,9 @@ export function fastForward(state: GameState, seconds: number): Progress {
     tokens: clamp(tokens),
   };
 }
+
+/** Shorter times away are counted without telling. */
+export const AWAY_NOTICED = 60;
 
 export interface AwayReport extends Progress {
   /** How long it really was, in seconds, also what did not count. */
@@ -558,9 +568,10 @@ export interface AwayReport extends Progress {
  */
 export function catchUp(state: GameState, now: number): AwayReport {
   const away = Math.max(0, (now - state.countedTo) / 1000);
-  const longer = state.longAway && away >= LONG_AWAY_FROM;
+  const usual = hasPerk(state, 'longDay') ? PERK_AWAY_SECONDS : OFFLINE_CAP_SECONDS;
+  const longer = state.longAway && away >= LONG_AWAY_FROM && away > usual;
   if (longer) state.longAway = false;
-  const cap = longer ? LONG_AWAY_SECONDS : OFFLINE_CAP_SECONDS;
+  const cap = longer ? LONG_AWAY_SECONDS : usual;
   const seconds = Math.min(away, cap);
   state.countedTo = now;
   const boosted = Math.min(seconds, boostTimeLeft(state));
@@ -570,6 +581,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
   const { mix, heavy, collector, splitter } = state;
   const awayMix = isUnlocked(state, 'heavy') && seconds > boosted;
   if (awayMix) useMix(state, 'away');
+  if (awayMix && seconds >= AWAY_NOTICED) state.awayMet = true;
   const rest = fastForward(state, seconds - boosted);
   Object.assign(state, { mix, heavy, collector, splitter });
   return {

@@ -2,6 +2,7 @@ import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, MAX_RE
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
 import { clamp } from './numbers.ts';
+import { type PerkId, setPerks } from './perks.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
 import { setTalents, type TalentId } from './talents.ts';
 import { steelCleared, steelEndAfter } from './zones.ts';
@@ -78,6 +79,13 @@ export interface GameState {
   /** Has the player opened the talents since they unlocked? */
   talentsSeen: boolean;
   goals: GoalState;
+  /** The boosts chosen in this run. */
+  perks: PerkId[];
+  /** Did the away mix take over once? Only then can it be changed. And has the player opened it since? */
+  awayMet: boolean;
+  awaySeen: boolean;
+  /** Does the player know that holding a button buys more? */
+  holdTold: boolean;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
   /** Boosts bought lately, fading out with time. They make the next one cost more. */
@@ -121,6 +129,10 @@ export function newGame(now: number): GameState {
     talents: [],
     talentsSeen: false,
     goals: newGoals(),
+    perks: [],
+    awayMet: false,
+    awaySeen: false,
+    holdTold: false,
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
     recentBoosts: 0,
@@ -206,10 +218,17 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   setTalents(s, r.talents); // needs the furthest room and the walls
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
   s.starsFound = int(r.starsFound, MAX_LAYER);
-  s.starsSpent = int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound);
   Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
   s.longAway = r.longAway === true;
   s.goals = goalsFrom(r.goals);
+  setPerks(s, r.perks); // needs the goals and the runs
+  // The fourth goal cost 5 stars before there were boosts for a run. It costs 3 now, so 2 come back.
+  const back = r.perks === undefined && s.goals.fourth ? 2 : 0;
+  s.starsSpent = Math.max(0, int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound) - back);
+  // Who had both mixes from the start keeps them.
+  s.awayMet = r.awayMet === undefined ? s.heavySeen : r.awayMet === true;
+  s.awaySeen = r.awaySeen === undefined ? s.heavySeen : r.awaySeen === true;
+  s.holdTold = r.holdTold === true;
   s.starsSeen = r.starsSeen === true;
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
   s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));

@@ -37,6 +37,8 @@ export function gameAt(room: number, change: Partial<GameState> = {}): GameState
   state.wallsBroken = layer * 4;
   for (const wall of state.walls) Object.assign(wall, { layer, hp: wallHealth(layer) });
   state.goals.seen = true;
+  // Those have tests of their own.
+  Object.assign(state, { awayMet: true, awaySeen: true, holdTold: true });
   return Object.assign(state, change);
 }
 
