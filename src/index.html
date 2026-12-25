@@ -117,13 +117,14 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
 <p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it.</p>
-<p>Now and then a gift appears in the room. It waits until you tap it.</p>
+<p>Now and then a gift appears in the room. It waits until you tap it. One can also be waiting when you come back.</p>
+<p>If you buy Triple speed again and again, it costs more. After 15 minutes of rest it is back at its normal price.</p>
 <p>Power is how hard your balls hit. Payout is how many tokens walls pay.</p>
 <p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
 <p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder.</p>
 <p id="help-collector"><b>Collectors</b> hit weakly, but get paid extra.</p>
 <p id="help-splitter"><b>Splitters</b> become two for 10 seconds after a wall breaks.</p>
-<p id="help-levels"><b>Levels</b> make one kind of ball stronger, and every 25th level doubles its damage.</p>
+<p id="help-levels"><b>Levels</b> make one kind of ball stronger, and every 25th level doubles its damage. Levels are cheap until that kind has caught up with your best one.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly.</p>
 </details>
@@ -201,7 +202,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="balls-title">Your balls</h2>
 <div class="tabs"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
 <div class="kind"><b>Normal</b><b id="normal-count"></b><span>Pay up to 40% more while you play. Only these can be tripled.</span><button class="level" id="normal-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
-<div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span>Slow, but hit much harder.</span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"><button class="level" id="heavy-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
+<div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span id="heavy-about"></span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"><button class="level" id="heavy-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span>Hit weakly, but get paid extra.</span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"><button class="level" id="collector-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <div class="kind" id="splitter-row"><b>Splitter</b><b id="splitter-count"></b><span>Two for 10 s after a wall breaks.</span><input id="splitter" type="range" min="0" step="1" aria-label="How many balls are splitters"><button class="level" id="splitter-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>

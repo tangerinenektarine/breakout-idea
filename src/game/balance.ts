@@ -20,6 +20,16 @@ export const STEEL_DAMAGE = 1 / 3;
 export const HEAVY = { unlockRoom: 25, speed: 0.5, damage: 2.6, boosts: false, radius: 5, pay: 0, steel: 1 };
 
 /**
+ * The first heavy balls are this many times as strong in the room where they unlock, so that a new
+ * player sees what they do, also next to Triple speed. It fades out room by room, and is over at `until`.
+ */
+export const FIRST_HEAVY = { strength: 2.5, until: 60 };
+export function firstHeavy(room: number): number {
+  const left = (FIRST_HEAVY.until - room) / (FIRST_HEAVY.until - HEAVY.unlockRoom);
+  return room < HEAVY.unlockRoom || left <= 0 ? 1 : FIRST_HEAVY.strength ** left;
+}
+
+/**
  * Collectors, relative to a normal ball. Every hit pays by itself, but does little
  * damage, so rooms take much longer. `pay` is a part of the wall's reward, times the
  * part of the wall a normal hit would break. With a COLLECTOR_CURVE below 1, that is
@@ -52,6 +62,30 @@ export const BOOST_SECONDS = 60;
 export const BOOST_MAX_SECONDS = 300;
 /** A boost costs this many seconds of what the balls would earn if all were normal. */
 const BOOST_PRICE_SECONDS = 50;
+/**
+ * Every boost bought soon after others costs more. This many in BOOST_REST_SECONDS stay at the
+ * normal price; the highest price is back to normal after the same time.
+ */
+const BOOSTS_AT_REST = 2;
+export const BOOST_REST_SECONDS = 15 * 60;
+const BOOST_PRICE_GROWTH = 1.4;
+/** The count of recent boosts stops here, so that the price always falls back in time. */
+export const MAX_RECENT_BOOSTS = 3;
+
+/** How many recent boosts still count after this many seconds. */
+export function recentBoostsAfter(recent: number, seconds: number): number {
+  return Math.max(0, recent - (seconds * BOOSTS_AT_REST) / BOOST_REST_SECONDS);
+}
+
+/** How many times the normal price a boost costs. */
+export function boostPriceFactor(recent: number): number {
+  return BOOST_PRICE_GROWTH ** Math.max(0, recent - (BOOSTS_AT_REST - 1));
+}
+
+/** Seconds until a boost is back at its normal price. */
+export function boostRestLeft(recent: number): number {
+  return (Math.max(0, recent - (BOOSTS_AT_REST - 1)) * BOOST_REST_SECONDS) / BOOSTS_AT_REST;
+}
 
 export type UpgradeId = 'power' | 'speed' | 'balls' | 'bounty';
 
@@ -136,8 +170,8 @@ export function wallHealth(layer: number): number {
 const healths = new Map<number, number>();
 
 /**
- * Levels for each kind of ball, from the time that Speed and Extra ball run out. Prices grow so fast
- * that a second kind stays affordable, and so slowly that a favourite is clearly ahead.
+ * Levels for each kind of ball, from the time that Speed and Extra ball run out. Prices grow so slowly
+ * that a jump stays something to look forward to.
  */
 export const BALL_LEVELS_ROOM = 200;
 const BALL_LEVEL = { baseCost: 2e10, costGrowth: 1.3, gain: 1.03 };
@@ -146,8 +180,12 @@ export const JUMP_EVERY = 25;
 export const JUMP = 2;
 export const MAX_BALL_LEVEL = 100_000;
 
-export function ballLevelCost(level: number): number {
-  return clamp(Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level));
+/** Levels up to those of your best kind cost this part of the price, so that a second kind can catch up. */
+const CATCH_UP_PRICE = 0.1;
+
+/** The price of the level after this one, when your best kind has level `best`. */
+export function ballLevelCost(level: number, best = level): number {
+  return clamp(Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level * (level < best ? CATCH_UP_PRICE : 1)));
 }
 
 /** How many times as strong this level makes a ball. */
@@ -229,8 +267,8 @@ export function runBonus(rooms: number): number {
   return Math.floor(10 * (1 + RUN_BONUS_START * (rooms / NEW_RUN_ROOM) ** RUN_BONUS_CURVE) + 1e-9) / 10;
 }
 
-export function boostCost(incomePerSecond: number): number {
-  const raw = Math.max(10, incomePerSecond * BOOST_PRICE_SECONDS);
+export function boostCost(incomePerSecond: number, recent = 0): number {
+  const raw = Math.max(10, incomePerSecond * BOOST_PRICE_SECONDS) * boostPriceFactor(recent);
   // Two significant figures, so the price does not flicker.
   return clamp(Number(raw.toPrecision(2)));
 }
@@ -297,6 +335,8 @@ export const STAR_HOURS = 3;
 export const SURPRISE_EVERY_SECONDS = [30 * 60, 90 * 60] as const;
 /** The very first one comes sooner, so that new players know about them. */
 export const SURPRISE_FIRST_SECONDS = 20 * 60;
+/** Time away counts for this part, so after 8 hours there is one more often than not. Never more than one waits. */
+export const SURPRISE_AWAY = 1 / 8;
 /** Usually it holds the tokens of this many minutes. */
 export const SURPRISE_MINUTES = 10;
 /** How often it holds a star instead. Clearing steel stays the main way to get those. */

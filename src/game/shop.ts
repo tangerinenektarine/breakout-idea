@@ -6,6 +6,7 @@ import {
   BOOST_MAX_SECONDS,
   BOOST_SECONDS,
   boostCost,
+  MAX_RECENT_BOOSTS,
   steelBreakerCost,
   type UpgradeId,
   upgradeCost,
@@ -36,8 +37,12 @@ export function ballLevelsUnlocked(state: GameState): boolean {
   return furthestRoom(state) >= BALL_LEVELS_ROOM;
 }
 
+export function bestBallLevel(state: GameState): number {
+  return Math.max(...KIND_IDS.map((id) => state.ballLevels[id]));
+}
+
 export function nextBallLevelCost(state: GameState, id: KindId): number {
-  return ballLevelCost(state.ballLevels[id]);
+  return ballLevelCost(state.ballLevels[id], bestBallLevel(state));
 }
 
 export function canLevelBall(state: GameState, id: KindId): boolean {
@@ -56,11 +61,11 @@ export function levelBall(state: GameState, id: KindId): boolean {
  * They count as having your best level, so that prices and gifts do not depend on which kind that is.
  */
 export function plainIncome(state: GameState): number {
-  return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: Math.max(...KIND_IDS.map((id) => state.ballLevels[id])) } });
+  return incomePerSecond({ ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } });
 }
 
 export function currentBoostCost(state: GameState): number {
-  return boostCost(plainIncome(state));
+  return boostCost(plainIncome(state), state.recentBoosts);
 }
 
 /** Boosts can be queued, as long as a full one still fits under the limit. */
@@ -71,6 +76,7 @@ export function boostFits(state: GameState): boolean {
 export function buyBoost(state: GameState): boolean {
   if (!boostFits(state) || normalBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
   state.boostSeconds += BOOST_SECONDS;
+  state.recentBoosts = Math.min(MAX_RECENT_BOOSTS, state.recentBoosts + 1);
   return true;
 }
 

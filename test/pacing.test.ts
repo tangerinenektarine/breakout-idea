@@ -4,7 +4,7 @@ import { mixOf, play, switchForSteel } from '../scripts/player.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
 import type { TreatId } from '../src/game/stars.ts';
-import { type GameState, roomOf } from '../src/game/state.ts';
+import { type GameState, newGame, roomOf } from '../src/game/state.ts';
 import type { TalentId } from '../src/game/talents.ts';
 import { isSteel, nextSteel, STEEL_ROOMS } from '../src/game/zones.ts';
 
@@ -191,4 +191,29 @@ test('with talents, the pace still slows down instead of running away', () => {
   const [r1, r4, r8] = play(8 * H, [H, 4 * H, 8 * H], { style: 'cheapest', mix: switchForSteel, talents: ['powerHit', 'breakthrough', 'company'] })
     .marks.map((m) => roomOf(m.state)) as [number, number, number];
   assert.ok((r8 - r4) / 4 < (r4 - r1) / 3 && (r4 - r1) / 3 < r1, `${r1} ${r4} ${r8}`);
+});
+
+test('boosting now and then pays off, and boosting all the time is not much better', () => {
+  const rooms = (last: TalentId, boosts?: number | boolean) => roomOf(play(5 * H, [], { style: 'cheapest', mix: mixOf(0, 0), talents: [...N, last, ...HV], ...(boosts && { boosts }) }).state);
+  const long = [rooms('longBoost'), rooms('longBoost', 900), rooms('longBoost', 240)] as const;
+  const company = [rooms('company'), rooms('company', 900), rooms('company', true)] as const;
+  const text = JSON.stringify({ long, company });
+  assert.ok(long[1] > long[0] * 1.1 && company[1] > company[0] * 1.05, text);
+  assert.ok(long[2] > long[1] && long[2] < long[1] * 1.25, text);
+  assert.ok(company[2] > company[0] * 0.95, `never a trap: ${text}`);
+});
+
+test('the first heavy balls make rooms much faster, also next to Triple speed, and that fades out', () => {
+  const at = (room: number, heavy: number, runs = 0) => {
+    const s = newGame(0);
+    jumpToRoom(s, room);
+    s.runs = runs;
+    mixOf(heavy, 0)(s);
+    return s;
+  };
+  const faster = (room: number, runs = 0) => secondsPerRoom(at(room, 0)) / secondsPerRoom(at(room, 1, runs));
+  assert.ok(faster(26) > 2.5 && secondsPerRoom(at(26, 1)) < secondsPerRoom(at(26, 0), true) * 1.05);
+  for (let room = 26; room < 61; room++) assert.ok(faster(room + 1) < faster(room) * 1.1, `room ${room}`);
+  assert.ok(Math.abs(faster(61) / faster(61, 1) - 1) < 1e-9, 'over by then');
+  assert.ok(faster(30, 1) < 1.5, 'only in the first run');
 });

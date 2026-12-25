@@ -16,6 +16,7 @@ import {
   EARLY_SPLIT_EVERY,
   FINDERS_FEE,
   FIRST_STRIKE,
+  firstHeavy,
   JACKPOT,
   JACKPOT_EVERY,
   MAX_DAMAGE,
@@ -26,6 +27,7 @@ import {
   POWER_HIT_EVERY,
   QUICK_HANDS,
   RARE_FIND,
+  recentBoostsAfter,
   ROOM_H,
   ROOM_W,
   roomBonus,
@@ -153,7 +155,8 @@ export function hitDamage(state: GameState, kind: Kind, layer: number): number {
   const steel = !isSteel(layer) ? 1
     : isHeavy(kind) && hasTalent(state, 'steelDrill') ? STEEL_DRILL
     : layer >= state.breaker ? kind.steel : 1;
-  return Math.max(1, Math.round(power(state, kind) * kind.damage * steel));
+  const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
+  return Math.max(1, Math.round(power(state, kind) * kind.damage * steel * first));
 }
 
 /** First strike counts while more than this part of a wall is left. */
@@ -269,6 +272,7 @@ export function ballSpeed(state: GameState, kind: Kind, boosted: boolean): numbe
 
 /** `open` is false only when this stands in for time away. Move every ball for `seconds`. The path is folded at the walls, so no speed can pass one. */
 export function step(state: GameState, balls: Ball[], seconds: number, open = true): GameEvent[] {
+  state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
   const events: GameEvent[] = [];
   let left = seconds;
   while (left > 0) {
@@ -428,6 +432,7 @@ export interface Progress {
  * one by one, evenly mixed between the kinds: at most a million or two.
  */
 export function fastForward(state: GameState, seconds: number): Progress {
+  state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
   const wallsBefore = state.wallsBroken;
   const roomBefore = roomOf(state);
   const boosted = Math.min(seconds, boostTimeLeft(state));

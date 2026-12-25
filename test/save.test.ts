@@ -25,6 +25,7 @@ test('a save comes back as it was', () => {
   s.mixes = { playing: { heavy: 0, collector: 0.2, splitter: 0 }, away: { heavy: 0.5, collector: 0.25, splitter: 0.25 } };
   s.walls[2] = { layer: 7, hp: 11 };
   s.boostSeconds = 42.5;
+  s.recentBoosts = 1.5;
   assert.equal(save(store, s), true);
   assert.deepEqual(load(store, 999), { state: s, isNew: false });
 });

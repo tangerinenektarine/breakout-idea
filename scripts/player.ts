@@ -2,7 +2,7 @@
 import { ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
-import { breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, currentBoostCost, hasBreaker, isMaxed, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
+import { boostFits, breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, hasBreaker, isMaxed, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type TreatId, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
@@ -33,7 +33,10 @@ function levelValue(state: GameState, id: KindId): number {
 export interface Options {
   /** cheapest: buys whatever it can afford first, and levels a kind with few balls later. value: saves for the best deal. */
   style: 'cheapest' | 'value';
-  /** true: whenever there are tokens left over. A number: two boosts, once in that many seconds. */
+  /**
+   * true: always one running, whatever it costs. A number: two boosts, once in that many seconds.
+   * The player saves up for a boost before buying anything else.
+   */
   boosts?: boolean | number;
   /** Called whenever the player is there, to choose the kinds of balls. */
   mix?: (state: GameState) => void;
@@ -102,8 +105,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
     if (here) {
       if (typeof o.boosts === 'number') {
         if (t % o.boosts === 0) boostsDue = 2;
-        while (boostsDue > 0 && buyBoost(state)) boostsDue -= 1;
-      }
+      } else if (o.boosts && state.boostSeconds <= 0) boostsDue = 1;
       if (o.newRun && canStartNewRun(state) && o.newRun(state)) {
         startNewRun(state);
         balls.length = 0;
@@ -117,10 +119,12 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         openSurprise(state);
       }
       if (o.stars) useStars(state, o.stars);
-      if (o.breaker && breakerUnlocked(state) && !hasBreaker(state) && isSteel(roomOf(state) + 2) && !buyBreaker(state)) continue;
+      while (boostsDue > 0 && buyBoost(state)) boostsDue -= 1;
+      let saving = boostsDue > 0 && normalBalls(state) > 0 && boostFits(state);
+      if (o.breaker && breakerUnlocked(state) && !hasBreaker(state) && isSteel(roomOf(state) + 2) && !buyBreaker(state)) saving = true;
       const kinds = !ballLevelsUnlocked(state) ? []
         : o.levels ?? KIND_IDS.filter((id) => shareOf(state, id) > 0);
-      for (;;) {
+      while (!saving) {
         const offers = [
           ...UPGRADES.filter((u) => !isMaxed(state, u.id)).map(({ id }) => ({ id, cost: nextCost(state, id), share: 1, value: value(state, id), buy: () => buyUpgrade(state, id) })),
           ...kinds.map((id) => ({ id, cost: nextBallLevelCost(state, id), share: shareOf(state, id), value: levelValue(state, id), buy: () => levelBall(state, id) })),
@@ -129,7 +133,6 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         if (!pick.buy()) break;
         run.purchases.push({ t, id: pick.id });
       }
-      if (o.boosts === true && state.boostSeconds <= 0 && state.tokens >= currentBoostCost(state)) buyBoost(state);
     }
     while (pending.length && t >= pending[0]!) run.marks.push({ t: pending.shift()!, state: structuredClone(state) });
   }

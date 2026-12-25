@@ -252,6 +252,25 @@ test('two mixes are kept apart, and a bought ball is always normal', () => {
   assert.deepEqual([early.mix, early.heavy], ['playing', 0]);
 });
 
+test('boosts bought soon after each other cost more, and the price is back after 15 minutes, also when away', () => {
+  const s = withLevels(60, 9, 0, 60);
+  const normal = currentBoostCost(s);
+  const buy = () => { s.tokens = 1e30; const price = currentBoostCost(s); assert.ok(buyBoost(s)); return price / normal; };
+  const prices = [buy(), buy(), buy(), buy(), buy()];
+  assert.deepEqual(prices.slice(0, 2), [1, 1]);
+  assert.ok(prices[2]! > 1.3 && prices[3]! > 1.8 && prices[4] === prices[3], `${prices}`);
+  const later = (away: boolean, seconds: number) => {
+    const t = structuredClone(s);
+    if (away) fastForward(t, seconds);
+    else step(t, [], seconds);
+    Object.assign(t, { walls: structuredClone(s.walls) });
+    return currentBoostCost(t);
+  };
+  assert.equal(later(false, 300), later(true, 300));
+  assert.ok(later(true, 300) > normal && later(true, 300) < currentBoostCost(s));
+  assert.deepEqual([later(false, 900), later(true, 900)], [normal, normal]);
+});
+
 test('a mix that is not in use can be seen and changed without touching the balls in the room', () => {
   const s = withLevels(60, 9, 0, 60);
   setKind(s, 'heavy', 4);
