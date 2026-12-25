@@ -4,6 +4,7 @@
  * never stored. The tuning is in balance.ts.
  */
 import { isUnlocked, normalBalls, type Special } from './kinds.ts';
+import { tally } from './goals.ts';
 import { COMPANY_SPEED, LONG_BOOST, LONG_SPLIT_SECONDS, SPLIT_SECONDS, TALENT_COSTS, TRIPLETS } from './balance.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { zoneOf } from './zones.ts';
@@ -86,7 +87,10 @@ export function toggleTalent(state: GameState, id: TalentId): boolean {
   if (!chosen && !canChoose(state, talent)) return false;
   const stays = (t: Talent) => t.branch !== talent.branch || (chosen ? t.step < talent.step : t.step !== talent.step);
   state.talents = state.talents.filter((other) => stays(TALENTS.find((t) => t.id === other)!));
-  if (!chosen) state.talents.push(id);
+  if (!chosen) {
+    state.talents.push(id);
+    tally(state, 'talent');
+  }
   return true;
 }
 

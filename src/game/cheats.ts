@@ -1,5 +1,6 @@
 /** Shortcuts for test mode. The normal game never uses these. */
 import { expectedBallLevel, expectedLevels, wallHealth } from './balance.ts';
+import { fillGoals } from './goals.ts';
 import { KIND_IDS } from './kinds.ts';
 import { incomePerSecond } from './sim.ts';
 import { type GameState, MAX_LAYER, SIDES } from './state.ts';
@@ -51,4 +52,10 @@ export function makeSurprise(state: GameState, random: () => number): void {
 /** Move the clock back, so the normal time-away code counts the hours. */
 export function pretendAway(state: GameState, hours: number): void {
   state.countedTo -= hours * 3600_000;
+}
+
+/** All open goals are done, ready to collect. */
+export function finishGoals(state: GameState): void {
+  fillGoals(state);
+  for (const open of state.goals.open) open.have = open.goal;
 }

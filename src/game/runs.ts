@@ -24,9 +24,9 @@ export function roomForMoreThan(bonus: number): number {
 
 export function startNewRun(state: GameState): boolean {
   if (!canStartNewRun(state)) return false;
-  const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, surprise, surpriseIn, starsSeen, talents, talentsSeen, countedTo } = state;
+  const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, countedTo } = state;
   const kept = {
-    wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, surprise, surpriseIn, starsSeen, talents, talentsSeen, countedTo,
+    wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, countedTo,
     bonus: nextBonus(state),
     furthest: furthestRoom(state),
     runs: state.runs + 1,

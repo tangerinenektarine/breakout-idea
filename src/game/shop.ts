@@ -12,6 +12,7 @@ import {
   upgradeCost,
   upgradeDef,
 } from './balance.ts';
+import { tally } from './goals.ts';
 import { incomePerSecond } from './sim.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
 import { spendTokens } from './tokens.ts';
@@ -29,6 +30,8 @@ export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
   if (isMaxed(state, id) || !spendTokens(state, nextCost(state, id))) return false;
   state.levels[id] += 1;
   if (id === 'balls') addNormalBall(state);
+  tally(state, 'buy');
+  if (id !== 'speed') tally(state, id === 'bounty' ? 'payout' : id);
   return true;
 }
 
@@ -53,6 +56,7 @@ export function canLevelBall(state: GameState, id: KindId): boolean {
 export function levelBall(state: GameState, id: KindId): boolean {
   if (!canLevelBall(state, id) || !spendTokens(state, nextBallLevelCost(state, id))) return false;
   state.ballLevels[id] += 1;
+  tally(state, 'level');
   return true;
 }
 
@@ -76,6 +80,7 @@ export function boostFits(state: GameState): boolean {
 export function buyBoost(state: GameState): boolean {
   if (!boostFits(state) || normalBalls(state) < 1 || !spendTokens(state, currentBoostCost(state))) return false;
   state.boostSeconds += BOOST_SECONDS;
+  tally(state, 'boost');
   state.recentBoosts = Math.min(MAX_RECENT_BOOSTS, state.recentBoosts + 1);
   return true;
 }
@@ -103,4 +108,5 @@ export function buyBreaker(state: GameState): boolean {
 
 export function giveBreaker(state: GameState): void {
   state.breaker = steelEnd(roomOf(state));
+  tally(state, 'breaker');
 }

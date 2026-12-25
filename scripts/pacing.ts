@@ -104,6 +104,15 @@ if (part('talents')) {
   }
 }
 
+if (part('talents')) {
+  console.log('\nRoom with and without goals   always there: 1 h, 3 h, 6 h   5 min every 4 h: 1 and 3 days');
+  for (const goals of [false, true]) {
+    const rooms = (at: number[], o: Partial<Options>) => play(at.at(-1)!, at, { style: 'cheapest', mix: switchForSteel, goals, ...o }).marks
+      .map((m) => String(roomOf(m.state) + 1).padStart(6)).join('');
+    console.log(`  ${(goals ? 'collects goals' : 'ignores them').padEnd(28)} ${rooms([H, 3 * H, 6 * H], {})}          ${rooms([24 * H, 72 * H], { present: (t) => t % (4 * H) < 300 })}`);
+  }
+}
+
 if (part('runs')) {
   // Each line: a new run whenever the bonus would be this many times the one you have.
   console.log('\nFurthest room with new runs            always there: 6 h, 12 h, 24 h   (runs)   5 min every 4 h: 1, 3, 7 days   (runs)');

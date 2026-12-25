@@ -341,3 +341,12 @@ export const SURPRISE_AWAY = 1 / 8;
 export const SURPRISE_MINUTES = 10;
 /** How often it holds a star instead. Clearing steel stays the main way to get those. */
 export const SURPRISE_STAR_CHANCE = 0.05;
+
+/** Goals appear once this many rooms are cleared: after a minute or so. */
+export const GOALS_ROOM = 2;
+/** Every goal done for the first time gives this much more tokens, for good. */
+export const GOAL_BONUS = 0.01;
+/** And every so many of them also give a star. */
+export const GOAL_STAR_EVERY = 10;
+/** The goals that come after those give the tokens of this many minutes. */
+export const GOAL_REPEAT_MINUTES = 3;

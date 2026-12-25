@@ -36,6 +36,7 @@ export function gameAt(room: number, change: Partial<GameState> = {}): GameState
   for (const id of KIND_IDS) state.ballLevels[id] = expectedBallLevel(layer);
   state.wallsBroken = layer * 4;
   for (const wall of state.walls) Object.assign(wall, { layer, hp: wallHealth(layer) });
+  state.goals.seen = true;
   return Object.assign(state, change);
 }
 
