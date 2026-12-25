@@ -2552,9 +2552,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       const [level, cost, jump] = button.children;
       const now = state.ballLevels[id];
       button.hidden = !open;
-      setText(level, `${now < 1e4 ? "Level" : "Lv"} ${now}`);
+      setText(level, `${now < 1e3 ? "Level" : "Lv"} ${now}`);
       setText(cost, format(nextBallLevelCost(state, id)));
-      setText(jump, now < best ? best < 1e3 ? `Cheap to ${best}` : "Catching up" : `Jump in ${JUMP_EVERY - now % JUMP_EVERY}`);
+      setText(jump, now < best ? best < 100 ? `Cheap to ${best}` : "Catch up" : `Jump in ${JUMP_EVERY - now % JUMP_EVERY}`);
       const can = canLevelBall(state, id);
       const label = `${NAMES[id]}: ${[level, cost, jump].map((e) => e.textContent).join(", ")}`;
       if (button.ariaLabel !== label) button.ariaLabel = label;

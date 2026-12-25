@@ -27,10 +27,10 @@ const drawLevels = () => {
     const [level, cost, jump] = button.children as unknown as HTMLElement[];
     const now = state.ballLevels[id];
     button.hidden = !open;
-    setText(level!, `${now < 10000 ? 'Level' : 'Lv'} ${now}`);
+    setText(level!, `${now < 1000 ? 'Level' : 'Lv'} ${now}`);
     setText(cost!, format(nextBallLevelCost(state, id)));
     // A kind that is behind catches up for a lower price.
-    setText(jump!, now < best ? (best < 1000 ? `Cheap to ${best}` : 'Catching up') : `Jump in ${JUMP_EVERY - (now % JUMP_EVERY)}`);
+    setText(jump!, now < best ? (best < 100 ? `Cheap to ${best}` : 'Catch up') : `Jump in ${JUMP_EVERY - (now % JUMP_EVERY)}`);
     const can = canLevelBall(state, id);
     const label = `${NAMES[id]}: ${[level, cost, jump].map((e) => e!.textContent).join(', ')}`;
     if (button.ariaLabel !== label) button.ariaLabel = label;
