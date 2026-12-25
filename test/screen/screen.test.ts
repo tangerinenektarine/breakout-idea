@@ -338,6 +338,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     const newer = await page.context().newPage();
     await newer.goto(page.url());
     for (let i = 0; i < 10; i++) await newer.tap('#buy-power');
+    assert.equal((await saved()).levels.power, gameAt(60).levels.power + 10, 'stored at once');
     await page.waitForSelector('#play-here');
     const before = await text('#token-count');
     await page.waitForTimeout(5500); // longer than the time between two saves
@@ -402,6 +403,10 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(tokens < 1e15);
       await page.reload();
       assert.equal(await text('#walls'), 'Breaker set');
+    });
+    await withPhone({ save: gameAt(220, { ...seen, breakerSeen: true }) }, async ({ text, tap }) => {
+      await tap('#where');
+      assert.equal(await text('#breaker-rooms'), 'room 220');
     });
     await withPhone({ save: gameAt(215, { ...seen, breakerSeen: true, tokens: 1e15 }) }, async ({ text, tap }) => {
       await tap('#where');
@@ -552,10 +557,19 @@ describe('on a phone', { concurrency: 3 }, () => {
 
   test('a later run has goals of its own that stand out, and cannot be swapped', async () => {
     const save = gameAt(150, { runs: 1, furthest: 330, bonus: 3, heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true });
+    save.goals.done = GOALS.slice(0, 9).map((g) => g.id);
+    save.goals.seen = false;
+    await withPhone({ save: { ...save, goals: { ...save.goals, done: [], aside: { id: 'rooms25', goal: 25, have: 3, again: false } } } }, async ({ text, tap }) => {
+      await tap('#new-goals');
+      assert.equal(await text('#goals-swap'), 'One goal waits until the green ones are done. You can swap one goal for free.');
+    });
     await withPhone({ save }, async ({ page, text, tap, tapAgain }) => {
-      await tap('#goals-open');
+      assert.equal(await text('#new-goals'), 'New: goals for this run');
+      await tap('#new-goals');
       assert.equal(await page.locator('.goal:visible').count(), 3);
       assert.equal(await page.locator('.goal.run').count(), 1);
+      assert.equal(await text('#goals-swap'), 'Goal 10 also gives a star. You can swap one goal for free.');
+      assert.ok(!(await page.locator('.goal small').allInnerTexts()).some((small) => small.includes('★')));
       assert.equal(await text('.goal.run b'), 'Reach room 70');
       assert.match(await text('.goal.run small'), /^New run 1\/4 · 70 \/ 70 · .* tokens$/);
       await tap('.goal.run button');

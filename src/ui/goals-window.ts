@@ -1,6 +1,6 @@
 /** Goals: the button that shows how it is going, and the window to collect and swap them. */
 import { STAR_COST } from '../game/balance.ts';
-import { canReplace, collectGoal, fillGoals, goalBonus, goalsUnlocked, isDone, type Metric, metricOf, MOST_OPEN_GOALS, neededOfEach, needsNoNormal, type OpenGoal, rewardOf, RUN_GOAL_COUNT, swapGoal, unfinished } from '../game/goals.ts';
+import { canReplace, collectGoal, fillGoals, goalBonus, goalsUnlocked, isDone, type Metric, metricOf, MOST_OPEN_GOALS, neededOfEach, needsNoNormal, nextStarGoal, type OpenGoal, rewardOf, RUN_GOAL_COUNT, swapGoal, unfinished } from '../game/goals.ts';
 import { normalBalls } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { canUseStars, starsEarned, starsLeft, useStars } from '../game/stars.ts';
@@ -55,7 +55,8 @@ const percent = (part: number): string => `${Math.round(part * 100)}%`;
 
 function rewardText(open: OpenGoal): string {
   const { bonus, tokens, star } = rewardOf(game.state, open);
-  return `${open.double ? 'double: ' : ''}${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens`}${star ? ' and\u00a0★' : ''}`;
+  // Any of these can be the one that gives a star, so the line below says that, and not all of them.
+  return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens${star ? ' and\u00a0★' : ''}`}`;
 }
 
 /** Why the rooms you clear now do not count for this goal, if the goal itself does not make that clear. */
@@ -121,7 +122,7 @@ export function drawGoals(): void {
     root.classList.toggle('run', !!open.run);
     setText(name, text(open));
     fill.style.transform = `scaleX(${open.have / open.goal})`;
-    setText(about, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ''}${progress(open)} · ${(!done && paused(open)) || rewardText(open)}`);
+    setText(about, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ''}${progress(open)} · ${open.double ? 'double: ' : ''}${(!done && paused(open)) || rewardText(open)}`);
     setText(act, done ? 'Collect' : 'Swap');
     const useless = !done && !(goals.swap && canReplace(open));
     act.classList.toggle('off', useless);
@@ -136,7 +137,7 @@ export function drawGoals(): void {
   setText(fresh, sure ? 'Tap again' : `New goals: ${STAR_COST.newGoals}\u00a0★`);
   const count = unfinished(state);
   setText($('goals-swap'), sure ? `${count === 1 ? 'Another goal that gives' : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.`
-    : goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.');
+    : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : goals.aside ? 'One goal waits until the green ones are done. ' : ''}${goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.'}`);
 }
 
 export function setUpGoals(): void {

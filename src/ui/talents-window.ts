@@ -25,7 +25,7 @@ const about: Record<TalentId, (state: GameState) => string> = {
   longBoost: () => `Triple speed lasts ${formatDuration(BOOST_SECONDS * LONG_BOOST)} instead of ${formatDuration(BOOST_SECONDS)}.`,
   company: (s) => {
     const others = Math.max(0, normalBalls(s) - 1);
-    return `Each normal ball makes the others ${percent(COMPANY_SPEED)} faster. With your ${others + 1}: ${percent(COMPANY_SPEED * others)}.`;
+    return `Each normal ball makes the others ${percent(COMPANY_SPEED)} faster. With your ${normalBalls(s)}: ${percent(COMPANY_SPEED * others)}.`;
   },
   firstStrike: () => `Heavy balls hit ${percent(FIRST_STRIKE - 1)} harder while a wall has more than half left.`,
   steelDrill: () => `Heavy balls hit steel ${times(STEEL_DRILL)} as hard.`,

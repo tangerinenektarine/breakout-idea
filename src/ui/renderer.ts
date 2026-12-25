@@ -126,8 +126,8 @@ export class Renderer {
         continue;
       }
       if (e.milestone > 0) {
-        this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 2.6, size: 9 });
-        this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone)} bonus`, life: 2.6, size: 9 });
+        this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 4, size: 9 });
+        this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone)} bonus`, life: 4, size: 9 });
       }
       // The last room of steel is never a milestone, so there is space.
       if (e.stars > 0) this.announce('★ You got a star');

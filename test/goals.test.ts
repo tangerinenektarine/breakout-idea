@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { play, switchForSteel } from '../scripts/player.ts';
 import { ballCountAt, BOOST_MAX_SECONDS, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM } from '../src/game/balance.ts';
 import { finishGoals, jumpToRoom } from '../src/game/cheats.ts';
-import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, type Metric, metricOf, neededOfEach, nextStarGoal, type OpenGoal, RUN_GOAL_COUNT, sortOf, swapGoal, tallyRoom, unfinished } from '../src/game/goals.ts';
+import { collectGoal, fillGoals, GOALS, goalBonus, goalsFrom, isDone, type Metric, metricOf, neededOfEach, nextStarGoal, type OpenGoal, rewardOf, RUN_GOAL_COUNT, sortOf, swapGoal, tallyRoom, unfinished } from '../src/game/goals.ts';
 import { isUnlocked, setKind, SPECIALS } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { ballLevelsUnlocked, buyUpgrade, plainIncome } from '../src/game/shop.ts';
@@ -160,7 +160,7 @@ test('goals are kept in a new run and in a save', () => {
   collectGoal(s, 0);
   const goals = structuredClone(s.goals);
   assert.ok(startNewRun(s));
-  assert.deepEqual(s.goals, { ...goals, shares: null });
+  assert.deepEqual(s.goals, { ...goals, shares: null, seen: false });
   assert.deepEqual(reload(s).goals, s.goals);
 });
 
@@ -315,6 +315,9 @@ test('repeated goals ask for less when rooms take long', () => {
     return walls ? walls.goal / 4 : s.goals.open.find((g) => metricOf(g) === 'rooms')!.goal;
   };
   const usual = rooms();
+  setKind(s, 'collector', 99);
+  s.ballLevels.collector = 0;
+  assert.equal(rooms(), usual, 'a weak mix of balls for a moment changes nothing');
   s.levels.power -= 30;
   const slow = rooms();
   s.levels.power -= 60;
@@ -339,4 +342,37 @@ test('a room counts only with the same mix from start to end, and buying a ball 
   assert.equal(s.goals.open[0]!.have, 0);
   while (roomOf(s) === room + 1) fastForward(s, 5);
   assert.equal(s.goals.open[0]!.have, 1);
+});
+
+test('a goal keeps the tokens from when it was done', () => {
+  const s = gameAt(400);
+  s.goals.open = [open('buy5', 5, 4, true), { ...open('walls10', 160, 160, true), double: true }, open('rooms5', 40, 0, true)];
+  fillGoals(s);
+  const [before, done] = [plainIncome(s), rewardOf(s, s.goals.open[1]!).tokens];
+  assert.equal(done, Math.round(before * 2 * GOAL_REPEAT_MINUTES * 60));
+  s.tokens = 1e60;
+  buyUpgrade(s, 'power');
+  const pay = rewardOf(s, s.goals.open[0]!).tokens;
+  assert.equal(pay, Math.round(plainIncome(s) * GOAL_REPEAT_MINUTES * 60));
+  s.levels.power += 40;
+  assert.ok(rewardOf(s, s.goals.open[2]!).tokens > 10 * pay, 'one that is not done follows your income');
+  assert.deepEqual([0, 1].map((i) => rewardOf(s, s.goals.open[i]!).tokens), [pay, done]);
+  assert.deepEqual(reload(s).goals, s.goals);
+  s.tokens = 0;
+  collectGoal(s, 0);
+  assert.equal(s.tokens, pay);
+});
+
+test('which balls were in the room is kept in a save', () => {
+  const s = gameAt(160);
+  s.goals.open = [open('onlyHeavy5', 10)];
+  fastForward(s, 1); // only normal balls
+  setKind(s, 'heavy', 99);
+  const loaded = reload(s);
+  assert.deepEqual(loaded.goals.shares, s.goals.shares);
+  tallyRoom(loaded, 160, false);
+  assert.equal(loaded.goals.open[0]!.have, 0);
+  tallyRoom(loaded, 161, false);
+  assert.equal(loaded.goals.open[0]!.have, 1);
+  assert.equal(goalsFrom({ shares: { normal: [0, 7], heavy: 'x' } }).shares, null);
 });
