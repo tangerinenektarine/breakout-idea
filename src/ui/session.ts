@@ -1,5 +1,5 @@
 /** The game being played right now, and storing it on the device. */
-import { deviceStore, GAME_KEY, load, save, TEST_KEY } from '../game/save.ts';
+import { claim, deviceStore, GAME_KEY, load, save, takenOver, TEST_KEY } from '../game/save.ts';
 import { type Ball, scatterBalls, syncBalls } from '../game/sim.ts';
 import type { GameState } from '../game/state.ts';
 import { $ } from './dom.ts';
@@ -10,6 +10,10 @@ export const testMode = location.hash === '#test';
 export const saveKey = testMode ? TEST_KEY : GAME_KEY;
 
 const store = deviceStore();
+const tab = `${Date.now()}-${Math.random()}`;
+const claimed = claim(store, tab, saveKey);
+/** Is the game open in a newer tab? Then this one stands still and saves nothing. */
+export const elsewhere = (): boolean => claimed && takenOver(store, tab, saveKey);
 
 export const game = {
   state: load(store, Date.now(), saveKey).state,
@@ -19,6 +23,7 @@ export const game = {
 export const renderer = new Renderer($<HTMLCanvasElement>('view'));
 
 export function persist(): void {
+  if (elsewhere()) return;
   $('warning').hidden = save(store, game.state, saveKey);
 }
 

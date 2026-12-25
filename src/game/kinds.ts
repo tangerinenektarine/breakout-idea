@@ -97,6 +97,22 @@ export function useMix(state: GameState, id: MixId): void {
   applyMix(state);
 }
 
+/** The game as it would be with this mix in use. For looking at a mix without changing the game. */
+export function withMix(state: GameState, id: MixId): GameState {
+  if (id === state.mix) return state;
+  const other = { ...state, mixes: { ...state.mixes } };
+  useMix(other, id);
+  return other;
+}
+
+/** Like setKind, for either mix. The balls in the room only change when that mix is in use. */
+export function setKindIn(state: GameState, mix: MixId, id: Special, count: number): void {
+  const target = withMix(state, mix);
+  setKind(target, id, count);
+  state.mixes = target.mixes;
+  state.refill = target.refill;
+}
+
 /** Heavy balls come first, then splitters, normal ones and collectors. After those come the other parts of splitters. */
 export function kindOfBall(state: GameState, index: number): Kind {
   const balls = ballCountAt(state.levels.balls);

@@ -63,7 +63,7 @@ mixButton.innerHTML = '<b></b><svg width="18" height="16" viewBox="0 0 18 16" fi
 mixButton.addEventListener('click', () => chooseMix(game.state.mix === 'away' ? 'playing' : 'away'));
 $('shop').append(mixButton);
 
-export function chooseMix(id: MixId): void {
+function chooseMix(id: MixId): void {
   useMix(game.state, id);
   persist();
   drawHud();

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, paidByWear, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
-import { isUnlocked, kindOfBall, NORMAL, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
+import { isUnlocked, kindOfBall, NORMAL, normalBalls, setKind, setKindIn, useMix, withMix } from '../src/game/kinds.ts';
 import { format, MAX } from '../src/game/numbers.ts';
 import { buyBreaker, currentBreakerCost, hasBreaker, buyBoost, buyUpgrade, currentBoostCost } from '../src/game/shop.ts';
 import { type Ball, ballSpeed, catchUp, damagedSide, fastForward, hitDamage, hitPay, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
@@ -250,6 +250,21 @@ test('two mixes are kept apart, and a bought ball is always normal', () => {
   const early = withLevels(0, 3, 0, 3);
   useMix(early, 'away');
   assert.deepEqual([early.mix, early.heavy], ['playing', 0]);
+});
+
+test('a mix that is not in use can be seen and changed without touching the balls in the room', () => {
+  const s = withLevels(60, 9, 0, 60);
+  setKind(s, 'heavy', 4);
+  s.refill = 30;
+  const room = (g: GameState) => [g.mix, g.heavy, g.collector, normalBalls(g)];
+  assert.deepEqual(room(withMix(s, 'away')), ['away', 5, 5, 0]);
+  assert.equal(s.mixes.away, null, 'looking changes nothing');
+  setKindIn(s, 'away', 'collector', 2);
+  assert.deepEqual(room(s), ['playing', 4, 0, 6]);
+  assert.equal(s.refill, 30);
+  assert.deepEqual(room(withMix(s, 'away')), ['away', 5, 2, 3]);
+  setKindIn(s, 'playing', 'heavy', 1);
+  assert.deepEqual([...room(s), s.refill], ['playing', 1, 0, 9, 0]);
 });
 
 test('the away mix takes over by itself, after a running boost, and the playing mix is back afterwards', () => {

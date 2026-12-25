@@ -36,7 +36,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:94px 1fr 30px;gap:0 8px;align-items:center;margin-bottom:8px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span{grid-column:1/-1}.kind b:nth-of-type(2){grid-column:3;grid-row:1;text-align:right}.kind input{grid-column:2;grid-row:1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
-#mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
+#mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix.away :is(th,td):nth-child(3){visibility:hidden}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
 .kind input{display:block;width:100%;height:40px;margin:0;accent-color:var(--can);touch-action:none}
 #level-note{display:none}.levels #level-note{display:block}
 .levels .kind{grid-template-columns:minmax(0,1fr) auto 84px;gap:0 10px;margin-bottom:10px}.levels .kind>b:first-child{grid-column:1;grid-row:1}.levels .kind>b:nth-of-type(2){grid-column:2;grid-row:1}.levels .kind input{grid-column:1/3;grid-row:2}.levels .kind>span{grid-column:1/3;grid-row:3}
@@ -115,9 +115,15 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks. Half of what a wall pays comes while it wears down, and the rest when it breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
-<p>Steel walls come in some rooms after room 100. Heavy balls hit them best. After the first ones, tap the label under the room number to buy a steel breaker.</p>
+<p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
 <p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it.</p>
 <p>Now and then a gift appears in the room. It waits until you tap it.</p>
+<p>Power is how hard your balls hit. Payout is how many tokens walls pay.</p>
+<p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
+<p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder.</p>
+<p id="help-collector"><b>Collectors</b> hit weakly, but get paid extra.</p>
+<p id="help-splitter"><b>Splitters</b> become two for 10 seconds after a wall breaks.</p>
+<p id="help-levels"><b>Levels</b> make one kind of ball stronger, and every 25th level doubles its damage.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p>Hold an upgrade to buy it repeatedly.</p>
 </details>
@@ -133,18 +139,23 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="run-what"></p>
 <div id="run-terms">
 <p><b>You lose</b> your tokens, your upgrades, the levels of your balls and the rooms you cleared.</p>
-<p><b>You keep</b> the bonus, your furthest room (<span id="run-furthest"></span>), your stars, talents, both mixes and the balls you unlocked.</p>
+<p><b>You keep</b> the bonus, your furthest room (<span id="run-furthest"></span>), your stars, talents, both mixes and the balls you unlocked.<span id="run-breaker"> Your steel breaker waits for the first steel walls.</span></p>
 </div>
 <p id="run-hint">This is only a small step up. Play further first, and a new run gives you much more.</p>
 <button id="run-start" type="button">Start a new run</button>
 <button id="run-close" type="button" class="plain">Not now</button>
+</dialog>
+<dialog id="elsewhere" aria-labelledby="elsewhere-title">
+<h2 id="elsewhere-title">Open in another tab</h2>
+<p>The game is running in another tab or window, so this one has stopped. Your progress is safe.</p>
+<button id="play-here" type="button">Play here instead</button>
 </dialog>
 <dialog id="steel" aria-labelledby="steel-title">
 <h2 id="steel-title">Steel walls</h2>
 <svg viewBox="0 0 291 74" aria-hidden="true"><rect x="2" y="2" width="55" height="26" fill="#8f99a9"/><rect x="2" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="9" cy="8" r="2.2" fill="#444c59"/><circle cx="9" cy="19" r="2.2" fill="#444c59"/><circle cx="50" cy="8" r="2.2" fill="#444c59"/><circle cx="50" cy="19" r="2.2" fill="#444c59"/><rect x="60" y="2" width="55" height="26" fill="#8f99a9"/><rect x="60" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="67" cy="8" r="2.2" fill="#444c59"/><circle cx="67" cy="19" r="2.2" fill="#444c59"/><circle cx="108" cy="8" r="2.2" fill="#444c59"/><circle cx="108" cy="19" r="2.2" fill="#444c59"/><rect x="118" y="2" width="55" height="26" fill="#8f99a9"/><rect x="118" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="125" cy="8" r="2.2" fill="#444c59"/><circle cx="125" cy="19" r="2.2" fill="#444c59"/><circle cx="166" cy="8" r="2.2" fill="#444c59"/><circle cx="166" cy="19" r="2.2" fill="#444c59"/><rect x="176" y="2" width="55" height="26" fill="#8f99a9"/><rect x="176" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="183" cy="8" r="2.2" fill="#444c59"/><circle cx="183" cy="19" r="2.2" fill="#444c59"/><circle cx="224" cy="8" r="2.2" fill="#444c59"/><circle cx="224" cy="19" r="2.2" fill="#444c59"/><rect x="234" y="2" width="55" height="26" fill="#8f99a9"/><rect x="234" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="241" cy="8" r="2.2" fill="#444c59"/><circle cx="241" cy="19" r="2.2" fill="#444c59"/><circle cx="282" cy="8" r="2.2" fill="#444c59"/><circle cx="282" cy="19" r="2.2" fill="#444c59"/><path d="M96 70 L150 46" stroke="#9aa3b2" stroke-width="14" stroke-linecap="round" opacity=".35"/><circle cx="150" cy="45" r="13" fill="#8791a1"/><circle cx="145" cy="40" r="5" fill="#fff"/></svg>
 <p><b id="steel-rooms"></b> So are 10 rooms in every 100 after that.</p>
 <p>Heavy balls hit steel as hard as any other wall. Other balls do only a third of their damage.</p>
-<p>Change your mix for those rooms, or take it slowly. Zoom out to see them coming.</p>
+<p id="steel-advice">Change your mix for those rooms, or take it slowly. Zoom out to see them coming.</p>
 <button id="steel-close" type="button">Got it</button>
 </dialog>
 <dialog id="breaker" aria-labelledby="breaker-title">
@@ -195,7 +206,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <div class="kind" id="splitter-row"><b>Splitter</b><b id="splitter-count"></b><span>Two for 10 s after a wall breaks.</span><input id="splitter" type="range" min="0" step="1" aria-label="How many balls are splitters"><button class="level" id="splitter-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
 <p id="level-note">Levels add damage, and pay for collectors. Every 25th level is a jump: double damage.</p>
-<p>The away mix takes over when you leave.</p>
+<p id="mix-note"></p>
 <div class="pair"><button id="talents-open" type="button" class="outline">Talents</button><button id="balls-close" type="button">Done</button></div>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">
@@ -675,6 +686,18 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (!isUnlocked(state, "heavy")) return;
     state.mix = id;
     applyMix(state);
+  }
+  function withMix(state, id) {
+    if (id === state.mix) return state;
+    const other = { ...state, mixes: { ...state.mixes } };
+    useMix(other, id);
+    return other;
+  }
+  function setKindIn(state, mix, id, count) {
+    const target = withMix(state, mix);
+    setKind(target, id, count);
+    state.mixes = target.mixes;
+    state.refill = target.refill;
   }
   function kindOfBall(state, index) {
     const balls = ballCountAt(state.levels.balls);
@@ -1195,14 +1218,29 @@ dialog button.quiet{background:none;color:#ff8a80}
   var setText = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
+  var READ_MS = 800;
+  function secondTap() {
+    let asked = 0;
+    const ask = () => {
+      asked = performance.now();
+    };
+    return {
+      ask,
+      tooSoon() {
+        const soon = performance.now() - asked < READ_MS;
+        if (soon) ask();
+        return soon;
+      }
+    };
+  }
   function onTapOrHold(button, action) {
     let timer = 0;
     let times2 = 0;
     const release = () => window.clearTimeout(timer);
     const repeat = () => {
-      action(times2);
+      const more = action(times2);
       times2 += 1;
-      timer = window.setTimeout(repeat, 90);
+      if (more !== false) timer = window.setTimeout(repeat, 90);
     };
     button.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -1256,6 +1294,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       furthest: furthestRoom(state),
       runs: state.runs + 1,
       newRunSeen: true,
+      breaker: hasBreaker(state) ? steelEnd(0) : 0,
+      // it may have cost a star, so it waits for the first steel
       refill: Math.max(state.refill, ballCountAt(state.levels.balls))
     };
     Object.assign(state, newGame(countedTo), kept);
@@ -1294,6 +1334,23 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
     const spare = read(store3, spareKey(key), now);
     return spare ? { state: spare.state, isNew: false } : { state: newGame(now), isNew: true };
+  }
+  var tabKey = (key) => `${key}/tab`;
+  function claim(store3, tab2, key = GAME_KEY) {
+    try {
+      store3?.setItem(tabKey(key), tab2);
+      return store3?.getItem(tabKey(key)) === tab2;
+    } catch {
+      return false;
+    }
+  }
+  function takenOver(store3, tab2, key = GAME_KEY) {
+    try {
+      const owner = store3?.getItem(tabKey(key));
+      return !!owner && owner !== tab2;
+    } catch {
+      return false;
+    }
   }
   function save(store3, state, key = GAME_KEY) {
     if (!store3) return false;
@@ -1899,6 +1956,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   var testMode = location.hash === "#test";
   var saveKey = testMode ? TEST_KEY : GAME_KEY;
   var store = deviceStore();
+  var tab = `${Date.now()}-${Math.random()}`;
+  var claimed = claim(store, tab, saveKey);
+  var elsewhere = () => claimed && takenOver(store, tab, saveKey);
   var game = {
     state: load(store, Date.now(), saveKey).state,
     balls: [],
@@ -1907,6 +1967,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   };
   var renderer = new Renderer($("view"));
   function persist() {
+    if (elsewhere()) return;
     $("warning").hidden = save(store, game.state, saveKey);
   }
   function placeBalls() {
@@ -2133,6 +2194,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const last = steelEnd(room);
     setText($("breaker-rooms"), `rooms ${formatCount(nextSteel(room) + 1)} to ${formatCount(last)}`);
     $("breaker-tip").hidden = has;
+    setText($("breaker-tip"), ballLevelsUnlocked(state) ? "Heavy balls do that already. But with few levels they can be slower than your best balls, also on steel." : "Heavy balls do that already, so it helps most if you keep normal balls or collectors.");
     $("breaker-status").hidden = !has;
     setText($("breaker-status"), steel2 ? `It is working now, until you clear room ${formatCount(last)}.` : "You have it. It starts by itself when you reach the steel.");
     const buy = $("breaker-buy");
@@ -2293,6 +2355,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/ui/stars-window.ts
   var dialog2 = $("stars");
   var sure = null;
+  var second = secondTap();
   var starCount = (n) => `${formatCount(n)} ${n === 1 ? "star" : "stars"}`;
   var about = {
     breaker: (s) => !breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? "You already have one." : `All your balls hit steel fully in rooms ${formatCount(nextSteel(roomOf(s)) + 1)} to ${formatCount(steelEnd(roomOf(s)))}.`,
@@ -2336,8 +2399,9 @@ dialog button.quiet{background:none;color:#ff8a80}
         if (!canUseStars(game.state, id)) return;
         if (sure !== id) {
           sure = id;
+          second.ask();
           setText($("stars-note"), "");
-        } else {
+        } else if (!second.tooSoon()) {
           const tokens = treatIncome(game.state);
           useStars(game.state, id);
           sure = null;
@@ -2368,7 +2432,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (!dialog3.open) dialog3.showModal();
   }
   function setUpAway() {
-    $("away-close").addEventListener("click", () => $("away").close());
+    $("away-close").addEventListener("click", () => {
+      $("away").close();
+      $("app").inert = true;
+      window.setTimeout(() => {
+        $("app").inert = false;
+      }, 400);
+    });
   }
 
   // src/ui/backup.ts
@@ -2376,6 +2446,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var backupText = $("backup-text");
   var say = (text) => setText($("backup-note"), text);
   var found = null;
+  var second2 = secondTap();
   var forget = () => {
     found = null;
     setText($("restore"), "Restore progress");
@@ -2408,6 +2479,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     $("restore").addEventListener("click", () => {
       if (found) {
+        if (second2.tooSoon()) return;
         found.countedTo = Date.now();
         replaceGame(found);
         refresh();
@@ -2426,11 +2498,13 @@ dialog button.quiet{background:none;color:#ff8a80}
       found = result.state;
       const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens${s.bonus > 1 ? ` and a ×${s.bonus} bonus` : ""}`);
       say(`The text holds ${then}. It replaces what you have now: ${now}.`);
+      second2.ask();
       setText($("restore"), "Tap again to replace");
     });
   }
 
   // src/ui/balls-window.ts
+  var shown = "playing";
   var slider = (id) => $(id);
   var NAMES = { normal: "Normal", heavy: "Heavy", collector: "Collector", splitter: "Splitter" };
   var levelButton = (id) => $(`${id}-level`);
@@ -2443,7 +2517,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const [level, cost, jump] = button.children;
       const now = state.ballLevels[id];
       button.hidden = !open;
-      setText(level, `Level ${now}`);
+      setText(level, `${now < 1e4 ? "Level" : "Lv"} ${now}`);
       setText(cost, format(nextBallLevelCost(state, id)));
       setText(jump, `Jump in ${JUMP_EVERY - now % JUMP_EVERY}`);
       const can = canLevelBall(state, id);
@@ -2454,8 +2528,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
   };
   var drawChoice = () => {
-    const { state } = game;
-    for (const id of ["playing", "away"]) $(`use-${id}`).setAttribute("aria-pressed", String(state.mix === id));
+    const state = withMix(game.state, shown);
+    for (const id of ["playing", "away"]) $(`use-${id}`).setAttribute("aria-pressed", String(shown === id));
+    setText($("mix-note"), shown === game.state.mix ? "The away mix takes over when you leave." : shown === "away" ? "For when you leave. Your game keeps the playing mix until then." : "Your game is using the away mix now.");
+    $("mix").classList.toggle("away", shown === "away");
     setText($("normal-count"), String(normalBalls(state)));
     for (const id of SPECIALS) {
       $(`${id}-row`).hidden = !isUnlocked(state, id);
@@ -2468,7 +2544,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (const boosted of [false, true]) {
       const end = boosted ? "-boosted" : "";
       const time = secondsPerRoom(state, boosted);
-      const income = incomePerSecond(state, boosted, state.mix === "playing");
+      const income = incomePerSecond(state, boosted, shown === "playing");
       setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
       setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : "over a day");
     }
@@ -2479,6 +2555,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (isUnlocked(state, "collector")) state.collectorSeen = true;
     if (isUnlocked(state, "splitter")) state.splitterSeen = true;
     if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
+    shown = state.mix;
+    for (const id of KIND_IDS) levelButton(id).classList.remove("jumped");
     drawChoice();
     drawHud();
     const dialog3 = $("balls");
@@ -2491,7 +2569,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("new-balls").addEventListener("click", openBalls);
     for (const id of SPECIALS) {
       slider(id).addEventListener("input", () => {
-        setKind(game.state, id, Number(slider(id).value));
+        setKindIn(game.state, shown, id, Number(slider(id).value));
         drawChoice();
         drawHud();
       });
@@ -2502,7 +2580,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         const before = game.state.ballLevels[id];
         for (let n = times2 < 10 ? 1 : 3; n > 0 && levelBall(game.state, id); n--) if (game.state.ballLevels[id] % JUMP_EVERY === 0) break;
         const now = game.state.ballLevels[id];
-        if (now === before) return;
+        if (now === before) return true;
         const jumped = now % JUMP_EVERY === 0;
         hearTap(jumped ? "milestone" : "buy");
         if (jumped) {
@@ -2512,12 +2590,13 @@ dialog button.quiet{background:none;color:#ff8a80}
         }
         drawChoice();
         drawHud();
+        return !jumped;
       });
       button.addEventListener("animationend", () => button.classList.remove("jumped"));
     }
     for (const id of ["playing", "away"]) {
       $(`use-${id}`).addEventListener("click", () => {
-        chooseMix(id);
+        shown = id;
         drawChoice();
       });
     }
@@ -2565,24 +2644,36 @@ dialog button.quiet{background:none;color:#ff8a80}
     replaceGame(newGame(Date.now()));
     refresh();
   }
+  function drawKinds() {
+    $("help-normal").hidden = !isUnlocked(game.state, "heavy");
+    for (const id of SPECIALS) $(`help-${id}`).hidden = !isUnlocked(game.state, id);
+    $("help-levels").hidden = !ballLevelsUnlocked(game.state);
+  }
   function setUpMenu() {
     const menu = $("menu");
     const restart = $("restart");
+    const second4 = secondTap();
+    const drawWalls = () => setText($("menu-walls"), `${wallsBroken(game.state)} so far.`);
     $("menu-open").addEventListener("click", () => {
       restart.textContent = ERASE;
-      setText($("menu-walls"), `${wallsBroken(game.state)} so far.`);
+      drawWalls();
+      drawKinds();
       const { state } = game;
       $("run-open").hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
       $("menu-run").hidden = state.runs === 0;
       setText($("menu-run"), `Run ${state.runs + 1}, with ×${state.bonus} tokens. Furthest room: ${formatCount(furthestRoom(state) + 1)}.`);
       menu.showModal();
+      const timer = window.setInterval(drawWalls, 250);
+      menu.addEventListener("close", () => window.clearInterval(timer), { once: true });
     });
     $("menu-close").addEventListener("click", () => menu.close());
     restart.addEventListener("click", () => {
       if (restart.textContent === ERASE) {
         restart.textContent = "Tap again to erase everything";
+        second4.ask();
         return;
       }
+      if (second4.tooSoon()) return;
       startOver();
       menu.close();
     });
@@ -2591,6 +2682,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/ui/run-window.ts
   var SMALL_STEP = 1.5;
   var sure2 = false;
+  var second3 = secondTap();
   function draw() {
     const { state } = game;
     const can = canStartNewRun(state);
@@ -2599,6 +2691,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("run-what"), !can ? `This is your bonus on all tokens you earn. Clear room ${formatCount(roomForMoreThan(state.bonus))} to make it bigger with a new run.` : state.runs === 0 ? `Go back to room 1, and earn ${bonus} times the tokens from then on. For good.` : `Go back to room 1, and earn ×${bonus} from then on instead of ×${state.bonus}. For good.`);
     $("run-terms").hidden = !can;
     setText($("run-furthest"), formatCount(furthestRoom(state) + 1));
+    $("run-breaker").hidden = !hasBreaker(state);
     $("run-hint").hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
     $("run-start").hidden = !can;
     setText($("run-start"), sure2 ? "Tap again. This can’t be undone" : "Start a new run");
@@ -2622,9 +2715,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("run-start").addEventListener("click", () => {
       if (!sure2) {
         sure2 = true;
+        second3.ask();
         draw();
         return;
       }
+      if (second3.tooSoon()) return;
       if (startNewRun(game.state)) {
         replaceGame(game.state);
         refresh();
@@ -2640,6 +2735,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       game.state.steelSeen = true;
       const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
       setText($("steel-rooms"), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
+      if (ballLevelsUnlocked(game.state)) {
+        setText($("steel-advice"), "Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix.");
+      }
       drawHud();
       persist();
       dialog3.showModal();
@@ -2700,10 +2798,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("talent-next"), `Clear room ${formatCount(next)} for the next point.`);
     if (!branchOpen(state, branch)) branch = "normal";
     for (const id of BRANCHES) {
-      const tab = $(`branch-${id}`);
-      tab.hidden = !branchOpen(state, id);
-      tab.setAttribute("aria-pressed", String(id === branch));
-      tab.classList.toggle("dot", talentWaiting(state, [id]));
+      const tab2 = $(`branch-${id}`);
+      tab2.hidden = !branchOpen(state, id);
+      tab2.setAttribute("aria-pressed", String(id === branch));
+      tab2.classList.toggle("dot", talentWaiting(state, [id]));
       $(`tree-${id}`).hidden = id !== branch;
     }
     for (const { talent, root, cost, text } of cards) {
@@ -2720,9 +2818,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   function buildTree() {
     for (const branch2 of BRANCHES) {
       const on2 = (step2) => cards.filter(({ talent }) => talent.branch === branch2 && talent.step === step2).map(({ root }) => root);
-      const [first, second] = on2(3);
+      const [first, second4] = on2(3);
       const ultimate = element("div", "ultimate");
-      ultimate.append(element("h3", "", "Ultimate: choose one"), first, element("div", "or", "or"), second);
+      ultimate.append(element("h3", "", "Ultimate: choose one"), first, element("div", "or", "or"), second4);
       $(`tree-${branch2}`).append(...on2(1), ...on2(2), ultimate);
     }
   }
@@ -2859,7 +2957,20 @@ dialog button.quiet{background:none;color:#ff8a80}
   window.addEventListener("pagehide", persist);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) persist();
+    else if (elsewhere()) location.reload();
   });
+  var stopped = false;
+  var checkTabs = () => {
+    if (stopped || !elsewhere()) return;
+    stopped = true;
+    for (const open of document.querySelectorAll("dialog[open]")) open.close();
+    $("elsewhere").showModal();
+  };
+  window.addEventListener("storage", checkTabs);
+  window.addEventListener("pageshow", checkTabs);
+  $("elsewhere").addEventListener("cancel", (e) => e.preventDefault());
+  $("elsewhere").addEventListener("close", () => location.reload());
+  $("play-here").addEventListener("click", () => location.reload());
   var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var applyMotion = () => {
     renderer.reducedMotion = motion.matches;
@@ -2892,6 +3003,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     requestAnimationFrame(frame);
     const dt = Math.min(AWAY_GAP_SECONDS, Math.max(0, (time - lastFrame) / 1e3));
     lastFrame = time;
+    if (stopped) return;
     const now = Date.now();
     syncBalls(game.balls, game.state);
     if ((now - game.state.countedTo) / 1e3 > AWAY_GAP_SECONDS) {

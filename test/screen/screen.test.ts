@@ -128,7 +128,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await page.locator('.level:visible').count(), 0, 'not before room 200');
       assert.ok(await page.isVisible('#heavy-row span'));
     });
-    const levels = { normal: 24, heavy: 3, collector: 0, splitter: 0 };
+    const levels = { normal: 24, heavy: 3, collector: 20, splitter: 0 };
     await withPhone({ save: gameAt(210, { ...seen, ballLevels: levels, tokens: 5e13 }) }, async ({ page, text, tap, saved, until }) => {
       assert.equal(await text('#new-balls'), 'New: ball levels');
       const blue = () => page.$eval('#balls-open', (e) => e.classList.contains('can'));
@@ -148,6 +148,15 @@ describe('on a phone', { concurrency: 3 }, () => {
       await until('several levels', async () => Number((await text('#heavy-level b')).slice(6)) >= 6);
       await page.mouse.up();
       const heavy = Number((await text('#heavy-level b')).slice(6));
+      // Holding stops at a jump.
+      const other = (await page.locator('#collector-level').boundingBox())!;
+      await page.mouse.move(other.x + 30, other.y + 30);
+      await page.mouse.down();
+      await until('the jump', async () => (await text('#collector-level b')) === 'Level 25');
+      await page.waitForTimeout(500);
+      assert.equal(await text('#collector-level b'), 'Level 25');
+      await page.mouse.up();
+      assert.equal(await text('#collector-level b'), 'Level 25');
       await tap('#balls-close');
       assert.ok(!(await page.isVisible('#new-balls')), 'announced only once');
       await until('the save', async () => (await saved()).ballLevels.heavy === heavy && (await saved()).ballLevelsSeen);
@@ -174,7 +183,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#mix-switch b'), 'Playing mix');
   }));
 
-  test('erasing everything takes two taps', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap }) => {
+  test('erasing everything takes two taps', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, tapAgain }) => {
     await tap('#menu-open');
     assert.match(await text('#menu-walls'), /^\d+ walls broken so far\.$/);
     await tap('#restart');
@@ -184,10 +193,97 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#menu-open');
     assert.equal(await text('#restart'), 'Erase all progress', 'closing the menu takes the first tap back');
     await tap('#restart');
-    await tap('#restart');
+    await tapAgain('#restart');
     assert.equal(await text('#room'), 'Room 1');
     await page.reload();
     assert.equal(await text('#room'), 'Room 1');
+  }));
+
+  test('a quick double tap erases, uses and restarts nothing', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true };
+    await withPhone({ save: gameAt(330, seen) }, async ({ page, text, tap, tapAgain, saved }) => {
+      const twice = async (selector: string) => {
+        const box = (await page.locator(selector).boundingBox())!;
+        for (let i = 0; i < 2; i++) {
+          await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+          await page.waitForTimeout(200);
+        }
+      };
+      await tap('#menu-open');
+      await twice('#restart');
+      assert.equal(await text('#restart'), 'Tap again to erase everything');
+      await tap('#run-open');
+      await twice('#run-start');
+      assert.match(await text('#run-start'), /^Tap again/);
+      await tap('#run-close');
+      await tap('#stars-open');
+      await twice('#treat-breaker');
+      assert.match(await text('#treat-breaker .text'), /^Tap again/);
+      assert.equal(await text('#stars-left'), '3 stars');
+      assert.match(await text('#room'), /^Room 33\d$/);
+      // After a moment it does work. The breaker then goes along into a new run.
+      await tapAgain('#treat-breaker');
+      await tap('#stars-close');
+      await tap('#menu-open');
+      await tap('#run-open');
+      assert.match(await text('#run-terms'), /Your steel breaker waits for the first steel walls/);
+      await tap('#run-start');
+      await tapAgain('#run-start');
+      assert.equal(await text('#room'), 'Room 1');
+      assert.equal(await text('#walls'), 'Breaker set');
+      assert.equal((await saved()).breaker, 120);
+    });
+    await withPhone({ save: gameAt(60, { countedTo: Date.now() - HOUR }) }, async ({ page }) => {
+      const box = (await page.locator('#away-close').boundingBox())!;
+      const label = (await page.locator('#new-balls').boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.touchscreen.tap(label.x + label.width / 2, label.y + label.height / 2);
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator('dialog[open]').count(), 0);
+      await page.waitForTimeout(400);
+      await page.tap('#new-balls');
+      assert.ok(await page.isVisible('#balls'));
+    });
+  });
+
+  test('looking at the away mix does not change the balls in the room', () => withPhone({
+    save: gameAt(60, { heavySeen: true, collectorSeen: true, talentsSeen: true }),
+  }, async ({ page, text, tap, until, saved }) => {
+    await tap('#balls-open');
+    await tap('#use-away');
+    assert.equal(await text('#mix-note'), 'For when you leave. Your game keeps the playing mix until then.');
+    assert.ok(!(await page.isVisible('#mix-income-boosted')), 'nothing is tripled while away');
+    await page.fill('#heavy', '2');
+    await page.fill('#collector', '1');
+    await tap('#balls-close');
+    assert.equal(await text('#mix-switch b'), 'Playing mix');
+    await until('the save', async () => (await saved()).mixes.away !== null);
+    const now = await saved();
+    assert.deepEqual([now.mix, now.heavy, now.collector], ['playing', 0, 0]);
+    await tap('#balls-open');
+    assert.equal(await text('#heavy-count'), '0');
+    await tap('#use-away');
+    assert.deepEqual([await text('#heavy-count'), await text('#collector-count')], ['2', '1']);
+  }));
+
+  test('an older tab stops, and never writes over newer progress', () => withPhone({
+    save: gameAt(60, { tokens: 1e9 }),
+  }, async ({ page, text, tap, saved }) => {
+    const newer = await page.context().newPage();
+    await newer.goto(page.url());
+    for (let i = 0; i < 10; i++) await newer.tap('#buy-power');
+    await page.waitForSelector('#play-here');
+    const before = await text('#token-count');
+    await page.waitForTimeout(5500); // longer than the time between two saves
+    assert.equal(await text('#token-count'), before, 'the older one stands still');
+    await newer.close();
+    const { power } = (await saved()).levels;
+    assert.equal(power, gameAt(60).levels.power + 10);
+    await tap('#play-here');
+    await page.waitForSelector('#play-here', { state: 'hidden' });
+    await tap('#buy-power');
+    await page.reload();
+    assert.equal((await saved()).levels.power, power + 1);
   }));
 
   test('steel walls are announced after room 100, explained once, and named in their rooms', async () => {
@@ -352,7 +448,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await until('a star', () => page.isVisible('#new-stars'));
       assert.equal(await page.getAttribute('#stars-open', 'aria-label'), 'You have 1 star');
     });
-    await withPhone({ save: gameAt(330, { ...seen, newRunSeen: true }) }, async ({ page, text, tap, saved }) => {
+    await withPhone({ save: gameAt(330, { ...seen, newRunSeen: true }) }, async ({ page, text, tap, tapAgain, saved }) => {
       await tap('#new-stars');
       assert.equal(await text('#stars-left'), '3 stars');
       assert.equal(await text('#stars-next'), '420');
@@ -363,14 +459,14 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.match(await text('#treat-income .text'), /tokens at once/);
       const before = (await saved()).tokens;
       await tap('#treat-income');
-      await tap('#treat-income');
+      await tapAgain('#treat-income');
       const after = await saved();
       assert.equal(after.starsSpent, 2);
       assert.ok(after.tokens > before * 100);
       assert.match(await text('#stars-note'), /^You got .* tokens\.$/);
       assert.equal(await page.getAttribute('#treat-income', 'aria-disabled'), 'true');
       await tap('#treat-breaker');
-      await tap('#treat-breaker');
+      await tapAgain('#treat-breaker');
       assert.equal((await saved()).breaker, 420);
       assert.equal(await text('#stars-left'), '0 stars');
       await tap('#stars-close');
@@ -415,7 +511,7 @@ describe('on a phone', { concurrency: 3 }, () => {
 
   test('a new run is announced, explained and takes two taps', () => withPhone({
     save: gameAt(312, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, tokens: 1e15 }),
-  }, async ({ page, text, tap, saved }) => {
+  }, async ({ page, text, tap, tapAgain, saved }) => {
     assert.equal(await text('#new-run'), 'New: start a new run');
     await tap('#new-run');
     assert.equal(await text('#run-bonus'), '×3 tokens');
@@ -431,7 +527,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#run-open');
     assert.equal(await text('#run-start'), 'Start a new run', 'closing the window takes the first tap back');
     await tap('#run-start');
-    await tap('#run-start');
+    await tapAgain('#run-start');
     assert.equal(await text('#room'), 'Room 1');
     assert.equal(await text('#buy-balls .what'), '1 → 2');
     assert.ok(await page.isVisible('#balls-open'), 'the kinds of balls stay unlocked');
@@ -462,7 +558,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await until('the message', async () => (await text('#backup-note')).startsWith('Copied. The text holds room 10'));
       copy = await page.evaluate(() => navigator.clipboard.readText());
     });
-    await withPhone({}, async ({ page, text, tap }) => {
+    await withPhone({}, async ({ page, text, tap, tapAgain }) => {
       await tap('#menu-open');
       await tap('#backup-open');
       await tap('#restore');
@@ -474,7 +570,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#restore');
       assert.match(await text('#backup-note'), /^The text holds room 10\d with 5.*It replaces what you have now: room 1 /);
       assert.equal(await text('#room'), 'Room 1', 'nothing changes before the second tap');
-      await tap('#restore');
+      await tapAgain('#restore');
       assert.match(await text('#room'), /^Room 10\d$/);
       await page.reload();
       assert.match(await text('#room'), /^Room 1[01]\d$/);
@@ -652,7 +748,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     }));
     test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
       save: gameAt(4313, { ballLevelsSeen: true, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
-    }, async ({ page, tap }) => {
+    }, async ({ page, tap, tapAgain }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });
         assert.ok(await page.evaluate(() => {
@@ -715,7 +811,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#new-stars');
       assert.deepEqual(await outside('#stars'), []);
       await tap('#treat-income');
-      await tap('#treat-income');
+      await tapAgain('#treat-income');
       assert.deepEqual(await outside('#stars'), []);
       await tap('#stars-close');
       assert.deepEqual(await outside('#app'), []);

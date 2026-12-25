@@ -2,7 +2,7 @@
 import { format, formatCount } from '../game/numbers.ts';
 import { fromText, toText } from '../game/save.ts';
 import { type GameState, roomOf } from '../game/state.ts';
-import { $, setText } from './dom.ts';
+import { $, secondTap, setText } from './dom.ts';
 import { refresh } from './hud.ts';
 import { game, replaceGame, saveKey, testMode } from './session.ts';
 
@@ -10,6 +10,7 @@ const backup = $<HTMLDialogElement>('backup');
 const backupText = $<HTMLTextAreaElement>('backup-text');
 const say = (text: string) => setText($('backup-note'), text);
 let found: GameState | null = null; // read from the text, waiting for a second tap
+const second = secondTap();
 const forget = () => {
   found = null;
   setText($('restore'), 'Restore progress');
@@ -44,6 +45,7 @@ export function setUpBackup(): void {
   });
   $('restore').addEventListener('click', () => {
     if (found) {
+      if (second.tooSoon()) return;
       found.countedTo = Date.now();
       replaceGame(found);
       refresh();
@@ -63,6 +65,7 @@ export function setUpBackup(): void {
     found = result.state;
     const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens${s.bonus > 1 ? ` and a ×${s.bonus} bonus` : ''}`);
     say(`The text holds ${then}. It replaces what you have now: ${now}.`);
+    second.ask();
     setText($('restore'), 'Tap again to replace');
   });
 }
