@@ -95,7 +95,7 @@ dialog .top .big{flex:none;margin:0;gap:6px;font-size:20px;white-space:nowrap}.t
 dialog button.cross{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;border-radius:12px;background:var(--fill)}.cross::before{content:"";width:17px;height:17px;background:linear-gradient(45deg,transparent 44%,var(--text) 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,var(--text) 44% 56%,transparent 56%)}
 #menu .row,summary{gap:12px;width:100%;min-height:50px;border-top:1px solid #3a3d45}#menu .row{display:flex;align-items:center;margin:0;padding:0;border-radius:0;background:none;color:var(--text);text-align:left}#menu .row svg,summary svg{flex:none;color:var(--card-text)}#menu #run-open.now,#menu #workshop-open.now{color:var(--reward)}#menu p{margin-bottom:10px}
 #restart{margin-top:22px;border-top:1px solid #3a3d45;border-radius:0}
-dialog p{margin:0 0 12px}#steel svg{display:block;width:100%;margin:0 0 14px}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 6px 0 auto;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}[open]>summary::after{margin-top:6px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--text);border-radius:8px}
+dialog p{margin:0 0 12px}#steel svg{display:block;width:100%;margin:0 0 14px}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}summary::after{content:"";width:8px;height:8px;margin:-4px 6px 0 auto;border:solid var(--card-text);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}#how-to details{margin-left:4px}#how-to details>summary{min-height:44px;font-size:15px}#how-to details p{color:var(--card-text);font-size:15px}[open]>summary::after{margin-top:6px;transform:rotate(225deg)}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--text);border-radius:8px}
 dialog .big{display:flex;align-items:center;gap:8px;font-size:38px;font-weight:800;line-height:1.1}
 dialog button{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--can);color:var(--can-text);font-weight:800;margin-top:8px}
 #breaker-buy .coin{width:14px;height:14px;margin-left:2px;vertical-align:-1px}#breaker-buy[aria-disabled=true]{background:var(--fill);color:var(--card-text)}#breaker-status{padding:8px 12px;border-radius:12px;background:var(--chosen);color:var(--chosen-text);font-weight:800}dialog button.outline{background:none;color:var(--text);border:2px solid var(--fill)}#talent-points{font-size:18px}.tree{margin-bottom:10px}#talents p{margin-bottom:8px;font-size:14px}dialog button.talent{position:relative;margin:0 0 10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;font-weight:500;background:var(--ground);color:var(--card-text);border:2px solid var(--fill)}.talent b{color:var(--text)}.talent .price{font-size:14px;font-weight:800;white-space:nowrap}.talent .text{grid-column:1/-1;font-size:14px}.talent:not(:last-child)::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);width:3px;height:10px;background:var(--fill)}.ultimate+.ultimate{margin-top:8px}.talent.open{border-color:var(--can)}.talent.open .price{color:var(--can)}.talent[aria-pressed=true]{border-color:var(--chosen);background:var(--fill);color:var(--text)}.talent[aria-pressed=true] .price{color:var(--text)}.talent[aria-disabled=true]{opacity:.6}.or{margin:-12px 0 4px;text-align:center;color:var(--card-text);font-size:14px}.tree>:last-child,.ultimate>:last-child{margin-bottom:0}.ultimate{padding:8px;border-radius:18px;border:2px solid #4a4e58}.ultimate h3{margin:0 0 8px;font-size:16px;color:var(--text);text-align:center}.ultimate>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.ultimate button.talent{margin:0;padding:8px;grid-template-columns:1fr;align-content:start}.ultimate .talent::after{display:none}.ultimate .text{font-size:13px;line-height:1.25}#talents .tabs{gap:0;padding:3px}#talents .tabs button{width:auto;padding:0 3px;flex:1 1 auto;font-size:15px}.tabs button{position:relative}.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:var(--reward);border:2px solid var(--ground)}dialog button.plain{background:none;color:var(--text)}#backup label{display:block;margin:18px 0 6px;font-weight:800}#backup textarea{display:block;width:100%;resize:none;border:1px solid #5b606b;border-radius:14px;padding:10px 12px;background:var(--ground);color:var(--text);font:16px/1.3 ui-monospace,monospace}#backup-note{margin:10px 0 0}#backup-note:empty{display:none}
@@ -151,28 +151,52 @@ dialog button.quiet{background:none;color:#ff8a80}
 <div class="top"><h2 id="menu-title" tabindex="-1" autofocus>Wall after wall</h2><button id="menu-close" type="button" class="cross" aria-label="Close"></button></div>
 <p id="menu-walls"></p>
 <p id="menu-run" hidden></p>
-<details>
+<details id="how-to">
 <summary><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="9"/><path d="M8.6 8.4a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.8-1.1 1.6M11 15.6v.1"/></svg>How to play</summary>
-<p>The balls keep breaking walls while the game is closed, for up to <span id="help-hours"></span> hours at a time. Stars can make one time longer.</p>
+<p>Hits pay tokens. Spend them on the buttons below the room. The balls keep working for up to <span id="help-hours"></span> hours when you are away.</p>
+<details id="help-walls" name="help">
+<summary>Walls</summary>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks. Half of what a wall pays comes while it wears down, and the rest when it breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
-<p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
-<p>After room 150, one wall in every <span id="help-golden"></span> rooms is golden. It pays <span id="help-gold-pay"></span> times as much.</p>
-<p>The first time you clear a stretch of steel, you get a star. Tap Stars below the room to use it. You keep unused stars in a new run. The goals window has new goals for a star.</p>
-<p>Every goal you finish gives 1% more tokens for good, also in a new run. After the first <span id="help-goals"></span> there are harder ones for tokens.</p>
-<p id="help-run">After room 300, walls get tougher faster than you do. With the power you carry over from a new run you race through them. Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose a boost for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run.</p>
-<p id="help-workshop">Every new run also gives keystones for the rooms you cleared, and ten times as many for rooms past your old record. Spend them in the workshop, for good.</p>
-<p>A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
-<p>Now and then a gift appears in the room. It waits until you tap it, and rarely holds a star. One can also be waiting when you come back.</p>
-<p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. The button says so when it costs more than it earns.</p>
-<p>Power is how hard your balls hit. Payout is how many tokens walls pay, and every 25th level doubles it. The bar on the button shows how close that is. When Speed and Extra ball are at their maximum, Smash and Night take their place: harder hits with Triple speed, and more tokens while you are away.</p>
-<p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
-<p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder. While you are away, they bring gifts for the rooms they clear.</p>
-<p id="help-collector"><b>Collectors</b> hit weakly, but get paid extra.</p>
-<p id="help-splitter"><b>Splitters</b> become two for 10 seconds after a wall breaks.</p>
-<p id="help-levels"><b>Levels</b> make one kind of ball stronger, and every 25th level doubles its damage. For collectors it adds <span id="help-collector-jump"></span> pay. Levels are cheap until that kind has caught up with your best one.</p>
 <p>Pinch the room to zoom out and see the walls ahead.</p>
-<p>Hold an upgrade to buy it repeatedly.</p>
+<p data-met="steel"><b>Steel walls</b> come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels.</p>
+<p data-met="breaker"><b>A steel breaker</b> lets all your balls hit steel fully. When one is worth it, tap the label under the room number.</p>
+<p data-met="golden"><b>Golden walls</b> come after room 150, one wall in every <span id="help-golden"></span> rooms. They pay <span id="help-gold-pay"></span> times as much.</p>
+</details>
+<details id="help-upgrades" name="help">
+<summary>Upgrades</summary>
+<p><b>Power</b> is how hard your balls hit. <b>Payout</b> is how many tokens walls pay. Hold a button to buy again and again.</p>
+<p data-met="jump">Every 25th level of Payout doubles it. The bar on the button shows how close that is.</p>
+<p><b>Triple speed</b> costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. The button says so when it costs more than it earns.</p>
+<p data-met="smash"><b>Smash</b> takes the place of Speed at its maximum: harder hits with Triple speed.</p>
+<p data-met="night"><b>Night</b> takes the place of Extra ball at its maximum: more tokens while you are away.</p>
+</details>
+<details id="help-balls" name="help">
+<summary>Balls</summary>
+<p data-met="heavy"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled.</p>
+<p data-met="heavy"><b>Heavy balls</b> are slow, but hit much harder.</p>
+<p data-met="collector"><b>Collectors</b> hit weakly, but get paid extra.</p>
+<p data-met="splitter"><b>Splitters</b> become two for 10 seconds after a wall breaks.</p>
+<p data-met="levels"><b>Levels</b> make one kind of ball stronger, and every 25th level doubles its damage. For collectors it adds <span id="help-collector-jump"></span> pay. Levels are cheap until that kind has caught up with your best one.</p>
+</details>
+<details id="help-goals" name="help">
+<summary>Goals and stars</summary>
+<p data-met="goals">Every goal you finish gives 1% more tokens for good, also in a new run. When the Goals button lights up, tap it to collect. After the first <span id="help-goal-count"></span> there are harder ones for tokens.</p>
+<p data-met="gift">Now and then a <b>gift</b> appears in the room. It waits until you tap it, and rarely holds a star.</p>
+<p data-met="stars"><b>Stars</b> give help right now. You get one the first time you clear a stretch of steel. Tap Stars below the room to use them. You keep unused stars in a new run. The goals window has new goals for a star.</p>
+</details>
+<details id="help-away" name="help">
+<summary>Time away</summary>
+<p data-met="away">You can choose one mix of balls for playing and one for when the game is closed. Heavy balls bring gifts for the rooms they clear while you are away.</p>
+<p data-met="awayStars">Stars can make one time away longer.</p>
+</details>
+<details id="help-run" name="help">
+<summary>New run</summary>
+<p data-met="run">After room 300, walls get tougher faster than you do. With the power you carry over from a new run you race through them.</p>
+<p data-met="run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose a boost for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run.</p>
+<p data-met="later">A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
+<p data-met="later">Every new run also gives <b>keystones</b> for the rooms you cleared, and ten times as many for rooms past your old record. Spend them in the workshop, for good.</p>
+</details>
 </details>
 <button id="sound" type="button" class="row"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg>Sound<span class="state"></span></button>
 <button id="run-open" type="button" class="row" hidden><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a7 7 0 1 1 2.2 5.1M4 17v-3.6h3.6"/></svg>New run</button>
@@ -1319,7 +1343,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (shock[k]) hurt(damagedSide(state, (side + 2) % 4), k, Math.ceil(damage[k] * SHOCKWAVE));
     };
     const perHit = seconds / total;
-    const parts = splitParts(state) - 1;
+    const parts2 = splitParts(state) - 1;
     const strong = splitForce(state);
     const early2 = earlyPart(state, normalRates);
     let halves = 0;
@@ -1337,7 +1361,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const now = state.split > 0 ? 1 : early2;
       hit(k, k === SPLIT_KIND ? 1 + now * (strong - 1) : 1);
       if (now === 0) continue;
-      halves += normalRates[SPLIT_KIND] * perHit * parts * now;
+      halves += normalRates[SPLIT_KIND] * perHit * parts2 * now;
       state.split = Math.max(0, state.split - perHit);
       for (; halves >= 1; halves--) hit(SPLIT_KIND, strong);
     }
@@ -1638,6 +1662,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const id = state.surprise;
     if (!id) return null;
     state.surprise = state.gifts.shift() ?? null;
+    state.surpriseMet = true;
     tally(state, "gift");
     if (id === "star") {
       addFoundStar(state);
@@ -1687,6 +1712,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       starsFound: 0,
       longAway: false,
       surprise: null,
+      surpriseMet: false,
       surpriseIn: SURPRISE_FIRST_SECONDS,
       gifts: [],
       giftPart: 0,
@@ -1802,6 +1828,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setTalents(s, r.talents);
     s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
     s.starsFound = int(r.starsFound, MAX_LAYER);
+    s.surpriseMet = r.surpriseMet !== false;
     Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
     s.longAway = r.longAway === true;
     s.goals = goalsFrom(r.goals);
@@ -1838,12 +1865,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     return n;
   }
   var PERK_EFFECT = (() => {
-    const parts = (n) => {
+    const parts2 = (n) => {
       let sum2 = 0;
       for (let i = 1; i <= n; i++) sum2 += 1 / i;
       return sum2;
     };
-    const more2 = (first) => (n) => 1 + (first - 1) * parts(n);
+    const more2 = (first) => (n) => 1 + (first - 1) * parts2(n);
     const kind = more2(PERK_KIND);
     return {
       normal: kind,
@@ -1855,8 +1882,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       steel: more2(PERK_STEEL),
       milestones: more2(MILESTONE_PERK),
       gifts: more2(PERK_GIFT),
-      discount: (n) => PERK_DISCOUNT ** parts(n),
-      cheapTriple: (n) => 1 / (1 + (1 / PERK_TRIPLE - 1) * parts(n)),
+      discount: (n) => PERK_DISCOUNT ** parts2(n),
+      cheapTriple: (n) => 1 / (1 + (1 / PERK_TRIPLE - 1) * parts2(n)),
       longDay: (n) => n === 0 ? OFFLINE_CAP_SECONDS : Math.min(LONG_AWAY_SECONDS, PERK_AWAY_SECONDS + PERK_AWAY_MORE * (n - 1))
     };
   })();
@@ -2411,7 +2438,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function startNewRun(state) {
     if (!canStartNewRun(state)) return false;
     const collected = collectAllGoals(state);
-    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, goldenSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo, workshop, workshopSeen, buying } = state;
+    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, goldenSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseMet, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo, workshop, workshopSeen, buying } = state;
     const breaker = breakerStretches(state);
     const kept = {
       wallsBroken: wallsBroken2,
@@ -2427,6 +2454,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       starsFound,
       longAway,
       surprise,
+      surpriseMet,
       surpriseIn,
       gifts,
       giftPart,
@@ -3493,12 +3521,12 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/ui/steel-window.ts
   function steelRoomsText(room, stretches) {
-    const parts = Array.from({ length: stretches }, (_, i) => {
+    const parts2 = Array.from({ length: stretches }, (_, i) => {
       const last = steelEndAfter(room, i + 1);
       const first = i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1;
       return first === last ? formatCount(last) : `${formatCount(first)} to ${formatCount(last)}`;
     });
-    return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? "room" : "rooms"} ${parts.join(" and ")}`;
+    return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? "room" : "rooms"} ${parts2.join(" and ")}`;
   }
   var dialog = $("steel");
   function openSteel() {
@@ -4636,26 +4664,48 @@ dialog button.quiet{background:none;color:#ff8a80}
     document.addEventListener("gesturestart", (e) => e.preventDefault());
   }
 
-  // src/ui/menu.ts
-  function drawKinds() {
-    $("help-normal").hidden = !isUnlocked(game.state, "heavy");
-    for (const id of SPECIALS) $(`help-${id}`).hidden = !isUnlocked(game.state, id);
-    setText($("help-hours"), String(awayCap(game.state) / 3600));
-    setText($("help-golden"), String(goldenEvery(game.state)));
-    setText($("help-gold-pay"), formatCount(goldenTimes(game.state)));
-    setText($("help-goals"), String(GOALS.length));
+  // src/ui/help.ts
+  var met = {
+    steel: (s) => s.steelSeen,
+    breaker: (s) => s.breakerSeen,
+    golden: (s) => s.goldenSeen,
+    jump: (s) => s.levels.bounty >= SAY_JUMP_FROM || s.runs > 0,
+    smash: (s) => s.boostHitsSeen,
+    night: (s) => s.nightPaySeen,
+    heavy: (s) => s.heavySeen,
+    collector: (s) => s.collectorSeen,
+    splitter: (s) => s.splitterSeen,
+    levels: (s) => s.ballLevelsSeen,
+    goals: (s) => s.goals.seen,
+    gift: (s) => s.surpriseMet || s.surprise !== null,
+    stars: (s) => s.starsSeen || s.steelSeen && starsEarned(s) > 0,
+    away: (s) => s.awaySeen,
+    awayStars: (s) => s.awayMet && s.starsSeen,
+    run: (s) => s.runs > 0 || furthestRoom(s) >= NEW_RUN_ROOM,
+    later: (s) => s.runs > 0
+  };
+  var parts = [...$("how-to").querySelectorAll("details")].map((root) => ({ root, texts: [...root.querySelectorAll("p")] }));
+  function drawHelp() {
+    const { state } = game;
+    setText($("help-hours"), String(awayCap(state) / 3600));
+    setText($("help-golden"), String(goldenEvery(state)));
+    setText($("help-gold-pay"), formatCount(goldenTimes(state)));
+    setText($("help-goal-count"), String(GOALS.length));
     setText($("help-perks"), String(PERK_ROOMS));
     setText($("help-perks-most"), String(MAX_PERKS));
-    $("help-run").hidden = furthestRoom(game.state) < NEW_RUN_ROOM;
-    $("help-workshop").hidden = game.state.runs === 0;
-    $("help-levels").hidden = !ballLevelsUnlocked(game.state);
+    for (const { root, texts } of parts) {
+      for (const text2 of texts) text2.hidden = text2.dataset.met !== void 0 && !met[text2.dataset.met](state);
+      root.hidden = texts.every((text2) => text2.hidden);
+    }
   }
+
+  // src/ui/menu.ts
   function setUpMenu() {
     const menu = $("menu");
     const drawWalls = () => setText($("menu-walls"), `${wallsBroken(game.state)} so far.`);
     $("menu-open").addEventListener("click", () => {
       drawWalls();
-      drawKinds();
+      drawHelp();
       const { state } = game;
       $("run-open").hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
       $("workshop-open").hidden = !workshopOpen(state);
