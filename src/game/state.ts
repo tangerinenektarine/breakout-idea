@@ -1,5 +1,6 @@
 import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, NEW_RUN_ROOM, payoutJumpHealth, runBonus, runPower, thickness, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
+import { pacesFrom } from './guide.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { type PerkId, setPerks } from './perks.ts';
@@ -82,6 +83,9 @@ export interface GameState {
   furthest: number;
   /** Has the player opened New run since it unlocked? */
   newRunSeen: boolean;
+  /** Why the guide said in this run that it is time for a new one, if it did. And the seconds per room it goes by, see guide.ts. */
+  guided: 'slower' | 'bonus' | null;
+  paces: number[];
   /** After a new run, bought balls follow the playing mix up to this many balls. */
   refill: number;
   talents: TalentId[];
@@ -139,6 +143,8 @@ export function newGame(now: number): GameState {
     runs: 0,
     furthest: 0,
     newRunSeen: false,
+    guided: null,
+    paces: [],
     refill: 0,
     talents: [],
     talentsSeen: false,
@@ -215,6 +221,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.runs = int(r.runs, MAX_LAYER);
   s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
   s.newRunSeen = r.newRunSeen === true;
+  s.paces = pacesFrom(r.paces);
   s.refill = int(r.refill, ballCountAt(upgradeDef('balls').maxLevel));
   const old = r.payoutJumps !== true;
   for (const side of SIDES) {
@@ -228,6 +235,8 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   // Saves from before power carried over get what goes with their earlier runs.
   s.carried = r.carried === undefined ? (s.runs > 0 ? runPower(s.furthest) : 1) : Math.min(runPower(MAX_LAYER), Math.max(1, num(r.carried, 1)));
   s.thinWalls = r.carried === undefined ? roomOf(s) >= NEW_RUN_ROOM : r.thinWalls === true;
+  // Who already opened New run before there was a guide does not need to hear it again.
+  s.guided = r.guided === undefined ? (s.thinWalls && s.newRunSeen ? 'bonus' : null) : r.guided === 'slower' || r.guided === 'bonus' ? r.guided : null;
   if (old) {
     // No wall takes longer than it did, and the tokens in hand still buy as much Power.
     const { bounty, power } = levelsForJumps(roomOf(s));

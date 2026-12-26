@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { play, switchForSteel } from '../scripts/player.ts';
 import { COLLECTOR, NEW_RUN_ROOM, runPower, thickness, wallHealth } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
+import { isRealStep } from '../src/game/guide.ts';
 import { NORMAL, setKind } from '../src/game/kinds.ts';
-import { isRealStep, nextPower, startNewRun } from '../src/game/runs.ts';
+import { nextPower, startNewRun } from '../src/game/runs.ts';
 import { type Ball, fastForward, hitDamage, hitPay, scatterBalls, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
 

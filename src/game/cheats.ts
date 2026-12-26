@@ -36,6 +36,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.talentsSeen = false;
   setTalents(state, state.talents); // a room further back may give fewer points
   state.newRunSeen = false;
+  state.guided = null;
+  state.paces = [];
   state.thinWalls = false;
   state.refill = 0;
   state.wallsBroken = layer * 4;

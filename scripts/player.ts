@@ -1,6 +1,7 @@
 /** A simple pretend player, used by the pacing report and the tests. */
 import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, PAYOUT_JUMP_EVERY, payoutAt, speedAt, upgradeCost, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { canReplace, collectGoal, fillGoals, metricOf, sortOf, swapGoal } from '../src/game/goals.ts';
+import { watchPace } from '../src/game/guide.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { awayCap, choosePerk, type PerkId, perkOffer } from '../src/game/perks.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
@@ -170,6 +171,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         run.purchases.push({ t, id: pick.id });
       }
     }
+    if (here && t % 5 === 0) watchPace(state);
     while (pending.length && t >= pending[0]!) run.marks.push({ t: pending.shift()!, state: structuredClone(state) });
   }
   return run;
