@@ -1,5 +1,5 @@
 /** The window where you choose your kinds of balls. */
-import { ballCountAt, FIRST_COLLECTOR, FIRST_HEAVY, firstCollector, firstHeavy, JUMP_EVERY } from '../game/balance.ts';
+import { ballCountAt, COLLECTOR_LEVEL_CURVE, FIRST_COLLECTOR, FIRST_HEAVY, firstCollector, firstHeavy, JUMP, JUMP_EVERY } from '../game/balance.ts';
 import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type Special, withMix } from '../game/kinds.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { awayCap } from '../game/perks.ts';
@@ -8,7 +8,7 @@ import { incomePerSecond, lookAhead, secondsPerRoom } from '../game/sim.ts';
 import { type MixId, roomOf } from '../game/state.ts';
 import { nightGifts } from '../game/surprises.ts';
 import { pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
-import { $, flash, onTapOrHold, setText } from './dom.ts';
+import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
@@ -19,6 +19,15 @@ let shown: MixId = 'playing';
 const slider = (id: Special) => $<HTMLInputElement>(id);
 const NAMES: Record<KindId, string> = { normal: 'Normal', heavy: 'Heavy', collector: 'Collector', splitter: 'Splitter' };
 const levelButton = (id: KindId) => $(`${id}-level`);
+/** What a full bar gives: twice the damage, or a part more pay for collectors. */
+const COLLECTOR_JUMP = `${Math.round((JUMP ** COLLECTOR_LEVEL_CURVE - 1) * 100)}%`;
+const jumps = Object.fromEntries(KIND_IDS.map((id) => {
+  const jump = nextJump(id === 'collector' ? `+${COLLECTOR_JUMP}` : `×${JUMP}`);
+  levelButton(id).append(jump.root);
+  return [id, jump];
+})) as Record<KindId, ReturnType<typeof nextJump>>;
+setText($('help-collector-jump'), COLLECTOR_JUMP);
+
 const drawLevels = () => {
   const { state } = game;
   const open = ballLevelsUnlocked(state);
@@ -26,15 +35,19 @@ const drawLevels = () => {
   $('balls').classList.toggle('levels', open);
   for (const id of KIND_IDS) {
     const button = levelButton(id);
-    const [level, cost, jump] = button.children as unknown as HTMLElement[];
+    const [level, cost, cheap] = button.children as unknown as HTMLElement[];
     const now = state.ballLevels[id];
     button.hidden = !open;
     setText(level!, `${now < 1000 ? 'Level' : 'Lv'} ${now}`);
     setText(cost!, format(nextBallLevelCost(state, id)));
-    // A kind that is behind catches up for a lower price.
-    setText(jump!, now < best ? (best < 100 ? `Cheap to ${best}` : 'Catch up') : `Jump in ${JUMP_EVERY - (now % JUMP_EVERY)}`);
+    // A kind that is behind catches up for a lower price. The others show how far away their next jump is.
+    const behind = now < best;
+    setText(cheap!, behind ? (best < 100 ? `Cheap to ${best}` : 'Catch up') : '');
+    cheap!.hidden = !behind;
+    jumps[id].root.hidden = behind;
+    jumps[id].fill((now % JUMP_EVERY) / JUMP_EVERY);
     const can = canLevelBall(state, id);
-    const label = `${NAMES[id]}: ${[level, cost, jump].map((e) => e!.textContent).join(', ')}`;
+    const label = `${NAMES[id]}: ${[level, cost].map((e) => e!.textContent).join(', ')}, ${behind ? cheap!.textContent : `${JUMP_EVERY - (now % JUMP_EVERY)} to the next jump`}`;
     if (button.ariaLabel !== label) button.ariaLabel = label;
     button.classList.toggle('can', can);
     button.setAttribute('aria-disabled', String(!can));
