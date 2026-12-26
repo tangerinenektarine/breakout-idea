@@ -69,13 +69,15 @@ function kindPair(state: GameState): Pair | null {
   return a && b ? [a, b] : null;
 }
 
-/** The two to choose from now, if any. All pairs take turns, and the next run starts further on in the list. */
-export function perkOffer(state: GameState): Pair | null {
+/**
+ * The two to choose from now, if any. All pairs take turns, and the next run starts further on in the list.
+ * With Third choice from the workshop there is one more, from the pair that comes after.
+ */
+export function perkOffer(state: GameState): readonly PerkId[] | null {
   if (perksWaiting(state) === 0) return null;
   const start = ((state.runs - 1) * PER_RUN) % PERK_PAIRS.length;
   let kindsUsed = state.perks.filter(isKind).length;
-  let best: Pair | null = null;
-  let fewest = Infinity;
+  const offers: { pair: Pair; used: number }[] = [];
   const places = PERK_PAIRS.filter((pair) => pair === 'kinds').length;
   for (let i = 0; i < PERK_PAIRS.length; i++) {
     const pair = PERK_PAIRS[(start + i) % PERK_PAIRS.length]!;
@@ -90,9 +92,15 @@ export function perkOffer(state: GameState): Pair | null {
       used = perkCount(state, pair[0]) + perkCount(state, pair[1]);
       offer = pair[1] === 'longDay' && awayCap(state) >= LONG_AWAY_SECONDS ? null : pair;
     }
-    if (offer && used < fewest) [best, fewest] = [offer, used];
+    if (offer) offers.push({ pair: offer, used });
   }
-  return best;
+  const [first, ...later] = offers.sort((a, b) => a.used - b.used).map(({ pair }) => pair);
+  if (!first) return null;
+  if (state.workshop.thirdBoost === 0) return first;
+  const more = later.flat().filter((id) => !first.includes(id));
+  // Of that pair, the one you have less of.
+  const third = more.slice(0, 2).sort((a, b) => perkCount(state, a) - perkCount(state, b))[0];
+  return third ? [...first, third] : first;
 }
 
 export function choosePerk(state: GameState, id: PerkId): boolean {

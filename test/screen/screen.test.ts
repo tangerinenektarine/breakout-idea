@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { ballCountAt } from '../../src/game/balance.ts';
+import { ballCountAt, expectedLevels } from '../../src/game/balance.ts';
 import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { goldenSide } from '../../src/game/golden.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
@@ -9,6 +9,8 @@ import type { GameState } from '../../src/game/state.ts';
 import { gameAt, withPhone } from './phone.ts';
 
 const HOUR = 3_600_000;
+
+const seenAll = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true };
 
 describe('on a phone', { concurrency: 3 }, () => {
   test('a new player sees room 1 and a hint', () => withPhone({}, async ({ page, text }) => {
@@ -1062,6 +1064,96 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.deepEqual(await page.$eval('#run', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
   }));
 
+  test('the second new run opens the workshop, where choices are final when it closes', () => withPhone({
+    save: gameAt(1201, { bonus: 3.2, carried: 5.3, runs: 1, furthest: 340, keystones: 12, newRunSeen: true, boostHitsSeen: true }),
+  }, async ({ page, text, tap, tapAgain, saved, until }) => {
+    await tap('#menu-open');
+    assert.ok(!(await page.isVisible('#workshop-open')), 'not before that');
+    await tap('#run-open');
+    assert.match(await text('#run-goals'), /^You get \d\d keystones for the workshop \(one more for room 12\d\d\), up to 12 boosts, each a choice of two, and four goals/);
+    await tap('#run-start');
+    await tapAgain('#run-start');
+    assert.ok(await page.isVisible('#workshop'));
+    const have = Number(await text('#workshop-left'));
+    assert.ok(have > 60);
+    assert.ok(!(await page.isVisible('#workshop-undo')) && !(await page.isVisible('#workshop-back')));
+    await tap('#tool-shortcut');
+    await tap('#tool-shortcut');
+    await tap('#tool-fastTrack');
+    assert.equal(await text('#workshop-left'), String(have - 4 - 6 - 3));
+    await tap('#workshop-undo');
+    assert.equal(await text('#workshop-left'), String(have));
+    await tap('#tool-shortcut');
+    assert.match(await text('#tool-shortcut'), /^Shortcut 1\s+6 keystones\s+Runs start in room 1\d\d, .* Now: 8\d\./);
+    assert.match(await text('#room'), /^Room \d$/, 'not yet');
+    await tap('#workshop-close');
+    await until('the shortcut', async () => /^Room (8|9)\d$/.test(await text('#room')));
+    assert.ok(!(await page.isVisible('#new-workshop')));
+    await tap('#menu-open');
+    await tap('#workshop-open');
+    assert.ok(!(await page.isVisible('#workshop-undo')), 'final');
+    await tap('#workshop-back');
+    assert.match(await text('#workshop-note'), /come back at your next new run/);
+    assert.equal((await saved()).takeBack, true);
+    await tap('#workshop-back');
+    assert.equal((await saved()).takeBack, false);
+  }));
+
+  test('who already did new runs hears about the workshop', () => withPhone({
+    save: gameAt(700, { ...seenAll, runs: 2, furthest: 900, keystones: 40, breakerSeen: true }),
+  }, async ({ page, tap, until }) => {
+    await until('the announcement', () => page.isVisible('#new-workshop'));
+    await tap('#new-workshop');
+    await tap('#workshop-close');
+    assert.ok(!(await page.isVisible('#new-workshop')));
+  }));
+
+  test('the Buyer buys by itself, saves up for Triple speed after a tap, and can be turned off', () => withPhone({
+    save: gameAt(400, { ...seenAll, runs: 2, furthest: 900, keystones: 200, workshopSeen: true, workshop: { shortcut: 0, fastTrack: 0, buyer: 3, thirdBoost: 0 }, tokens: 1e22 }),
+  }, async ({ page, text, tap, until, saved }) => {
+    const level = async () => { await page.evaluate(() => dispatchEvent(new Event('pagehide'))); return (await saved()).levels.power; };
+    const start = expectedLevels(399).power;
+    await until('some levels', async () => (await level()) > start);
+    await until('all is spent', async () => page.$eval('#boost', (b) => !b.classList.contains('can')));
+    await tap('#boost');
+    assert.equal(await text('#boost .what'), 'Saving up for this');
+    await tap('#menu-open');
+    await tap('#workshop-open');
+    assert.equal(await text('#workshop-buying'), 'Buyer: on');
+    await tap('#workshop-buying');
+    assert.equal(await text('#workshop-buying'), 'Buyer: off');
+    await tap('#workshop-close');
+    await until('it no longer saves', async () => (await text('#boost .what')) !== 'Saving up for this');
+    const then = await level();
+    await page.waitForTimeout(400);
+    assert.equal(await level(), then);
+  }));
+
+  test('with Third choice there are three boosts to choose from', () => withPhone({
+    save: gameAt(400, { ...seenAll, runs: 2, furthest: 900, keystones: 200, workshopSeen: true, workshop: { shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 1 }, goals: { ...newGoals(), seen: true, runDone: 1 } }), width: 320, height: 568,
+  }, async ({ page, tap, tapAgain, saved, until }) => {
+    await until('the choice', () => page.isVisible('#new-perk'));
+    await tap('#new-perk');
+    assert.equal(await page.locator('#perks-choice button:visible').count(), 3);
+    assert.deepEqual(await page.$eval('#perks', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
+    await tapAgain('#perk-2');
+    assert.equal((await saved()).perks.length, 1);
+  }));
+
+  test('the whole workshop can be seen on the smallest phone', async () => {
+    for (const levels of [{ shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 0 }, { shortcut: 12, fastTrack: 1000, buyer: 1, thirdBoost: 1 }, { shortcut: 30, fastTrack: 3, buyer: 3, thirdBoost: 1 }]) {
+      await withPhone({
+        save: gameAt(98_765, { ...seenAll, runs: 9, furthest: 98_000, keystones: 1_234_567, workshopSeen: true, workshop: levels }), width: 320, height: 568,
+      }, async ({ page, tap }) => {
+        await tap('#menu-open');
+        await tap('#workshop-open');
+        await tap('#tool-fastTrack');
+        assert.deepEqual(await page.$eval('#workshop', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
+        assert.deepEqual(await page.$$eval('#workshop button:not([hidden])', (all: HTMLElement[]) => all.filter((b) => b.scrollWidth > b.clientWidth || b.offsetHeight < 40).map((b) => `${b.id} ${b.scrollWidth} ${b.clientWidth} ${b.offsetHeight}`)), []);
+      });
+    }
+  });
+
   test('a new run for a small step says that waiting is better', () => withPhone({
     save: gameAt(401, { bonus: 3, carried: 5, runs: 1, furthest: 300, newRunSeen: true }),
   }, async ({ page, text, tap }) => {
@@ -1277,7 +1369,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(await page.$eval('#heavy', (i) => i.getBoundingClientRect().right < document.getElementById('heavy-level')!.getBoundingClientRect().left));
     }));
     for (const room of width <= 360 ? [4313, 104_313] : [4313]) test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}, in room ${room}`, () => withPhone({
-      save: gameAt(room, { ballLevelsSeen: true, recentBoosts: 3, goals: longGoals, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: room + 700, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
+      save: gameAt(room, { ballLevelsSeen: true, recentBoosts: 3, goals: longGoals, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: room + 700, workshopSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
     }, async ({ page, tap, tapAgain }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });

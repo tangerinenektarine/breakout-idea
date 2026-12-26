@@ -4,6 +4,7 @@ import { collectAllGoals, startRunGoals } from './goals.ts';
 import { useMix } from './kinds.ts';
 import { breakerStretches } from './shop.ts';
 import { furthestRoom, type GameState, newGame, roomOf } from './state.ts';
+import { nextKeystones, takeShortcut } from './workshop.ts';
 import { steelEndAfter } from './zones.ts';
 
 /** The bonus a new run would give now: never less than the one you have. */
@@ -31,10 +32,13 @@ export function roomForMoreThan(bonus: number): number {
 export function startNewRun(state: GameState): boolean {
   if (!canStartNewRun(state)) return false;
   const collected = collectAllGoals(state);
-  const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, goldenSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
+  const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, goldenSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo, workshop, workshopSeen, buying } = state;
   const breaker = breakerStretches(state);
   const kept = {
-    wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, goldenSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo,
+    wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, goldenSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo, workshopSeen, buying,
+    // Taken back, all of them can be spent again.
+    ...(state.takeBack ? {} : { workshop }),
+    keystones: state.keystones + nextKeystones(state),
     bonus: nextBonus(state),
     carried: nextPower(state),
     furthest: furthestRoom(state),
@@ -45,5 +49,6 @@ export function startNewRun(state: GameState): boolean {
   Object.assign(state, newGame(countedTo), kept);
   useMix(state, 'playing');
   startRunGoals(state, collected);
+  takeShortcut(state);
   return true;
 }

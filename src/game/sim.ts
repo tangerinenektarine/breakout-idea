@@ -53,6 +53,7 @@ import { awayCap, perkEffect } from './perks.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES } from './state.ts';
 import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds, teamWork } from './talents.ts';
 import { earnBonus, grantTokens, keepInRange } from './tokens.ts';
+import { fastTrack } from './workshop.ts';
 import { isMilestone, isSteel, steelCleared } from './zones.ts';
 
 export interface Ball {
@@ -170,7 +171,7 @@ export function hitDamage(state: GameState, kind: Kind, layer: number): number {
     : layer >= state.breaker ? kind.steel : 1;
   const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
   const perks = perkForce(state, kind) * perkEffect(state, 'force') * (isSteel(layer) ? perkEffect(state, 'steel') : 1);
-  return Math.max(1, Math.round(power(state, kind, layer) * carriedPower(state, layer) * kind.damage * steel * first * perks * teamForce(state, kind)));
+  return Math.max(1, Math.round(power(state, kind, layer) * carriedPower(state, layer) * kind.damage * steel * first * perks * teamForce(state, kind) * fastTrack(state, layer)));
 }
 
 /** First strike counts while more than this part of a wall is left. */
@@ -215,7 +216,7 @@ export function hitPay(state: GameState, kind: Kind, layer: number): number {
   if (kind.pay === 0) return 0;
   const lnLevels = lnBallLevelHealth(layer);
   const ahead = Math.exp(lnStrengthOf(state, kind) - lnLevels);
-  const part = Math.min(1, carriedPower(state, layer) * Math.exp(lnDamageAt(state.levels.power) + lnLevels - lnWallHealth(layer)));
+  const part = Math.min(1, carriedPower(state, layer) * fastTrack(state, layer) * Math.exp(lnDamageAt(state.levels.power) + lnLevels - lnWallHealth(layer)));
   const rare = hasTalent(state, 'rareFind') ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
   const first = state.runs === 0 ? firstCollector(layer) : 1;
   return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, 'collector') * (1 + teamWork(state, 'shaker')) * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty, state.unit)));

@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { type ToolId, toolCost, toolsCost, wallHealth, WORKSHOP } from '../src/game/balance.ts';
+import { jumpToRoom } from '../src/game/cheats.ts';
+import { perkOffer } from '../src/game/perks.ts';
+import { startNewRun } from '../src/game/runs.ts';
+import { fromText, toText } from '../src/game/save.ts';
+import { type Ball, fastForward, hitDamage, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
+import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
+import { NORMAL } from '../src/game/kinds.ts';
+import {
+  buyByItself, buyTool, canBuyTool, fastTrack, keystonesLeft, nextKeystoneRoom, nextKeystones, nextToolCost, oldKeystones, shortcutRooms, takeShortcut, TOOLS,
+} from '../src/game/workshop.ts';
+import { play, switchForSteel } from '../scripts/player.ts';
+
+/** A later run that just cleared so many rooms, with this many keystones. */
+function later(rooms: number, change: Partial<GameState> = {}): GameState {
+  const s = newGame(0);
+  Object.assign(s, { runs: 2, furthest: 600, bonus: 4.2, carried: 6.3 });
+  jumpToRoom(s, rooms + 1);
+  return Object.assign(s, { keystones: 1000 }, change);
+}
+const workshop = (levels: Partial<Record<ToolId, number>>): GameState['workshop'] => ({ shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 0, ...levels });
+
+test('every 100 rooms give keystones, before the old record too, and far more after it', () => {
+  const at = (rooms: number): number => nextKeystones(later(rooms, { furthest: 3000 }));
+  for (let rooms = 1200; rooms <= 4000; rooms += 100) assert.ok(at(rooms) > at(rooms - 100), `room ${rooms}`);
+  for (let rooms = 300; rooms < 5000; rooms += 100) assert.ok(nextKeystones(later(rooms + 100, { furthest: rooms })) - nextKeystones(later(rooms, { furthest: rooms })) >= 3, `past ${rooms}`);
+  assert.ok(at(3100) - at(3000) > 8 * (at(3000) - at(2900)));
+});
+
+test('the room of the next keystone is right', () => {
+  for (const rooms of [310, 599, 600, 731, 2500]) {
+    const s = later(rooms);
+    const next = nextKeystoneRoom(s);
+    assert.equal(nextKeystones(later(next)), nextKeystones(s) + 1);
+    assert.equal(nextKeystones(later(next - 1)), nextKeystones(s));
+  }
+});
+
+test('a new run pays the keystones once, and keeps the workshop', () => {
+  const s = later(1000, { keystones: 50, workshop: workshop({ fastTrack: 3 }), buying: false });
+  const gives = nextKeystones(s);
+  assert.ok(gives > 20);
+  assert.ok(startNewRun(s));
+  assert.deepEqual([s.keystones, s.workshop.fastTrack, s.buying, s.startedAt], [50 + gives, 3, false, 0]);
+  assert.equal(nextKeystones(s), 0);
+});
+
+test('starting over again and again gives fewer keystones than going on, and gets less far', () => {
+  const far = (enough: number) => play(5 * 3600, [], {
+    style: 'cheapest', mix: switchForSteel, goals: true, newRun: (s) => s.runs === 0 ? roomOf(s) >= 340 : roomOf(s) >= enough * s.furthest,
+    workshop: (s) => (s.workshop.shortcut * 2 <= s.workshop.fastTrack ? 'shortcut' : 'fastTrack'),
+  }).state;
+  const [rushed, patient] = [far(1.01), far(1.8)];
+  assert.ok(rushed.runs > 3 * patient.runs, `${rushed.runs} and ${patient.runs} runs`);
+  assert.ok(patient.keystones > rushed.keystones, `${patient.keystones} and ${rushed.keystones}`);
+  assert.ok(patient.furthest > rushed.furthest);
+});
+
+test('the workshop opens after the second new run', () => {
+  assert.equal(canBuyTool(later(10, { runs: 1 }), 'fastTrack'), false);
+  assert.equal(canBuyTool(later(10), 'fastTrack'), true);
+});
+
+test('tools cost keystones, until their last level or the keystones run out', () => {
+  for (const id of TOOLS) for (const level of [1, 2, 3, 10]) {
+    let sum = 0;
+    for (let n = 1; n <= level; n++) sum += toolCost(id, n);
+    assert.equal(toolsCost(id, level), sum, id);
+  }
+  const s = later(10);
+  while (buyTool(s, 'buyer'));
+  assert.equal(s.workshop.buyer, WORKSHOP.buyer.maxLevel);
+  assert.equal(nextToolCost(s, 'buyer'), null);
+  while (buyTool(s, 'fastTrack'));
+  assert.ok(keystonesLeft(s) >= 0 && keystonesLeft(s) < nextToolCost(s, 'fastTrack')!);
+});
+
+test('taking all back gives every keystone back at the next new run, and only then', () => {
+  const s = later(1000, { workshop: workshop({ fastTrack: 5, shortcut: 4 }), takeBack: true });
+  const gives = nextKeystones(s);
+  assert.ok(keystonesLeft(s) < 1000);
+  startNewRun(s);
+  assert.deepEqual([keystonesLeft(s), s.takeBack, roomOf(s)], [1000 + gives, false, 0]);
+  assert.deepEqual(s.workshop, workshop({}));
+});
+
+test('a shortcut starts further on, with the upgrades for it, and skipped rooms give nothing', () => {
+  const s = later(1000, { workshop: workshop({ shortcut: 5 }), refill: 30, breaker: 1200 });
+  startNewRun(s);
+  const start = shortcutRooms(s);
+  assert.ok(start > 250 && start < 400);
+  assert.deepEqual([roomOf(s), s.startedAt, nextKeystones(s)], [start, start, 0]);
+  assert.ok(s.levels.balls > 20 && s.levels.power > 100 && s.ballLevels.normal > 0);
+  assert.ok(s.walls.every((w) => w.hp === wallHealth(start)));
+  assert.ok(secondsPerRoom(s) < 10, 'the first rooms go quickly');
+  assert.ok(s.breaker > start, 'the steel breaker waits for the first steel after it');
+  assert.equal(takeShortcut(s), false, 'only once');
+  const plain = later(1000);
+  startNewRun(plain);
+  for (const each of [s, plain]) jumpWalls(each, 1200);
+  assert.ok(nextKeystones(s) < nextKeystones(plain));
+});
+function jumpWalls(s: GameState, layer: number): void {
+  for (const wall of s.walls) Object.assign(wall, { layer, hp: wallHealth(layer) });
+}
+
+test('a shortcut bought in the middle of a run only helps who is not there yet, and takes nothing away', () => {
+  const s = later(500, { furthest: 1000, workshop: workshop({ shortcut: 5 }) });
+  assert.equal(takeShortcut(s), false);
+  const early = later(40, { furthest: 1000, workshop: workshop({ shortcut: 5 }) });
+  early.levels.power = 5000;
+  assert.ok(takeShortcut(early));
+  assert.equal(early.levels.power, 5000);
+});
+
+test('no shortcut ever reaches the record', () => {
+  const s = later(10, { furthest: 1e6, workshop: workshop({ shortcut: WORKSHOP.shortcut.maxLevel }) });
+  assert.ok(shortcutRooms(s) < 0.95e6);
+});
+
+test('Fast track helps on the way back, fades out and ends at the record', () => {
+  const s = later(10, { workshop: workshop({ fastTrack: 10 }) });
+  assert.equal(fastTrack(s, 100), 3);
+  assert.equal(fastTrack(s, 479), 3);
+  assert.ok(fastTrack(s, 540) < 2.1 && fastTrack(s, 540) > 1.9);
+  assert.deepEqual([fastTrack(s, 600), fastTrack(s, 5000)], [1, 1]);
+  const without = { ...s, workshop: workshop({}) };
+  const ratio = hitDamage(s, NORMAL, 100) / hitDamage(without, NORMAL, 100);
+  assert.ok(Math.abs(ratio - 3) < 0.01);
+});
+
+test('Fast track works the same on screen and while away', () => {
+  const start = later(350, { workshop: workshop({ fastTrack: 12 }), furthest: 430 });
+  const [shown, away] = [structuredClone(start), structuredClone(start)];
+  const balls: Ball[] = [];
+  syncBalls(balls, shown);
+  for (let t = 0; t < 900; t += 0.5) step(shown, balls, 0.5, false);
+  fastForward(away, 900);
+  assert.ok(roomOf(shown) > 355);
+  assert.ok(Math.abs(roomOf(shown) - roomOf(away)) <= 2, `${roomOf(shown)} and ${roomOf(away)}`);
+});
+
+test('the Buyer buys more with every level, and can be turned off', () => {
+  const bought = (buyer: number, change: Partial<GameState> = {}) => {
+    const s = later(300, { workshop: workshop({ buyer }), tokens: 1e30, ...change });
+    const before = structuredClone(s);
+    while (buyByItself(s));
+    return {
+      power: s.levels.power > before.levels.power, payout: s.levels.bounty > before.levels.bounty,
+      normal: s.ballLevels.normal > before.ballLevels.normal, heavy: s.ballLevels.heavy > before.ballLevels.heavy,
+    };
+  };
+  const none = { power: false, payout: false, normal: false, heavy: false };
+  assert.deepEqual(bought(0), none);
+  assert.deepEqual(bought(1), { ...none, power: true });
+  assert.deepEqual(bought(2), { ...none, power: true, payout: true });
+  assert.deepEqual(bought(3), { ...none, power: true, payout: true, normal: true }, 'only balls that are in use');
+  assert.deepEqual(bought(3, { buying: false }), none);
+});
+
+test('the whole Buyer gets about as far as someone who buys everything at once', () => {
+  const start = later(0, { workshop: workshop({ buyer: 3 }) });
+  const run = (s: GameState, buy: (s: GameState) => void) => {
+    const balls: Ball[] = [];
+    for (let t = 0; t < 1200; t += 0.5) {
+      syncBalls(balls, s);
+      step(s, balls, 0.5);
+      buy(s);
+    }
+    return roomOf(s);
+  };
+  const alone = run(structuredClone(start), buyByItself);
+  let first = true;
+  const byHand = play(1200, [], { style: 'cheapest', mix: (s) => { if (first) Object.assign(s, structuredClone(start), { workshop: workshop({}) }); first = false; } }).state;
+  assert.ok(alone > 0.8 * roomOf(byHand), `${alone} and ${roomOf(byHand)}`);
+});
+
+test('Third choice offers one more, that can be chosen', () => {
+  const s = later(100, { workshop: workshop({ thirdBoost: 1 }) });
+  s.goals.runDone = 4;
+  const three = perkOffer(s)!;
+  assert.equal(new Set(three).size, 3);
+  assert.deepEqual(three.slice(0, 2), perkOffer({ ...s, workshop: workshop({}) }));
+});
+
+test('a save keeps the workshop, and one that does not add up can be chosen again', () => {
+  const s = later(300, { workshop: workshop({ shortcut: 2, buyer: 1, fastTrack: 4 }), takeBack: true, buying: false, startedAt: 80, workshopSeen: true });
+  const loaded = fromText(toText(s), 0);
+  assert.ok('state' in loaded);
+  const back = loaded.state;
+  for (const key of ['keystones', 'workshop', 'takeBack', 'buying', 'startedAt', 'workshopSeen'] as const) assert.deepEqual(back[key], s[key], key);
+  assert.deepEqual(restore({ ...s, keystones: 5 }, 0, 300)!.workshop, workshop({}));
+  assert.deepEqual(restore({ ...s, workshop: { fastTrack: 'x', buyer: 99, other: 3 } }, 0, 300)!.workshop, workshop({ buyer: 3 }));
+});
+
+test('who did new runs before gets keystones for how far they got', () => {
+  const old = (runs: number, furthest: number): number => {
+    const { keystones: _k, workshop: _w, ...save } = later(20, { runs, furthest });
+    return restore(save, 0, 300)!.keystones;
+  };
+  assert.equal(old(0, 0), 0);
+  assert.ok(old(1, 340) >= 10);
+  assert.ok(old(2, 800) > old(1, 340) && old(3, 1500) > 100);
+  assert.ok(oldKeystones(500, 3000) < 3 * oldKeystones(2, 3000), 'many small runs count little');
+});

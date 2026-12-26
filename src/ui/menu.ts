@@ -4,6 +4,7 @@ import { isUnlocked, SPECIALS } from '../game/kinds.ts';
 import { formatCount } from '../game/numbers.ts';
 import { ballLevelsUnlocked } from '../game/shop.ts';
 import { furthestRoom, newGame } from '../game/state.ts';
+import { canBuyTool, TOOLS, workshopOpen } from '../game/workshop.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { refresh, wallsBroken } from './hud.ts';
 import { game, replaceGame } from './session.ts';
@@ -24,6 +25,7 @@ function drawKinds(): void {
   setText($('help-perks'), String(PERK_ROOMS));
   setText($('help-perks-most'), String(MAX_PERKS));
   $('help-run').hidden = furthestRoom(game.state) < NEW_RUN_ROOM;
+  $('help-workshop').hidden = game.state.runs === 0;
   $('help-levels').hidden = !ballLevelsUnlocked(game.state);
 }
 
@@ -38,6 +40,8 @@ export function setUpMenu(): void {
     drawKinds();
     const { state } = game;
     $('run-open').hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
+    $('workshop-open').hidden = !workshopOpen(state);
+    $('workshop-open').classList.toggle('now', TOOLS.some((id) => canBuyTool(state, id)));
     $('perks-open').hidden = state.runs === 0;
     $('menu-run').hidden = state.runs === 0;
     setText($('menu-run'), `Run ${state.runs + 1}: ×${state.bonus} tokens, ×${state.carried} power. Record: room ${formatCount(furthestRoom(state) + 1)}.`);

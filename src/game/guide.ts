@@ -27,7 +27,8 @@ export function watchPace(state: GameState): void {
   const part = Math.floor(room / GUIDE.every);
   let slower = false;
   if (hasSpent(state)) {
-    const now = secondsPerRoom(plainly(state));
+    // Fast track ends at the old record. That does not make rooms slow.
+    const now = secondsPerRoom({ ...plainly(state), workshop: { ...state.workshop, fastTrack: 0 } });
     state.paces[part] = Math.min(state.paces[part] ?? Infinity, now);
     // Time away can skip rooms: then the last pace before them counts.
     const before = state.paces.slice(0, Math.max(0, part - GUIDE.rooms / GUIDE.every) + 1).reverse().find((pace) => pace > 0);
@@ -58,7 +59,7 @@ export function wayBack(from: GameState): number | null {
   const goal = furthestRoom(state);
   if (goal > MOST_ROOMS || !startNewRun(state)) return null;
   let seconds = 0;
-  for (let layer = 0; layer < goal; layer++) {
+  for (let layer = roomOf(state); layer < goal; layer++) {
     state.walls = state.walls.map(() => ({ layer, hp: wallHealth(layer) })) as GameState['walls'];
     keepInRange(state);
     for (;;) {
