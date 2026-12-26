@@ -1,12 +1,14 @@
 /** The boosts of this run: the window to choose one of two, and to look up those you have. */
-import { OFFLINE_CAP_SECONDS, PERK_GIFT_OFTEN, PERK_ROOMS } from '../game/balance.ts';
+import { OFFLINE_CAP_SECONDS, PERK_GIFT_OFTEN, PERK_ROOMS, STAR_SWAP_BOOST } from '../game/balance.ts';
 import { formatCount } from '../game/numbers.ts';
 import { RUN_GOAL_COUNT } from '../game/goals.ts';
 import { choosePerk, longer, nextPerkRoom, PERK_EFFECT, perkCount, type PerkId, perkOffer, perksWaiting } from '../game/perks.ts';
-import { $, setText } from './dom.ts';
+import { swapBoost } from '../game/stars.ts';
+import { $, secondTap, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
+import { stayWhile } from './windows.ts';
 
 const hours = (seconds: number): string => String(seconds / 3600);
 /** The name, and what it does, with the effect as "50%" or "2 times" and as the number itself. */
@@ -56,6 +58,33 @@ const cards = [0, 1, 2].map((slot) => {
   return root;
 });
 
+/** Is the window open to give up a boost, and which one was tapped once? */
+let swapping = false;
+let sure: PerkId | null = null;
+const second = secondTap();
+
+function drawSwap(): void {
+  $('perks-swap').replaceChildren(...[...new Set(game.state.perks)].map((id) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: `talent${sure === id ? ' sure' : ''}` });
+    button.append(Object.assign(document.createElement('b'), { textContent: about[id][0] }),
+      Object.assign(document.createElement('span'), { className: 'text', textContent: sure === id ? `Tap again to give this up for ${STAR_SWAP_BOOST} stars.` : effectText(id, perkCount(game.state, id)) }));
+    button.addEventListener('click', () => {
+      if (sure !== id) {
+        sure = id;
+        second.ask();
+      } else {
+        if (second.tooSoon() || !swapBoost(game.state, id)) return;
+        swapping = false;
+        hearTap('buy');
+        persist();
+        drawHud();
+      }
+      draw();
+    });
+    return button;
+  }));
+}
+
 function draw(): void {
   const { state } = game;
   const offer = perkOffer(state);
@@ -64,8 +93,9 @@ function draw(): void {
   setText($('perks-title'), offer ? 'Choose a boost' : 'Boosts of this run');
   setText($('perks-what'), offer ? `It works until your next new run.${waiting > 1 ? ` You can choose ${waiting}, one after another.` : ''}`
     : state.perks.length > 0 ? 'They work until your next new run.' : `You choose one of ${state.workshop.thirdBoost ? 'three' : 'two'} each time. Look for the goal with the green edge.`);
+  $('perks-swap').hidden = !swapping;
   const next = nextPerkRoom(state);
-  $('perks-next').hidden = !!offer;
+  $('perks-next').hidden = !!offer || swapping;
   setText($('perks-next'), next !== null ? `The next one comes in room ${formatCount(next)}.`
     : state.goals.runDone < RUN_GOAL_COUNT ? `${RUN_GOAL_COUNT - state.goals.runDone === 1 ? 'The last goal of this run gives one' : `The next ${RUN_GOAL_COUNT - state.goals.runDone} goals of this run give one each`}. After that, every ${PERK_ROOMS} rooms past your old record do.`
     : 'You have them all. A new run gives new ones.');
@@ -79,16 +109,29 @@ function draw(): void {
     setText(text, `${effectText(id, have + 1)}${have > 0 ? ` Now: ${nowText(id, have)}.` : ''}`);
   });
   // A long list does not fit next to a choice, and that says what you have of those two.
-  $('perks-have').hidden = state.perks.length === 0 || (!!offer && state.perks.length > 2);
+  $('perks-have').hidden = swapping || state.perks.length === 0 || (!!offer && state.perks.length > 2);
   $('perks-have').replaceChildren(...[...new Set(state.perks)].map((id) => {
     const line = document.createElement('li');
     line.append(Object.assign(document.createElement('b'), { textContent: `${about[id][0]}:` }), ` ${effectText(id, perkCount(state, id))}`);
     return line;
   }));
-  setText($('perks-close'), offer ? 'Choose later' : 'Close');
+  $('perks-later').hidden = !offer;
+  if (!swapping) return;
+  setText($('perks-title'), 'Give up a boost');
+  setText($('perks-what'), 'Which one? After that you choose again.');
+  drawSwap();
+}
+
+/** To give up one boost for stars and choose another. */
+export function openSwap(): void {
+  swapping = true;
+  sure = null;
+  draw();
+  dialog.showModal();
 }
 
 export function openPerks(): void {
+  swapping = false;
   draw();
   if (!dialog.open) dialog.showModal();
 }
@@ -99,5 +142,6 @@ export function setUpPerks(): void {
     $<HTMLDialogElement>('menu').close();
     openPerks();
   });
-  $('perks-close').addEventListener('click', () => dialog.close());
+  $('perks-later').addEventListener('click', () => dialog.close());
+  stayWhile('perks', () => perkOffer(game.state) !== null);
 }

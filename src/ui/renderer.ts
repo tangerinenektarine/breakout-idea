@@ -73,6 +73,11 @@ export class Renderer {
     this.zoomBy(1);
   }
 
+  /** CSS pixels between the bottom of the picture and the floor of the room. */
+  get floorSpace(): number {
+    return (this.canvas.height - ROOM_H * this.scale) / 2 / Math.min(window.devicePixelRatio || 1, 2);
+  }
+
   /** 1 is the normal view. Smaller shows more of the walls ahead. */
   zoomBy(factor: number): void {
     const furthest = this.canvas.width / 2 / ((ROOM_W / 2 + ROOMS_AHEAD * RING) * this.scale);
@@ -148,9 +153,9 @@ export class Renderer {
     }
   }
 
-  /** A large line in the room for a moment. */
-  announce(text: string): void {
-    this.popups.push({ x: ROOM_W / 2, y: 28, text, life: 2.6, size: 9 });
+  /** Large lines in the room for a moment. */
+  announce(...lines: string[]): void {
+    lines.forEach((text, i) => this.popups.push({ x: ROOM_W / 2, y: 28 + 11 * i, text, life: 2.6, size: Math.min(9, 155 / text.length) }));
   }
 
   private burst(side: Side, at: number, count: number, color: string, spread: number): void {

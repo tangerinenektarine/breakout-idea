@@ -466,6 +466,9 @@ export function boostCost(incomePerSecond: number, recent = 0): number {
  */
 const BREAKER_PRICE = 0.25;
 
+/** A steel breaker is only offered when it saves about this many seconds or more. Players who race through steel do not need one. */
+export const BREAKER_WORTH_SECONDS = 30;
+
 /** For the steel rooms from layer `from` up to, but not including, `to`. */
 export function steelBreakerCost(from: number, to: number, unit = 0): number {
   const { bounty } = expectedLevels(from);
@@ -539,6 +542,8 @@ export const EARLY_SPLIT_EVERY = 30;
 
 /** What the treats cost in stars. */
 export const STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 3, newGoals: 1 } as const;
+/** What it costs in stars to give up a boost of this run and choose another. */
+export const STAR_SWAP_BOOST = 2;
 /** The income treat gives the tokens of this many hours. */
 export const STAR_HOURS = 3;
 /** A steel breaker for a star lasts for this many stretches of steel. */
@@ -588,7 +593,10 @@ export const RUN_RECORD = 1.1;
 export const FAIR_SHARE = 0.5;
 
 /** Talents open once this many rooms are cleared: a little after the first heavy balls, so that not all comes at once. */
-export const TALENTS_ROOM = 31;
+export const TALENTS_ROOM = 35;
+/** In the first run, until this many rooms are cleared, two announcements are at least so many rooms apart. */
+export const NEWS_CALM_UNTIL = 100;
+export const NEWS_ROOMS = 10;
 
 /** After the goals of a run, every so many rooms past the old record give one more boost for that run. */
 export const PERK_ROOMS = 100;

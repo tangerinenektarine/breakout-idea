@@ -2,6 +2,7 @@ import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levels
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { pacesFrom } from './guide.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
+import { newsFrom } from './news.ts';
 import { clamp } from './numbers.ts';
 import { type PerkId, setPerks } from './perks.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
@@ -72,6 +73,8 @@ export interface GameState {
   longAway: boolean;
   /** The surprise that waits in the room, and after how many seconds of play the next one comes. */
   surprise: Surprise | null;
+  /** Has one been opened? */
+  surpriseMet: boolean;
   surpriseIn: number;
   /** What is in the gifts that come after that one, and the part of the next that heavy balls have already found. */
   gifts: Surprise[];
@@ -119,6 +122,8 @@ export interface GameState {
   awaySeen: boolean;
   /** Does the player know that holding a button buys more? */
   holdTold: boolean;
+  /** The announcement that came last, and in which room. */
+  news: { id: string; room: number } | null;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
   /** Boosts bought lately, fading out with time. They make the next one cost more. */
@@ -155,6 +160,7 @@ export function newGame(now: number): GameState {
     starsFound: 0,
     longAway: false,
     surprise: null,
+    surpriseMet: false,
     surpriseIn: SURPRISE_FIRST_SECONDS,
     gifts: [],
     giftPart: 0,
@@ -183,6 +189,7 @@ export function newGame(now: number): GameState {
     awayMet: false,
     awaySeen: false,
     holdTold: false,
+    news: null,
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
     recentBoosts: 0,
@@ -290,6 +297,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   setTalents(s, r.talents); // needs the furthest room and the walls
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
   s.starsFound = int(r.starsFound, MAX_LAYER);
+  s.surpriseMet = r.surpriseMet !== false; // an older save may have had one
   Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
   s.longAway = r.longAway === true;
   s.goals = goalsFrom(r.goals);
@@ -301,6 +309,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.awayMet = r.awayMet === undefined ? s.heavySeen : r.awayMet === true;
   s.awaySeen = r.awaySeen === undefined ? s.heavySeen : r.awaySeen === true;
   s.holdTold = r.holdTold === true;
+  s.news = newsFrom(r.news);
   s.starsSeen = r.starsSeen === true;
   s.boostHitsSeen = r.boostHitsSeen === true;
   s.nightPaySeen = r.nightPaySeen === true;

@@ -7,7 +7,7 @@
  */
 import { ballCountAt, FAIR_SHARE, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM, RUN_GOAL_MINUTES, RUN_RECORD, lnWallHealth, upgradeDef } from './balance.ts';
 import { isHeavy, type Kind, type KindId, KIND_IDS, NORMAL, normalBalls, SPECIAL } from './kinds.ts';
-import { ballLevelsUnlocked, breakerUnlocked, hasBreaker, plainIncome, plainly } from './shop.ts';
+import { ballLevelsUnlocked, breakerHelps, breakerUnlocked, hasBreaker, plainIncome, plainly } from './shop.ts';
 import { secondsPerRoom } from './sim.ts';
 import { addFoundStar, starsLeft } from './stars.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
@@ -126,6 +126,10 @@ export const sortOf = (open: OpenGoal): Sort => byId.get(open.id)!.sort;
 export const metricOf = (open: OpenGoal): Metric => byId.get(open.id)!.metric;
 export const isDone = (open: OpenGoal): boolean => open.have >= open.goal;
 
+/** Does an open goal ask for Triple speed? */
+export const wantsBoost = (state: GameState): boolean =>
+  state.goals.open.some((g) => !isDone(g) && (metricOf(g) === 'boost' || metricOf(g) === 'roomsBoost'));
+
 export function goalsUnlocked(state: GameState): boolean {
   return furthestRoom(state) >= GOALS_ROOM;
 }
@@ -143,7 +147,7 @@ function fits(state: GameState, g: Goal): boolean {
     case 'balls': return state.levels.balls + g.goal <= upgradeDef('balls').maxLevel;
     case 'talent': return talentWaiting(state);
     case 'star': return starsLeft(state) > 0 && breakerUnlocked(state) && !hasBreaker(state);
-    case 'breaker': return breakerUnlocked(state) && !hasBreaker(state) && steelNear;
+    case 'breaker': return breakerUnlocked(state) && !hasBreaker(state) && steelNear && breakerHelps(state);
     case 'steel': return steelNear;
     case 'steelBare': return steelNear && !hasBreaker(state) && !isSteel(roomOf(state));
     case 'level': return ballLevelsUnlocked(state) && roomOf(state) >= 150;
