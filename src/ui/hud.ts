@@ -3,7 +3,7 @@ import {
   BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, LATE, LATE_EVERY, lateAt, lnDamageAt, lnPayoutAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { goldenHere, goldenTimes } from '../game/golden.ts';
-import { goalsUnlocked } from '../game/goals.ts';
+import { goalsUnlocked, wantsBoost } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount, formatLn } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
@@ -260,9 +260,10 @@ export function drawHud(): void {
   const normal = normalBalls(state);
   const canBoost = normal > 0;
   boostButton.root.classList.toggle('on', boosting);
-  // Only the text says when it does not pay: the button looks the same with every mix. You can always buy it, for the speed or for a goal.
+  // You can always buy it, for the speed or for a goal. But it only lights up when it is a good moment.
   const cost = currentBoostCost(state);
   const pays = boostEarns(state) > cost;
+  boostButton.root.classList.toggle('calm', !pays && unlocked && !wantsBoost(state));
   // The bar is full when a boost starts, or when more is added, and empty when it ends.
   // In a game that was just opened, whole boosts are a guess at how much it was.
   if (state.boostSeconds > boostBefore) boostFull = boostFull === 0 ? Math.ceil(state.boostSeconds / BOOST_SECONDS) * BOOST_SECONDS : state.boostSeconds;

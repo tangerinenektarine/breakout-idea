@@ -126,6 +126,10 @@ export const sortOf = (open: OpenGoal): Sort => byId.get(open.id)!.sort;
 export const metricOf = (open: OpenGoal): Metric => byId.get(open.id)!.metric;
 export const isDone = (open: OpenGoal): boolean => open.have >= open.goal;
 
+/** Does an open goal ask for Triple speed? */
+export const wantsBoost = (state: GameState): boolean =>
+  state.goals.open.some((g) => !isDone(g) && (metricOf(g) === 'boost' || metricOf(g) === 'roomsBoost'));
+
 export function goalsUnlocked(state: GameState): boolean {
   return furthestRoom(state) >= GOALS_ROOM;
 }
