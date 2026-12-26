@@ -2,6 +2,7 @@ import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levels
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { pacesFrom } from './guide.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
+import { newsFrom } from './news.ts';
 import { clamp } from './numbers.ts';
 import { type PerkId, setPerks } from './perks.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
@@ -119,6 +120,8 @@ export interface GameState {
   awaySeen: boolean;
   /** Does the player know that holding a button buys more? */
   holdTold: boolean;
+  /** The announcement that came last, and in which room. */
+  news: { id: string; room: number } | null;
   walls: [Wall, Wall, Wall, Wall];
   boostSeconds: number;
   /** Boosts bought lately, fading out with time. They make the next one cost more. */
@@ -183,6 +186,7 @@ export function newGame(now: number): GameState {
     awayMet: false,
     awaySeen: false,
     holdTold: false,
+    news: null,
     walls: [wall(), wall(), wall(), wall()],
     boostSeconds: 0,
     recentBoosts: 0,
@@ -301,6 +305,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.awayMet = r.awayMet === undefined ? s.heavySeen : r.awayMet === true;
   s.awaySeen = r.awaySeen === undefined ? s.heavySeen : r.awaySeen === true;
   s.holdTold = r.holdTold === true;
+  s.news = newsFrom(r.news);
   s.starsSeen = r.starsSeen === true;
   s.boostHitsSeen = r.boostHitsSeen === true;
   s.nightPaySeen = r.nightPaySeen === true;
