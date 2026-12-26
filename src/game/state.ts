@@ -1,4 +1,4 @@
-import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, NEW_RUN_ROOM, payoutJumpHealth, runBonus, runPower, thickness, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, TEAM, TEAM_HELPERS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, NEW_RUN_ROOM, payoutJumpHealth, runBonus, runPower, thickness, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, TEAM, TEAM_HELPERS, upgradeDef, type ToolId, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { pacesFrom } from './guide.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
@@ -7,6 +7,7 @@ import { type PerkId, setPerks } from './perks.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
 import { setTalents, type TalentId } from './talents.ts';
 import { keepInRange } from './tokens.ts';
+import { oldKeystones, setWorkshop } from './workshop.ts';
 import { steelCleared, steelEndAfter } from './zones.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
@@ -96,6 +97,17 @@ export interface GameState {
   paces: number[];
   /** After a new run, bought balls follow the playing mix up to this many balls. */
   refill: number;
+  /** All keystones earned so far, and what the workshop holds. What is spent follows from that. */
+  keystones: number;
+  workshop: Record<ToolId, number>;
+  /** Has the player opened the workshop since it unlocked? */
+  workshopSeen: boolean;
+  /** Does the next new run give all spent keystones back? */
+  takeBack: boolean;
+  /** May the buyer from the workshop buy? */
+  buying: boolean;
+  /** How many rooms this run skipped with a shortcut. */
+  startedAt: number;
   talents: TalentId[];
   /** Has the player opened the talents since they unlocked? */
   talentsSeen: boolean;
@@ -158,6 +170,12 @@ export function newGame(now: number): GameState {
     guided: null,
     paces: [],
     refill: 0,
+    keystones: 0,
+    workshop: { shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 0 },
+    workshopSeen: false,
+    takeBack: false,
+    buying: true,
+    startedAt: 0,
     talents: [],
     talentsSeen: false,
     goals: newGoals(),
@@ -235,6 +253,12 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.runs = int(r.runs, MAX_LAYER);
   s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
   s.newRunSeen = r.newRunSeen === true;
+  s.keystones = r.keystones === undefined ? oldKeystones(s.runs, s.furthest) : int(r.keystones, Number.MAX_SAFE_INTEGER);
+  setWorkshop(s, r.workshop);
+  s.workshopSeen = r.workshopSeen === true;
+  s.takeBack = r.takeBack === true;
+  s.buying = r.buying !== false;
+  s.startedAt = int(r.startedAt, s.furthest);
   s.paces = pacesFrom(r.paces);
   s.refill = int(r.refill, ballCountAt(upgradeDef('balls').maxLevel));
   const old = r.payoutJumps !== true;

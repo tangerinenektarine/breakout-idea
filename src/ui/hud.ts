@@ -13,6 +13,7 @@ import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
 import { starsEarned } from '../game/stars.ts';
 import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
+import { buyByItself, buyerWorks, workshopOpen } from '../game/workshop.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
 import { drawGoals } from './goals-window.ts';
@@ -108,7 +109,27 @@ const bars = Object.entries(JUMPS).map(([id, jump]) => {
 });
 // The later ones stand in the place of the one they follow.
 for (const { id, after } of UPGRADES) if (after) buttonOf(after).after(buttonOf(id));
-const boostButton = makeButton('boost', 'Triple speed', 'boost', () => buyBoost(game.state));
+/** Does the Buyer save up for Triple speed? It does after a tap on that button, until it can start it. */
+let saving = false;
+const boostButton = makeButton('boost', 'Triple speed', 'boost', () => {
+  const { state } = game;
+  if (buyBoost(state)) return true;
+  saving = canStillBoost(state);
+  drawHud();
+  return false;
+});
+const canStillBoost = (state: GameState): boolean => buyerWorks(state) && boostFits(state) && normalBalls(state) > 0;
+
+/** Lets the Buyer from the workshop do its work. Called now and then while the game is open. */
+export function letBuyerBuy(): void {
+  const { state } = game;
+  saving &&= canStillBoost(state);
+  if (!saving) buyByItself(state);
+  else if (buyBoost(state)) {
+    saving = false;
+    hearTap('boost');
+  }
+}
 
 const mixButton = document.createElement('button');
 mixButton.type = 'button';
@@ -227,11 +248,12 @@ export function drawHud(): void {
   const news = perkOffer(state) ? 'new-perk' : goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
+    : workshopOpen(state) && !state.workshopSeen ? 'new-workshop'
     : late ? 'new-late'
     : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
     : state.guided && !state.newRunSeen ? 'new-run'
     : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
-  for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-late', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
+  for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-late', 'new-workshop', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));
@@ -250,7 +272,8 @@ export function drawHud(): void {
   drawButton(
     boostButton,
     boostFits(state) && canBoost ? cost : null,
-    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left${dear ? ', price up' : ''}` : !canBoost ? 'Normal balls only'
+    boosting ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left${saving ? ', saving' : dear ? ', price up' : ''}` : !canBoost ? 'Normal balls only'
+      : saving ? 'Saving up for this'
       : dear ? `Price up for ${Math.ceil(boostRestLeft(state.recentBoosts) / 60)} min`
       : !pays && unlocked ? 'Costs more than it earns'
       : !unlocked ? `All balls, for ${full} seconds`
@@ -258,6 +281,8 @@ export function drawHud(): void {
     boosting ? state.boostSeconds / boostFull : undefined,
     canBoost ? 'Max' : '–',
   );
+  // A tap also does something when the Buyer can save up for it.
+  if (canStillBoost(state)) boostButton.root.setAttribute('aria-disabled', 'false');
 }
 
 /** Show and store a state that changed all at once. */

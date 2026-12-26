@@ -10,7 +10,7 @@ import { setUpBalls } from './balls-window.ts';
 import { $ } from './dom.ts';
 import { watchZoom } from './gestures.ts';
 import { setUpGoals } from './goals-window.ts';
-import { drawHud } from './hud.ts';
+import { drawHud, letBuyerBuy } from './hud.ts';
 import { setUpMenu } from './menu.ts';
 import { setUpPerks } from './perks-window.ts';
 import { setUpRun } from './run-window.ts';
@@ -20,6 +20,7 @@ import { setUpStars } from './stars-window.ts';
 import { elsewhere, game, persist, placeBalls, renderer, testMode } from './session.ts';
 import { setUpSurprise } from './surprise.ts';
 import { setUpTalents } from './talents-window.ts';
+import { setUpWorkshop } from './workshop-window.ts';
 import { setUpTestMode } from './test-mode.ts';
 
 const AWAY_GAP_SECONDS = 2; // a longer gap between frames counts as time away
@@ -31,6 +32,7 @@ setUpMenu();
 setUpBalls();
 setUpBackup();
 setUpRun();
+setUpWorkshop();
 setUpSteel();
 setUpBreaker();
 setUpLate();
@@ -130,6 +132,7 @@ function frame(time: number): void {
   renderer.draw(game.state, game.balls, dt);
   if (time - lastHud >= HUD_EVERY_MS) {
     lastHud = time;
+    letBuyerBuy();
     watchPace(game.state);
     drawHud();
   }

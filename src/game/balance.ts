@@ -386,6 +386,43 @@ export function runPower(rooms: number): number {
 }
 
 /**
+ * Keystones for a run, by the rooms it cleared. Rooms past the old record count `record` times as much: the way back
+ * is quick, so otherwise starting over again and again would be the best way to get them.
+ */
+export const KEYSTONES = { worth: 0.2, per: 100, curve: 1.5, record: 10 };
+/** From this many new runs on, keystones can be spent. */
+export const WORKSHOP_RUNS = 2;
+/** For players from before keystones: at most this many of their runs count. */
+export const OLD_RUNS = 10;
+
+/** What the workshop has. The first level costs `cost`, and each one after it `growth` times as much plus `more`. */
+export type ToolId = 'shortcut' | 'fastTrack' | 'buyer' | 'thirdBoost';
+export const WORKSHOP: Record<ToolId, { cost: number; growth: number; more: number; maxLevel: number }> = {
+  shortcut: { cost: 4, growth: 1.4, more: 0, maxLevel: 30 },
+  fastTrack: { cost: 3, growth: 1, more: 1, maxLevel: MANY },
+  buyer: { cost: 15, growth: 2, more: 0, maxLevel: 3 },
+  thirdBoost: { cost: 25, growth: 1, more: 0, maxLevel: 1 },
+};
+/** Shortcut: every level skips this part of the way that is left to the old record. */
+export const SHORTCUT = 0.07;
+/** Fast track: how much harder all balls hit per level, and from which part of the way to the old record it fades out. */
+export const FAST_TRACK = { gain: 0.2, fades: 0.8 };
+
+/** What this level of a tool costs, counted from 1. */
+export function toolCost(id: ToolId, level: number): number {
+  const { cost, growth, more } = WORKSHOP[id];
+  return Math.round(cost * growth ** (level - 1)) + more * (level - 1);
+}
+/** What all levels up to this one cost together. */
+export function toolsCost(id: ToolId, level: number): number {
+  const { cost, growth, more } = WORKSHOP[id];
+  if (growth === 1) return level * cost + (more * level * (level - 1)) / 2;
+  let sum = 0;
+  for (let n = 1; n <= level; n++) sum += toolCost(id, n);
+  return sum;
+}
+
+/**
  * When the game says that it is time for a new run: when rooms take `slower` times as long as about `rooms` rooms
  * earlier, and the bonus grows by at least `bonus` times. In any case at room `latest` of the first run, and later once
  * the bonus grows by `surely` times. The pace is kept for `every` so many rooms, once at most `unspent` levels of Power

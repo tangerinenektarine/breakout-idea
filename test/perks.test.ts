@@ -88,7 +88,7 @@ test('all pairs take turns, also after the first round', () => {
   for (let n = 0; n < MAX_PERKS; n++) {
     const offer = perkOffer(s)!;
     offers.push(offer.some((id) => (KIND_IDS as readonly string[]).includes(id)) ? 'kinds' : offer.join());
-    assert.ok(choosePerk(s, offer[0]));
+    assert.ok(choosePerk(s, offer[0]!));
   }
   assert.equal(perkOffer(s), null);
   for (const pair of PERK_PAIRS) assert.equal(offers.filter((o) => o === String(pair)).length, pair === 'kinds' ? 4 : 2, String(pair));
@@ -124,7 +124,7 @@ test('the same boost again adds less every time, and time away ends at a day', (
   assert.equal(canUseStars(s, 'longer'), false, 'a star would add nothing');
   while (perkOffer(s)) {
     assert.ok(!perkOffer(s)!.includes('longDay'));
-    choosePerk(s, perkOffer(s)![0]);
+    choosePerk(s, perkOffer(s)![0]!);
   }
 });
 
@@ -134,7 +134,7 @@ test('who is already in a later run can choose for the goals and rooms that are 
   const { perks: _p, ...old } = s;
   const loaded = reload(old);
   assert.deepEqual([loaded.perks, perksWaiting(loaded)], [[], 3]);
-  for (let n = 0; n < 3; n++) assert.ok(choosePerk(loaded, perkOffer(loaded)![0]));
+  for (let n = 0; n < 3; n++) assert.ok(choosePerk(loaded, perkOffer(loaded)![0]!));
   assert.equal(perkOffer(loaded), null);
   assert.deepEqual(reload({ ...s, perks: ['heavy', 'nope', 7, 'force', 'normal', 'pay'] }).perks, ['heavy', 'force', 'normal'], 'not more than earned');
   assert.deepEqual(reload({ ...s, perks: 'x' }).perks, []);

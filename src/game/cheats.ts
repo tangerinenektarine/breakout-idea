@@ -43,6 +43,7 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.paces = [];
   state.thinWalls = false;
   state.refill = 0;
+  state.startedAt = 0;
   state.wallsBroken = layer * 4;
   state.tokens = 0;
   state.unit = 0;

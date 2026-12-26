@@ -1,5 +1,5 @@
 /** A simple pretend player, used by the pacing report and the tests. */
-import { ballCountAt, lateAt, lnDamageAt, lnPayoutAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, PAYOUT_JUMP_EVERY, speedAt, upgradeCost, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { ballCountAt, lateAt, lnDamageAt, lnPayoutAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, PAYOUT_JUMP_EVERY, speedAt, type ToolId, upgradeCost, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { canReplace, collectGoal, fillGoals, metricOf, sortOf, swapGoal } from '../src/game/goals.ts';
 import { watchPace } from '../src/game/guide.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
@@ -11,6 +11,7 @@ import { type TreatId, useStars } from '../src/game/stars.ts';
 import { furthestRoom, type GameState, newGame, roomOf } from '../src/game/state.ts';
 import { openSurprise, playOn } from '../src/game/surprises.ts';
 import { setTalents, type TalentId } from '../src/game/talents.ts';
+import { buyTool, takeShortcut } from '../src/game/workshop.ts';
 import { isSteel } from '../src/game/zones.ts';
 
 /** Fractional income gained per token spent. */
@@ -68,13 +69,15 @@ export interface Options {
   /** Collects goals at once, does what those of a new run ask for, and swaps others that need another mix. Without this there are none. */
   goals?: boolean;
   /** Which boost to choose for this run. Default: the first of the two. */
-  perks?: (offer: readonly [PerkId, PerkId], state: GameState) => PerkId | null;
+  perks?: (offer: readonly PerkId[], state: GameState) => PerkId | null;
   /** Talents to choose as soon as there are points for them. */
   talents?: TalentId[];
   /** Does the away mix take over when the player leaves, as in the real game? */
   autoAway?: boolean;
   /** Does time away stop counting after a while, as in the real game? */
   cap?: boolean;
+  /** Which tool of the workshop to save up for now. */
+  workshop?: (state: GameState) => ToolId | null;
   /** Called whenever the player is there and could start a new run. */
   newRun?: (state: GameState) => boolean;
   /** Leaves out the thicker walls after room 300, to compare ways to play for long without new runs. */
@@ -138,6 +141,8 @@ export function play(seconds: number, marks: number[], o: Options): Run {
       } else if (o.boosts && state.boostSeconds <= 0) boostsDue = 1;
       if (o.newRun && canStartNewRun(state) && o.newRun(state)) {
         startNewRun(state);
+        for (let tool; (tool = o.workshop?.(state) ?? null) && buyTool(state, tool););
+        takeShortcut(state);
         balls.length = 0;
         run.newRuns.push(t);
         syncBalls(balls, state);
@@ -156,7 +161,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         fillGoals(state);
         state.goals.open.forEach((_, i) => collectGoal(state, i));
         for (let offer; (offer = perkOffer(state));) {
-          const pick = o.perks ? o.perks(offer, state) : offer[0];
+          const pick = o.perks ? o.perks(offer, state) : offer[0]!;
           if (!pick || !choosePerk(state, pick)) break;
         }
         const other = state.goals.open.findIndex((g) => canReplace(g) && sortOf(g) === 'try');

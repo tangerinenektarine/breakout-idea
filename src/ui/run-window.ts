@@ -7,9 +7,11 @@ import { perksWaiting } from '../game/perks.ts';
 import { canStartNewRun, nextBonus, nextPower, roomForMoreThan, startNewRun } from '../game/runs.ts';
 import { hasBreaker } from '../game/shop.ts';
 import { furthestRoom } from '../game/state.ts';
+import { keystonesLeft, nextKeystoneRoom, nextKeystones, shortcutRooms } from '../game/workshop.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, replaceGame } from './session.ts';
+import { openWorkshop, stoneCount } from './workshop-window.ts';
 
 /** The way back, worked out when the window opens. */
 let back = '';
@@ -33,6 +35,15 @@ function draw(): void {
     : state.runs === 0 ? `Race back to room ${record}${back}, and go further: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.`
     : `Get back to room ${record}${back}, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}.`);
   setText($('run-most'), String(MAX_PERKS));
+  // The next new run opens the workshop, so before that nobody has to know about it.
+  $('run-stones').hidden = state.runs === 0;
+  $('run-examples').hidden = state.runs > 0;
+  setText($('run-stones-now'), stoneCount(nextKeystones(state)));
+  const spent = state.keystones - keystonesLeft(state);
+  setText($('run-stones-back'), state.takeBack && spent > 0 ? `, and the ${formatCount(spent)} you spent` : '');
+  setText($('run-stones-next'), formatCount(nextKeystoneRoom(state)));
+  setText($('run-choices'), state.workshop.thirdBoost && !state.takeBack ? 'three' : 'two');
+  setText($('run-from'), formatCount(1 + (state.takeBack ? 0 : shortcutRooms({ ...state, furthest: furthestRoom(state) }))));
   $('run-terms').hidden = !can;
   setText($('run-record'), formatCount(recordRoom(furthestRoom(state))));
   // Goals that are done are collected by themselves, but a boost has to be chosen.
@@ -72,10 +83,12 @@ export function setUpRun(): void {
       return;
     }
     if (second.tooSoon()) return;
-    if (startNewRun(game.state)) {
+    const started = startNewRun(game.state);
+    if (started) {
       replaceGame(game.state);
       refresh();
     }
     dialog.close();
+    if (started) openWorkshop();
   });
 }

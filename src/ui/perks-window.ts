@@ -42,7 +42,7 @@ const READ_MS = 800;
 let shownAt = 0;
 
 const dialog = $<HTMLDialogElement>('perks');
-const cards = [0, 1].map((slot) => {
+const cards = [0, 1, 2].map((slot) => {
   const root = $(`perk-${slot}`);
   root.addEventListener('click', () => {
     const id = perkOffer(game.state)?.[slot];
@@ -63,13 +63,14 @@ function draw(): void {
   shownAt = performance.now();
   setText($('perks-title'), offer ? 'Choose a boost' : 'Boosts of this run');
   setText($('perks-what'), offer ? `It works until your next new run.${waiting > 1 ? ` You can choose ${waiting}, one after another.` : ''}`
-    : state.perks.length > 0 ? 'They work until your next new run.' : 'You choose one of two each time. Look for the goal with the green edge.');
+    : state.perks.length > 0 ? 'They work until your next new run.' : `You choose one of ${state.workshop.thirdBoost ? 'three' : 'two'} each time. Look for the goal with the green edge.`);
   const next = nextPerkRoom(state);
   $('perks-next').hidden = !!offer;
   setText($('perks-next'), next !== null ? `The next one comes in room ${formatCount(next)}.`
     : state.goals.runDone < RUN_GOAL_COUNT ? `${RUN_GOAL_COUNT - state.goals.runDone === 1 ? 'The last goal of this run gives one' : `The next ${RUN_GOAL_COUNT - state.goals.runDone} goals of this run give one each`}. After that, every ${PERK_ROOMS} rooms past your old record do.`
     : 'You have them all. A new run gives new ones.');
   $('perks-choice').hidden = !offer;
+  $('perk-2').hidden = $('perk-or').hidden = offer?.length !== 3;
   offer?.forEach((id, slot) => {
     const [name, text] = cards[slot]!.children as unknown as [HTMLElement, HTMLElement];
     // Chosen again, it adds to the one you have.

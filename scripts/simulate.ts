@@ -4,10 +4,12 @@
  *   npm run simulate -- game <plan> <mix> <who> <hours>   how far a player gets, with new runs, goals, gifts and boosts
  *   npm run simulate -- boosts <who> <set> <set> ...      the same run with other boosts, for example: none pay gifts gifts+gifts
  *   npm run simulate -- visits <every> <hours>            in which visit each boost of the second run comes
+ *   npm run simulate -- workshop <tools> <who> <hours>    how far a player gets with these tools, and how many keystones
  *   npm run simulate -- goals <seconds>                   keeps finished goals this long before collecting them
  *   npm run simulate -- collectors                        what collectors earn by room, next to normal balls
  *
  * plan  never, once, chance (a new run whenever possible), or a number: once the bonus grows this many times (1.5, 2, 3)
+ * tools none, shortcut, fast (Fast track), both, tools (the Buyer and Third choice first, then Fast track)
  * mix   normal, collectors (40%), half (heavy and collectors)
  * who   always, twice or four (times a day, 5 minutes each). Before the first new run they are always there.
  *
@@ -18,6 +20,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { PerkId } from '../src/game/perks.ts';
 import type { GameState } from '../src/game/state.ts';
+import type { ToolId } from '../src/game/balance.ts';
 import type { Options } from './player.ts';
 
 const root = process.env.GAME ? resolve(process.env.GAME) : resolve(import.meta.dirname, '..');
@@ -29,6 +32,7 @@ const { KIND_IDS }: typeof import('../src/game/kinds.ts') = await load('src/game
 const { nextBonus }: typeof import('../src/game/runs.ts') = await load('src/game/runs.ts');
 const { incomePerSecond, secondsPerRoom }: typeof import('../src/game/sim.ts') = await load('src/game/sim.ts');
 const { furthestRoom, newGame, roomOf }: typeof import('../src/game/state.ts') = await load('src/game/state.ts');
+const { keystonesLeft }: typeof import('../src/game/workshop.ts') = await load('src/game/workshop.ts');
 const { openSurprise, playOn, wasAway }: typeof import('../src/game/surprises.ts') = await load('src/game/surprises.ts');
 
 const H = 3600;
@@ -121,10 +125,28 @@ function visits(everyText: string | undefined, hours: string | undefined): void 
     newRun: (s) => s.runs === 0 && (later = true),
     perks: (offer, s) => {
       console.log(`  visit ${Math.floor((now - from) / every) + 1}: ${offer.join(' or ')} (room ${room(s)})`);
-      return offer[0];
+      return offer[0]!;
     },
   });
   console.log(`a visit of 90 seconds every ${everyText} hours: room ${room(run.state)} at the end`);
+}
+
+function workshop(toolsName = 'both', who = 'always', hours = '14'): void {
+  const next = pick<(s: GameState) => ToolId | null>({
+    none: () => null, shortcut: () => 'shortcut', fast: () => 'fastTrack',
+    both: (s) => (s.workshop.shortcut * 2 <= s.workshop.fastTrack ? 'shortcut' : 'fastTrack'),
+    tools: (s) => (s.workshop.buyer < 3 ? 'buyer' : !s.workshop.thirdBoost ? 'thirdBoost' : 'fastTrack'),
+  }, toolsName);
+  const [every, end] = [pick(EVERY, who), number(hours) * H];
+  let later = false;
+  const run = play(end, [end / 4, end / 2, (3 * end) / 4, end], {
+    style: 'cheapest', mix: switchForSteel, goals: true, surprises: true, workshop: next,
+    perks: (offer, s) => offer[s.perks.length % 2]!,
+    newRun: (s) => (s.runs === 0 ? s.guided !== null : nextBonus(s) >= 1.5 * s.bonus) && (later = true),
+    ...(every ? { cap: true, autoAway: true, present: (t: number) => !later || t % (every * H) < 300 } : {}),
+  });
+  const { state } = run;
+  console.log(`${toolsName}, ${who}: furthest room ${run.marks.map((m) => furthestRoom(m.state) + 1).join(', ')}, new runs ${state.runs}, keystones ${state.keystones} (${keystonesLeft(state)} left)`);
 }
 
 function goals(wait: string | undefined): void {
@@ -165,6 +187,7 @@ pick<() => void>({
   game: () => game(...rest),
   boosts: () => boosts(rest[0], rest.slice(1)),
   visits: () => visits(rest[0], rest[1]),
+  workshop: () => workshop(...rest),
   goals: () => goals(rest[0]),
   collectors,
 }, what)();
