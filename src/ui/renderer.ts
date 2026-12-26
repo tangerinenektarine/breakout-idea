@@ -73,6 +73,11 @@ export class Renderer {
     this.zoomBy(1);
   }
 
+  /** CSS pixels between the bottom of the picture and the floor of the room. */
+  get floorSpace(): number {
+    return (this.canvas.height - ROOM_H * this.scale) / 2 / Math.min(window.devicePixelRatio || 1, 2);
+  }
+
   /** 1 is the normal view. Smaller shows more of the walls ahead. */
   zoomBy(factor: number): void {
     const furthest = this.canvas.width / 2 / ((ROOM_W / 2 + ROOMS_AHEAD * RING) * this.scale);
