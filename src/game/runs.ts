@@ -1,5 +1,5 @@
 /** New run: start again from room 1, in exchange for a permanent bonus on all tokens earned. */
-import { ballCountAt, NEW_RUN_ROOM, runBonus } from './balance.ts';
+import { ballCountAt, NEW_RUN_ROOM, runBonus, runPower } from './balance.ts';
 import { collectAllGoals, startRunGoals } from './goals.ts';
 import { useMix } from './kinds.ts';
 import { breakerStretches } from './shop.ts';
@@ -11,9 +11,21 @@ export function nextBonus(state: GameState): number {
   return Math.max(state.bonus, runBonus(roomOf(state)));
 }
 
+/** And how many times as hard all balls would hit, compared to the first run. */
+export function nextPower(state: GameState): number {
+  return Math.max(state.carried, runPower(roomOf(state)));
+}
+
 /** Only when it makes the bonus bigger, so there is never a reason to do it again and again. */
 export function canStartNewRun(state: GameState): boolean {
   return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
+}
+
+/** From this many times the bonus on, another new run is a real step. Before that, the game suggests to wait. */
+const REAL_STEP = 2;
+
+export function isRealStep(state: GameState): boolean {
+  return canStartNewRun(state) && (state.runs === 0 || nextBonus(state) >= REAL_STEP * state.bonus);
 }
 
 /** Which room to clear, as the player counts them, before a new run gives a bigger bonus than `bonus`. */
@@ -31,9 +43,9 @@ export function startNewRun(state: GameState): boolean {
   const kept = {
     wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo,
     bonus: nextBonus(state),
+    carried: nextPower(state),
     furthest: furthestRoom(state),
     runs: state.runs + 1,
-    newRunSeen: true,
     breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0, // it may have cost a star, so it waits for the first steel
     refill: Math.max(state.refill, ballCountAt(state.levels.balls)),
   };

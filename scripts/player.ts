@@ -68,6 +68,8 @@ export interface Options {
   cap?: boolean;
   /** Called whenever the player is there and could start a new run. */
   newRun?: (state: GameState) => boolean;
+  /** Leaves out the thicker walls after room 300, to compare ways to play for long without new runs. */
+  thinWalls?: boolean;
   /** Is the game open? Default: whenever the player is there. */
   open?: boolean;
   /** Is the player there at this moment? Default: always. */
@@ -131,6 +133,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         run.newRuns.push(t);
         syncBalls(balls, state);
       }
+      if (o.thinWalls) state.thinWalls = true;
       if (o.talents) setTalents(state, o.talents);
       const runGoal = o.goals ? state.goals.open.find((g) => g.run) : undefined;
       if (runGoal && metricOf(runGoal) === 'twoKinds') mixOf(0.5, 0.5)(state);

@@ -40,7 +40,7 @@ export function setUpMenu(): void {
     $('run-open').hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
     $('perks-open').hidden = state.runs === 0;
     $('menu-run').hidden = state.runs === 0;
-    setText($('menu-run'), `Run ${state.runs + 1}, with ×${state.bonus} tokens. Furthest room: ${formatCount(furthestRoom(state) + 1)}.`);
+    setText($('menu-run'), `Run ${state.runs + 1}: ×${state.bonus} tokens, ×${state.carried} power. Record: room ${formatCount(furthestRoom(state) + 1)}.`);
     menu.showModal();
     const timer = window.setInterval(drawWalls, 250);
     menu.addEventListener('close', () => window.clearInterval(timer), { once: true });

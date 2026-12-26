@@ -6,7 +6,7 @@ import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
-import { canStartNewRun, nextBonus } from '../game/runs.ts';
+import { isRealStep, nextBonus } from '../game/runs.ts';
 import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
@@ -24,7 +24,7 @@ import { drawSurprise } from './surprise.ts';
 // ---- Shop ----
 
 const effect: Record<UpgradeId, (level: number) => string> = {
-  power: (n) => format(damageAt(n)),
+  power: (n) => format(damageAt(n) * game.state.carried),
   balls: (n) => String(ballCountAt(n)),
   speed: (n) => `${Math.round((speedAt(n) / speedAt(0)) * 100)}%`,
   bounty: (n) => `×${payoutAt(n) < 1000 ? payoutAt(n) : format(payoutAt(n))}`,
@@ -174,7 +174,7 @@ export function drawHud(): void {
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
     : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
-    : canStartNewRun(state) && !state.newRunSeen ? 'new-run'
+    : isRealStep(state) && !state.newRunSeen ? 'new-run'
     : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
   for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
 

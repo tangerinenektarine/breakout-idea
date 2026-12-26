@@ -179,12 +179,17 @@ test('levels are worth buying, and a good mix of kinds keeps up with a single on
 });
 
 test('there is a jump to look forward to at least once an hour', () => {
-  const run = play(8 * H, [], { style: 'cheapest' });
+  // Until the first new run, and in the one after it.
+  const run = play(8 * H, [], { style: 'cheapest', newRun: (s) => s.runs === 0 });
+  let most = 0;
   let level = 0;
   let last = H;
-  for (const p of run.purchases) if (p.id === 'normal' && ++level % JUMP_EVERY === 0) {
+  for (const p of run.purchases) if (p.id === 'normal') {
+    if (level > 0 && p.t > run.newRuns[0]! && last < run.newRuns[0]!) [level, last] = [0, run.newRuns[0]!];
+    most = Math.max(most, ++level);
+    if (level % JUMP_EVERY !== 0) continue;
     assert.ok(p.t - last < 1.6 * H, `level ${level} after ${p.t - last} s`);
     last = p.t;
   }
-  assert.ok(level > 4 * JUMP_EVERY, `level ${level} after 8 hours`);
+  assert.ok(most > 4 * JUMP_EVERY, `level ${most} after 8 hours`);
 });

@@ -129,7 +129,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
 <p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it. You keep unused stars in a new run. The goals window has new goals for a star.</p>
 <p>Every goal you finish gives 1% more tokens for good, also in a new run. After the first <span id="help-goals"></span> there are harder ones for tokens.</p>
-<p id="help-run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose one of two boosts for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run.</p>
+<p id="help-run">After room 300, walls get tougher faster than you do. With the power you carry over from a new run you race through them. Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose one of two boosts for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run.</p>
 <p>A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
 <p>Now and then a gift appears in the room. It waits until you tap it, and rarely holds a star. One can also be waiting when you come back.</p>
 <p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. The button says so when it costs more than it earns.</p>
@@ -153,7 +153,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="run-title">New run</h2>
 <div class="big"><span class="coin"></span><span id="run-bonus"></span></div>
 <p id="run-what"></p>
-<p id="run-goals"><b>You get</b> up to <span id="run-most"></span> boosts, such as harder hits or cheaper upgrades: each time you choose one of two. And four new goals, with a star for room <span id="run-record"></span>.</p>
+<p id="run-goals"><b>You get</b> up to <span id="run-most"></span> boosts, such as harder hits or cheaper upgrades, each a choice of two. And four goals, with a star for room <span id="run-record"></span>.</p>
 <div id="run-terms">
 <p><b>You go back</b> to room 1, and lose your tokens, upgrades<span id="run-boosts">, boosts of this run</span> and ball levels.</p>
 <p><b>You keep</b> your stars, goals, talents, mixes, kinds of balls and record.<span id="run-breaker"> Your steel breaker waits for the first steel walls.</span></p>
@@ -419,12 +419,18 @@ dialog button.quiet{background:none;color:#ff8a80}
     const slowdown = (1 + layer / 14) ** 0.6;
     const x = layer / 40;
     const early2 = 1 + 0.6 * x * Math.exp(1 - x);
-    const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early2 * ballLevelHealth(layer)));
+    const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early2 * ballLevelHealth(layer) * thickness(layer)));
     if (healths.size > 5e3) healths.clear();
     healths.set(layer, health);
     return health;
   }
   var healths = /* @__PURE__ */ new Map();
+  var THICK = { rooms: 400, times: 2.5 };
+  function thickness(layer) {
+    if (layer <= NEW_RUN_ROOM) return 1;
+    if (layer < THICK.rooms) return THICK.times ** ((layer - NEW_RUN_ROOM) / (THICK.rooms - NEW_RUN_ROOM));
+    return THICK.times * layer / THICK.rooms;
+  }
   var BALL_LEVELS_ROOM = 200;
   var BALL_LEVEL = { baseCost: 2e10, costGrowth: 1.3, gain: 1.03 };
   var JUMP_EVERY = 25;
@@ -488,6 +494,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   var RUN_BONUS_CURVE = 0.7;
   function runBonus(rooms) {
     return Math.floor(10 * (1 + RUN_BONUS_START * (rooms / NEW_RUN_ROOM) ** RUN_BONUS_CURVE) + 1e-9) / 10;
+  }
+  var RUN_POWER = { start: 5, curve: 0.35 };
+  function runPower(rooms) {
+    return Math.floor(10 * RUN_POWER.start * (rooms / NEW_RUN_ROOM) ** RUN_POWER.curve + 1e-9) / 10;
   }
   function boostCost(incomePerSecond2, recent = 0) {
     const raw = Math.max(10, incomePerSecond2 * BOOST_PRICE_SECONDS) * boostPriceFactor(recent);
@@ -663,6 +673,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       surpriseIn: SURPRISE_FIRST_SECONDS,
       starsSeen: false,
       bonus: 1,
+      carried: 1,
+      thinWalls: false,
       runs: 0,
       furthest: 0,
       newRunSeen: false,
@@ -732,9 +744,11 @@ dialog button.quiet{background:none;color:#ff8a80}
       const w = r.walls[side] ?? {};
       const layer = int(w.layer, MAX_LAYER);
       const full = wallHealth(layer);
-      const hp = num(w.hp, full) * (r.ballLevels === void 0 ? ballLevelHealth(layer, false) : 1) * (old ? payoutJumpHealth(layer) : 1);
+      const hp = num(w.hp, full) * (r.ballLevels === void 0 ? ballLevelHealth(layer, false) : 1) * (old ? payoutJumpHealth(layer) : 1) * (r.carried === void 0 ? thickness(layer) : 1);
       s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
     }
+    s.carried = r.carried === void 0 ? s.runs > 0 ? runPower(s.furthest) : 1 : Math.min(runPower(MAX_LAYER), Math.max(1, num(r.carried, 1)));
+    s.thinWalls = r.carried === void 0 ? roomOf(s) >= NEW_RUN_ROOM : r.thinWalls === true;
     if (old) {
       const { bounty, power: power2 } = levelsForJumps(roomOf(s));
       s.levels.bounty = Math.max(s.levels.bounty, bounty);
@@ -860,6 +874,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var isHeavy = (kind) => kind === HEAVY || kind === GIANT;
   var idOf = (kind) => kind === NORMAL ? "normal" : isHeavy(kind) ? "heavy" : kind === COLLECTOR ? "collector" : "splitter";
   var perkForce = (state, kind) => kind === COLLECTOR ? 1 : perkEffect(state, idOf(kind));
+  var carriedPower = (state, layer) => state.thinWalls ? Math.max(state.carried, thickness(layer)) : state.carried;
   var strengthOf = (state, kind) => ballStrength(state.ballLevels[idOf(kind)]);
   function isUnlocked(state, id) {
     return furthestRoom(state) >= SPECIAL[id].unlockRoom;
@@ -1013,7 +1028,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const steel2 = !isSteel(layer) ? 1 : isHeavy(kind) && hasTalent(state, "steelDrill") ? STEEL_DRILL : layer >= state.breaker ? kind.steel : 1;
     const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
     const perks = perkForce(state, kind) * perkEffect(state, "force") * (isSteel(layer) ? perkEffect(state, "steel") : 1);
-    return Math.max(1, Math.round(power(state, kind) * kind.damage * steel2 * first * perks));
+    return Math.max(1, Math.round(power(state, kind) * carriedPower(state, layer) * kind.damage * steel2 * first * perks));
   }
   var FRESH = 0.5;
   var strikesFirst = (state, kind) => isHeavy(kind) && hasTalent(state, "firstStrike");
@@ -1035,7 +1050,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function hitPay(state, kind, layer) {
     if (kind.pay === 0) return 0;
     const ahead = strengthOf(state, kind) / ballLevelHealth(layer);
-    const part = Math.min(1, damageAt(state.levels.power) * ballLevelHealth(layer) / wallHealth(layer));
+    const part = Math.min(1, damageAt(state.levels.power) * carriedPower(state, layer) * ballLevelHealth(layer) / wallHealth(layer));
     const rare = hasTalent(state, "rareFind") ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
     const first = state.runs === 0 ? firstCollector(layer) : 1;
     return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, "collector") * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
@@ -1949,8 +1964,15 @@ dialog button.quiet{background:none;color:#ff8a80}
   function nextBonus(state) {
     return Math.max(state.bonus, runBonus(roomOf(state)));
   }
+  function nextPower(state) {
+    return Math.max(state.carried, runPower(roomOf(state)));
+  }
   function canStartNewRun(state) {
     return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
+  }
+  var REAL_STEP = 2;
+  function isRealStep(state) {
+    return canStartNewRun(state) && (state.runs === 0 || nextBonus(state) >= REAL_STEP * state.bonus);
   }
   function roomForMoreThan(bonus) {
     let room = NEW_RUN_ROOM;
@@ -1985,9 +2007,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       holdTold,
       countedTo,
       bonus: nextBonus(state),
+      carried: nextPower(state),
       furthest: furthestRoom(state),
       runs: state.runs + 1,
-      newRunSeen: true,
       breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0,
       // it may have cost a star, so it waits for the first steel
       refill: Math.max(state.refill, ballCountAt(state.levels.balls))
@@ -2426,8 +2448,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       const { ctx } = this;
       const reach = Math.max(this.canvas.width, this.canvas.height) / 2 / scale;
       const end = open === 0 ? layer + 3 : layer + Math.ceil(reach / RING) + 1;
-      const thickness = RING * scale / Math.min(window.devicePixelRatio || 1, 2);
-      const detail = open === 0 ? 1 : smooth((thickness - 1.5) / 4);
+      const thickness2 = RING * scale / Math.min(window.devicePixelRatio || 1, 2);
+      const detail = open === 0 ? 1 : smooth((thickness2 - 1.5) / 4);
       const strength = 0.8 * open;
       const pixel = Math.min(window.devicePixelRatio || 1, 2) / scale;
       const stretchRivets = () => {
@@ -3264,7 +3286,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/ui/hud.ts
   var effect = {
-    power: (n) => format(damageAt(n)),
+    power: (n) => format(damageAt(n) * game.state.carried),
     balls: (n) => String(ballCountAt(n)),
     speed: (n) => `${Math.round(speedAt(n) / speedAt(0) * 100)}%`,
     bounty: (n) => `×${payoutAt(n) < 1e3 ? payoutAt(n) : format(payoutAt(n))}`
@@ -3385,7 +3407,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (balls) setText($("new-balls"), balls);
     setText($("new-run"), `New run: ×${nextBonus(state)} tokens`);
     setText($("new-goals"), state.runs > 0 ? "New: goals for this run" : "New: goals");
-    const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : canStartNewRun(state) && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
+    const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : isRealStep(state) && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
     for (const id of ["new-perk", "new-goals", "new-balls", "new-steel", "new-breaker", "new-stars", "new-run", "new-talents"]) $(id).hidden = id !== news || renderer.zoomedOut;
     const left = Math.ceil(boostTimeLeft(state));
     const full = Math.round(BOOST_SECONDS / boostDrain(state));
@@ -3676,7 +3698,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       $("run-open").hidden = state.runs === 0 && furthestRoom(state) < NEW_RUN_ROOM;
       $("perks-open").hidden = state.runs === 0;
       $("menu-run").hidden = state.runs === 0;
-      setText($("menu-run"), `Run ${state.runs + 1}, with ×${state.bonus} tokens. Furthest room: ${formatCount(furthestRoom(state) + 1)}.`);
+      setText($("menu-run"), `Run ${state.runs + 1}: ×${state.bonus} tokens, ×${state.carried} power. Record: room ${formatCount(furthestRoom(state) + 1)}.`);
       menu.showModal();
       const timer = window.setInterval(drawWalls, 250);
       menu.addEventListener("close", () => window.clearInterval(timer), { once: true });
@@ -3695,7 +3717,6 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/run-window.ts
-  var SMALL_STEP = 2;
   var sure3 = false;
   var second4 = secondTap();
   function draw2() {
@@ -3704,7 +3725,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const bonus = nextBonus(state);
     const record = formatCount(furthestRoom(state) + 1);
     setText($("run-bonus"), `×${bonus} tokens`);
-    setText($("run-what"), !can ? `This is your bonus on all tokens you earn. Clear room ${formatCount(roomForMoreThan(state.bonus))} to make it bigger with a new run.` : state.runs === 0 ? `Race back to room ${record}, and go further than ever: you earn ${bonus} times the tokens, for good.` : `Get back to room ${record} faster, and go further than ever: you earn ×${bonus} instead of ×${state.bonus}, for good.`);
+    setText($("run-what"), !can ? `This is your bonus on all tokens you earn${state.carried > 1 ? `, and your balls hit ×${state.carried} as hard` : ""}. Clear room ${formatCount(roomForMoreThan(state.bonus))} to get more with a new run.` : state.runs === 0 ? `Race back to room ${record}, and go further than ever: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.` : `Get back to room ${record} faster, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}, for good.`);
     setText($("run-most"), String(MAX_PERKS));
     $("run-terms").hidden = !can;
     setText($("run-record"), formatCount(recordRoom(furthestRoom(state))));
@@ -3712,7 +3733,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("run-boosts").hidden = state.perks.length + notChosen === 0;
     setText($("run-boosts"), `, boosts of this run${notChosen > 0 ? ` (${notChosen} not chosen yet)` : ""}`);
     $("run-breaker").hidden = !hasBreaker(state);
-    $("run-hint").hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
+    $("run-hint").hidden = !can || (state.runs === 0 ? state.thinWalls : isRealStep(state));
+    setText($("run-hint"), state.runs === 0 ? "Without it, rooms take longer and longer from here on." : "This is only a small step up. Play further first to get much more.");
     $("run-start").hidden = !can;
     setText($("run-start"), sure3 ? "Tap again. This can’t be undone" : "Start a new run");
     setText($("run-close"), can ? "Not now" : "Back to the game");
@@ -3722,7 +3744,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const open = () => {
       $("menu").close();
       sure3 = false;
-      if (furthestRoom(game.state) >= NEW_RUN_ROOM) game.state.newRunSeen = true;
+      if (isRealStep(game.state)) game.state.newRunSeen = true;
       draw2();
       drawHud();
       dialog5.showModal();
@@ -3878,6 +3900,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.talentsSeen = false;
     setTalents(state, state.talents);
     state.newRunSeen = false;
+    state.thinWalls = false;
     state.refill = 0;
     state.wallsBroken = layer * 4;
     state.tokens = 0;

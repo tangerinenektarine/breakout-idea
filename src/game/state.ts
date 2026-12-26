@@ -1,4 +1,4 @@
-import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, payoutJumpHealth, runBonus, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, NEW_RUN_ROOM, payoutJumpHealth, runBonus, runPower, thickness, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
 import { clamp } from './numbers.ts';
@@ -70,6 +70,10 @@ export interface GameState {
   starsSeen: boolean;
   /** All tokens earned are multiplied by this. 1 until the first new run. */
   bonus: number;
+  /** All balls hit this many times as hard: the power carried over from earlier runs. */
+  carried: number;
+  /** Did this run get past room 300 before walls got thicker there? Then they do not hold it up. */
+  thinWalls: boolean;
   /** New runs so far, and the furthest room before the latest one, numbered from 0. */
   runs: number;
   furthest: number;
@@ -125,6 +129,8 @@ export function newGame(now: number): GameState {
     surpriseIn: SURPRISE_FIRST_SECONDS,
     starsSeen: false,
     bonus: 1,
+    carried: 1,
+    thinWalls: false,
     runs: 0,
     furthest: 0,
     newRunSeen: false,
@@ -211,9 +217,12 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
     const layer = int(w.layer, MAX_LAYER);
     const full = wallHealth(layer);
     // Walls became tougher when the levels came, and again with the jumps of Payout: the same part of it stays.
-    const hp = num(w.hp, full) * (r.ballLevels === undefined ? ballLevelHealth(layer, false) : 1) * (old ? payoutJumpHealth(layer) : 1);
+    const hp = num(w.hp, full) * (r.ballLevels === undefined ? ballLevelHealth(layer, false) : 1) * (old ? payoutJumpHealth(layer) : 1) * (r.carried === undefined ? thickness(layer) : 1);
     s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
   }
+  // Saves from before power carried over get what goes with their earlier runs.
+  s.carried = r.carried === undefined ? (s.runs > 0 ? runPower(s.furthest) : 1) : Math.min(runPower(MAX_LAYER), Math.max(1, num(r.carried, 1)));
+  s.thinWalls = r.carried === undefined ? roomOf(s) >= NEW_RUN_ROOM : r.thinWalls === true;
   if (old) {
     // No wall takes longer than it did, and the tokens in hand still buy as much Power.
     const { bounty, power } = levelsForJumps(roomOf(s));

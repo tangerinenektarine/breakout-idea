@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mixOf, play, switchForSteel } from '../scripts/player.ts';
+import { mixOf, type Options, play as playOn, switchForSteel } from '../scripts/player.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { incomePerSecond, secondsPerRoom } from '../src/game/sim.ts';
 import type { TreatId } from '../src/game/stars.ts';
@@ -9,6 +9,11 @@ import type { TalentId } from '../src/game/talents.ts';
 import { isSteel, nextSteel, STEEL_ROOMS } from '../src/game/zones.ts';
 
 const H = 3600;
+/**
+ * These compare ways to play over many hours without a new run, so without the thicker walls that make one
+ * worth it. The real first and second run are in carried.test.ts and pacing-runs.test.ts.
+ */
+const play = (seconds: number, marks: number[], o: Options) => playOn(seconds, marks, { thinWalls: true, ...o });
 
 for (const style of ['cheapest', 'value'] as const) {
   test(`pacing over 8 hours, buying by ${style}`, () => {

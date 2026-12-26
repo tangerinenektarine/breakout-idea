@@ -1,17 +1,14 @@
 /** The window for starting a new run. */
-import { MAX_PERKS, NEW_RUN_ROOM } from '../game/balance.ts';
+import { MAX_PERKS } from '../game/balance.ts';
 import { isDone, recordRoom } from '../game/goals.ts';
 import { formatCount } from '../game/numbers.ts';
 import { perksWaiting } from '../game/perks.ts';
-import { canStartNewRun, nextBonus, roomForMoreThan, startNewRun } from '../game/runs.ts';
+import { canStartNewRun, isRealStep, nextBonus, nextPower, roomForMoreThan, startNewRun } from '../game/runs.ts';
 import { hasBreaker } from '../game/shop.ts';
 import { furthestRoom } from '../game/state.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, replaceGame } from './session.ts';
-
-/** Below this much more, the window suggests to wait. */
-const SMALL_STEP = 2;
 
 let sure = false; // tapped once already
 const second = secondTap();
@@ -22,9 +19,9 @@ function draw(): void {
   const bonus = nextBonus(state);
   const record = formatCount(furthestRoom(state) + 1);
   setText($('run-bonus'), `×${bonus} tokens`);
-  setText($('run-what'), !can ? `This is your bonus on all tokens you earn. Clear room ${formatCount(roomForMoreThan(state.bonus))} to make it bigger with a new run.`
-    : state.runs === 0 ? `Race back to room ${record}, and go further than ever: you earn ${bonus} times the tokens, for good.`
-    : `Get back to room ${record} faster, and go further than ever: you earn ×${bonus} instead of ×${state.bonus}, for good.`);
+  setText($('run-what'), !can ? `This is your bonus on all tokens you earn${state.carried > 1 ? `, and your balls hit ×${state.carried} as hard` : ''}. Clear room ${formatCount(roomForMoreThan(state.bonus))} to get more with a new run.`
+    : state.runs === 0 ? `Race back to room ${record}, and go further than ever: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.`
+    : `Get back to room ${record} faster, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}, for good.`);
   setText($('run-most'), String(MAX_PERKS));
   $('run-terms').hidden = !can;
   setText($('run-record'), formatCount(recordRoom(furthestRoom(state))));
@@ -33,7 +30,8 @@ function draw(): void {
   $('run-boosts').hidden = state.perks.length + notChosen === 0;
   setText($('run-boosts'), `, boosts of this run${notChosen > 0 ? ` (${notChosen} not chosen yet)` : ''}`);
   $('run-breaker').hidden = !hasBreaker(state);
-  $('run-hint').hidden = !can || state.runs === 0 || bonus >= state.bonus * SMALL_STEP;
+  $('run-hint').hidden = !can || (state.runs === 0 ? state.thinWalls : isRealStep(state));
+  setText($('run-hint'), state.runs === 0 ? 'Without it, rooms take longer and longer from here on.' : 'This is only a small step up. Play further first to get much more.');
   $('run-start').hidden = !can;
   setText($('run-start'), sure ? 'Tap again. This can’t be undone' : 'Start a new run');
   setText($('run-close'), can ? 'Not now' : 'Back to the game');
@@ -44,7 +42,7 @@ export function setUpRun(): void {
   const open = () => {
     $<HTMLDialogElement>('menu').close();
     sure = false;
-    if (furthestRoom(game.state) >= NEW_RUN_ROOM) game.state.newRunSeen = true;
+    if (isRealStep(game.state)) game.state.newRunSeen = true;
     draw();
     drawHud();
     dialog.showModal();
