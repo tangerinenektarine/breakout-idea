@@ -4,7 +4,6 @@ import { ballCountAt, expectedLevels, WORKSHOP } from '../../src/game/balance.ts
 import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { goldenSide } from '../../src/game/golden.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
-import { currentBoostCost } from '../../src/game/shop.ts';
 import type { GameState } from '../../src/game/state.ts';
 import { gameAt, tools, withPhone } from './phone.ts';
 
@@ -678,23 +677,43 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
-  test('Triple speed looks the same with every mix, waiting and running, and says when it does not pay', async () => {
-    const seen = { heavySeen: true, collectorSeen: true };
+  test('Triple speed lights up when it pays or a goal asks for it, and is calm but still for sale when not', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, tokens: 1e15 };
     const heavy = ballCountAt(gameAt(60).levels.balls) - 1;
-    const [waiting, running] = [new Set<string>(), new Set<string>()];
-    // With enough tokens for many, and for one alone.
-    for (const change of [{}, { heavy }]) for (const tokens of [1e15, currentBoostCost(gameAt(60, change))]) {
-      await withPhone({ save: gameAt(60, { ...seen, ...change, tokens }) }, async ({ page, text, tap }) => {
-        const look = () => page.$eval('#boost', (b) => [b, b.querySelector('.what')!].map((e) => getComputedStyle(e)).map((c) => `${c.backgroundColor} ${c.color} ${c.boxShadow}`).join());
-        waiting.add(await look());
-        assert.equal((await text('#boost .what')) === 'Costs more than it earns', 'heavy' in change);
+    const [walls, boost] = [{ id: 'walls150', goal: 150, have: 0, again: false }, { id: 'boost1', goal: 1, have: 0, again: false }];
+    const looks: string[] = [];
+    for (const [change, open, says] of [[{}, [walls], false], [{ heavy }, [walls], true], [{ heavy }, [walls, boost], true]] as const) {
+      const save = gameAt(60, { ...seen, ...change });
+      // Three goals, so that the game adds none itself.
+      save.goals.open = [...open, { id: 'buy25', goal: 25, have: 0, again: false }, { id: 'onlyNormal10', goal: 10, have: 0, again: false }].slice(0, 3);
+      await withPhone({ save }, async ({ page, text, tap }) => {
+        looks.push(await page.$eval('#boost', (b) => getComputedStyle(b).backgroundColor));
+        assert.equal((await text('#boost .what')) === 'Costs more than it earns', says);
+        assert.equal(await page.getAttribute('#boost', 'aria-disabled'), 'false');
         await tap('#boost');
         assert.match(await text('#boost .what'), /left$/);
-        running.add(await look());
       });
     }
-    assert.deepEqual([waiting.size, running.size], [1, 1]);
+    assert.equal(looks[0], looks[2]);
+    assert.notEqual(looks[0], looks[1]);
   });
+
+  test('blue is only for what you can buy or choose, also in a room with blue walls', () => withPhone({
+    save: gameAt(122, { heavySeen: true, collectorSeen: true, tokens: 1e30 }),
+  }, async ({ page, tap }) => {
+    const color = (id: string) => page.$eval(id, (e) => getComputedStyle(e).backgroundColor);
+    const blue = await color('#buy-power');
+    await tap('#balls-open');
+    await tap('#talents-open');
+    for (const id of ['#talents-close', '#branch-normal', '#hint', '#new-steel']) assert.notEqual(await color(id), blue, id);
+    // The walls are clearly darker than the shop.
+    const light = ([r, g, b]: number[]) => 0.299 * r! + 0.587 * g! + 0.114 * b!;
+    const { wallColor } = await import('../../src/ui/colors.ts');
+    for (const layer of [120, 121, 122, 123]) {
+      const wall = light([1, 3, 5].map((i) => parseInt(wallColor(layer).slice(i, i + 2), 16)));
+      assert.ok(wall < light(blue.match(/\d+/g)!.map(Number)) - 10, `${layer}: ${wall}`);
+    }
+  }));
 
   test('the bar of Triple speed runs from full to empty, and fills up when more is added', () => withPhone({
     save: gameAt(60, { tokens: 1e15, heavySeen: true, collectorSeen: true, boostSeconds: 30 }),
