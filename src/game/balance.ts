@@ -458,6 +458,9 @@ export const NIGHT_GIFT_SECONDS = 4 * 3600;
 /** More than this many never wait. */
 export const MAX_GIFTS = 12;
 
+/** Golden walls: from this many cleared rooms on, one in every so many rooms has one, which pays this many times as much. */
+export const GOLDEN = { from: 150, every: 10, pay: 10 };
+
 /** Goals appear once this many rooms are cleared: after a minute or so. */
 export const GOALS_ROOM = 2;
 /** Every goal done for the first time gives this much more tokens, for good. */

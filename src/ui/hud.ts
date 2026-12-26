@@ -1,7 +1,8 @@
 /** The shop, and the numbers around the room. */
 import {
-  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, LATE, LATE_EVERY, lateAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
+  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, GOLDEN, LATE, LATE_EVERY, lateAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
+import { goldenHere } from '../game/golden.ts';
 import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
@@ -141,6 +142,9 @@ export const wallsBroken = (state: GameState): string =>
 let boostFull = 0;
 let boostBefore = 0;
 
+/** Is the explanation of golden walls on the screen? */
+let goldShown = false;
+
 export function drawHud(): void {
   const { state } = game;
   const tokens = format(state.tokens);
@@ -152,8 +156,12 @@ export function drawHud(): void {
   setText($('room'), `Room ${formatCount(roomOf(state) + 1)}`);
   $('back').hidden = !renderer.zoomedOut;
   const hold = performance.now() < holdUntil;
-  setText($('hint'), hold ? 'Hold to buy more' : 'Hits pay tokens. Spend them below.');
-  $('hint').hidden = renderer.zoomedOut || (!hold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0)));
+  // Said while the first golden wall stands.
+  const gold = !state.goldenSeen && goldenHere(state);
+  if (gold) goldShown = true;
+  else if (goldShown) state.goldenSeen = true;
+  setText($('hint'), hold ? 'Hold to buy more' : gold ? `Golden wall: pays ${GOLDEN.pay} times as much` : 'Hits pay tokens. Spend them below.');
+  $('hint').hidden = renderer.zoomedOut || (!hold && !gold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0)));
 
   for (const { id, ui } of upgradeButtons) {
     const level = state.levels[id];

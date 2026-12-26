@@ -51,6 +51,8 @@ export interface GameState {
   splitterSeen: boolean;
   /** Has the player read about steel walls since they were announced? */
   steelSeen: boolean;
+  /** Has a golden wall been explained? */
+  goldenSeen: boolean;
   /**
    * A steel breaker: every ball hurts steel fully in layers before this one. It is always the end
    * of a stretch, so it is used up by itself when the room gets there. 0 without one.
@@ -130,6 +132,7 @@ export function newGame(now: number): GameState {
     collectorSeen: false,
     splitterSeen: false,
     steelSeen: false,
+    goldenSeen: false,
     breaker: 0,
     breakerSeen: false,
     starsSpent: 0,
@@ -220,6 +223,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.collectorSeen = r.collectorSeen === true;
   s.splitterSeen = r.splitterSeen === true;
   s.steelSeen = r.steelSeen === true;
+  s.goldenSeen = r.goldenSeen === true;
   s.breakerSeen = r.breakerSeen === true;
   // Saves from before New run have no bonus.
   s.furthest = int(r.furthest, MAX_LAYER);

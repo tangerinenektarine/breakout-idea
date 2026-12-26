@@ -24,6 +24,7 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.collectorSeen = false;
   state.splitterSeen = false;
   state.steelSeen = false;
+  state.goldenSeen = false;
   state.breaker = 0;
   state.breakerSeen = false;
   state.starsSpent = 0;

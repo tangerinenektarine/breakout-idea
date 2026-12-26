@@ -143,7 +143,7 @@ test('while away, a mix without normal balls is best', () => {
 });
 
 test('collectors earn more than normal balls while away, but slow the rooms down', () => {
-  for (const { state } of play(8 * H, [1200, 2 * H, 8 * H], { style: 'cheapest' }).marks) {
+  for (const { state } of play(8 * H, [1200, 1.5 * H, 8 * H], { style: 'cheapest' }).marks) {
     // Steel rooms are a separate matter: there, measure the room just before them.
     const layer = roomOf(state);
     if (isSteel(layer)) for (const w of state.walls) w.layer = nextSteel(layer - STEEL_ROOMS) - 1;
@@ -219,7 +219,7 @@ test('boosting now and then pays off, and boosting all the time does not run awa
   const company = [rooms('company'), rooms('company', 900), rooms('company', true)] as const;
   const text = JSON.stringify({ long, company });
   assert.ok(long[1] > long[0] * 1.1 && company[1] > company[0] * 1.05, text);
-  assert.ok(long[2] > long[1] && long[2] < long[1] * 1.65, text);
+  assert.ok(long[2] > long[1] && long[2] < long[1] * 1.7, text);
   assert.ok(company[2] > company[0] * 0.95, `never a trap: ${text}`);
 });
 

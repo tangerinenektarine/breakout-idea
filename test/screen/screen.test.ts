@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ballCountAt } from '../../src/game/balance.ts';
 import { GOALS, newGoals } from '../../src/game/goals.ts';
+import { goldenSide } from '../../src/game/golden.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
 import { currentBoostCost } from '../../src/game/shop.ts';
 import type { GameState } from '../../src/game/state.ts';
@@ -593,6 +594,23 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(Number(await text('#mix-room')) < rooms);
       await tap('#use-playing');
       assert.ok(!(await page.isVisible('#mix-gifts')) && await page.isVisible('#mix-income-boosted'));
+    });
+  });
+
+  test('the first golden wall is explained while it stands, and time away counts them', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true };
+    const layer = Array.from({ length: 300 }, (_, l) => l).find((l) => goldenSide({ runs: 0 }, l) !== null)!;
+    const save = gameAt(layer + 1, { ...seen, goldenSeen: false });
+    save.walls[goldenSide(save, layer)!].hp *= 0.05;
+    await withPhone({ save, width: 320, height: 568 }, async ({ page, text, until }) => {
+      await until('the explanation', () => page.isVisible('#hint'));
+      assert.equal(await text('#hint'), 'Golden wall: pays 10 times as much');
+      await until('the end of it', async () => !(await page.isVisible('#hint')));
+    });
+    await withPhone({ save: gameAt(230, { ...seen, countedTo: Date.now() - 8 * HOUR }), width: 320, height: 568 }, async ({ page, text }) => {
+      assert.match(await text('#away-golden'), /^\d+ golden walls broken\.$/);
+      assert.deepEqual(await page.$eval('#away', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
+      await page.click('#away-close');
     });
   });
 

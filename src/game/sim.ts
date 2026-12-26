@@ -16,6 +16,7 @@ import {
   EARLY_SPLIT_EVERY,
   FINDERS_FEE,
   FIRST_STRIKE,
+  GOLDEN,
   firstCollector,
   firstHeavy,
   lateAt,
@@ -43,10 +44,11 @@ import {
   paidByWear,
 } from './balance.ts';
 import { noteMix, tallyRoom, tallyWall } from './goals.ts';
+import { goldenPay, goldenSide, isGolden } from './golden.ts';
 import { carriedPower, isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, perkForce, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { awayCap, perkEffect } from './perks.ts';
-import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
+import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES } from './state.ts';
 import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds } from './talents.ts';
 import { earnBonus, grantTokens } from './tokens.ts';
 import { isMilestone, isSteel, steelCleared } from './zones.ts';
@@ -70,7 +72,7 @@ export interface Ball {
 export type GameEvent =
   /** `side` is the wall that took the damage, `bounced` the wall the ball touched. */
   | { type: 'hit'; side: Side; bounced: Side; at: number; /** Part of the wall's full health lost. */ share: number; /** Tokens a collector got for the hit, else 0. */ paid: number; /** The kind of ball. */ kind: Kind; /** Was it a Power hit or a Jackpot? */ special: boolean; /** Tokens for the damage. */ worn: number }
-  | { type: 'break'; side: Side; at: number; layer: number; /** Tokens for breaking it, without those for the damage. */ reward: number; paid: number; worn: number; /** Part of the next wall that is already gone. */ start: number }
+  | { type: 'break'; side: Side; at: number; layer: number; /** Tokens for breaking it, without those for the damage. */ reward: number; paid: number; worn: number; /** Part of the next wall that is already gone. */ start: number; golden: boolean }
   | { type: 'room'; side: Side; at: number; room: number; bonus: number; /** Extra pay if the cleared room was a milestone, else 0. */ milestone: number; /** Stars for clearing steel for the first time. */ stars: number };
 
 /** Diagonal, with a small fixed tilt per ball so they do not share one track. */
@@ -187,15 +189,15 @@ const breakPay = (state: GameState, kind: Kind): number =>
   (kind === COLLECTOR && hasTalent(state, 'findersFee') ? FINDERS_FEE : 1);
 
 /** What a wall pays for wearing down from one health to another. */
-function wearPay(state: GameState, layer: number, before: number, after: number, extra: number): number {
-  const total = Math.round(wallReward(layer, state.levels.bounty) * extra);
+function wearPay(state: GameState, side: Side, layer: number, before: number, after: number, extra: number): number {
+  const total = Math.round(wallReward(layer, state.levels.bounty) * goldenPay(state, side, layer) * extra);
   const health = wallHealth(layer);
   return paidByWear(total, after / health) - paidByWear(total, before / health);
 }
 
 /** What is left to pay when it breaks. */
-function restPay(state: GameState, kind: Kind, layer: number, extra: number): number {
-  const total = wallReward(layer, state.levels.bounty) * extra;
+function restPay(state: GameState, side: Side, kind: Kind, layer: number, extra: number): number {
+  const total = wallReward(layer, state.levels.bounty) * goldenPay(state, side, layer) * extra;
   return Math.round(total * breakPay(state, kind)) - paidByWear(Math.round(total), 0);
 }
 
@@ -255,7 +257,7 @@ function hurtWall(
   const extra = openPay(state, open);
   const before = wall.hp;
   wall.hp -= damage;
-  let worn = grantTokens(state, wearPay(state, wall.layer, before, wall.hp, extra), 'wall');
+  let worn = grantTokens(state, wearPay(state, side, wall.layer, before, wall.hp, extra), 'wall');
   if (wall.hp > 0) {
     events.push({ type: 'hit', side, at, share: damage / health, kind, worn, ...hit });
     return;
@@ -263,15 +265,15 @@ function hurtWall(
   const roomBefore = roomOf(state);
   const starsBefore = steelCleared(furthestRoom(state));
   const layer = wall.layer;
-  const reward = grantTokens(state, restPay(state, kind, layer, extra), 'wall');
+  const reward = grantTokens(state, restPay(state, side, kind, layer, extra), 'wall');
   wall.layer += 1;
   const start = headStart(state, kind);
   wall.hp = freshWall(wall.layer, start);
-  worn += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, extra), 'wall');
+  worn += grantTokens(state, wearPay(state, side, wall.layer, wallHealth(wall.layer), wall.hp, extra), 'wall');
   state.wallsBroken += 1;
   tallyWall(state, kind);
   if (state.splitter > 0) state.split = splitSeconds(state);
-  events.push({ type: 'break', side, at, layer, reward, paid, worn, start });
+  events.push({ type: 'break', side, at, layer, reward, paid, worn, start, golden: isGolden(state, side, layer) });
   if (roomOf(state) > roomBefore) {
     tallyRoom(state, roomBefore, state.boostSeconds > 0);
     const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
@@ -424,7 +426,7 @@ function roomTime(state: GameState, rates: number[]): number {
   return (4 * Math.max(1, Math.ceil(seconds * all - 1e-9))) / all;
 }
 
-/** Estimated tokens per second right now. */
+/** Estimated tokens per second right now. Golden walls come on top, like milestones: they would make it jump. */
 export function incomePerSecond(state: GameState, boosted = false, open = true): number {
   const room = roomOf(state);
   const { bounty } = state.levels;
@@ -443,6 +445,8 @@ export interface Progress {
   /** Milestone rooms cleared, by the number the player sees. */
   milestones: number[];
   tokens: number;
+  /** Golden walls broken. */
+  golden: number;
 }
 
 /**
@@ -472,16 +476,19 @@ export function fastForward(state: GameState, seconds: number): Progress {
   const first = KIND_LIST.map((kind) => (strikesFirst(state, kind) ? FIRST_STRIKE : 1));
   const shock = KIND_LIST.map((kind) => isHeavy(kind) && hasTalent(state, 'shockwave'));
 
-  const hurt = (wall: Wall, k: number, full: number): void => {
+  let golden = 0;
+  const hurt = (side: Side, k: number, full: number): void => {
+    const wall = state.walls[side];
     const kind = KIND_LIST[k]!;
     const before = wall.hp;
     wall.hp -= first[k]! > 1 && wall.hp > wallHealth(wall.layer) * FRESH ? full * first[k]! : full;
-    tokens += grantTokens(state, wearPay(state, wall.layer, before, wall.hp, night), 'wall');
+    tokens += grantTokens(state, wearPay(state, side, wall.layer, before, wall.hp, night), 'wall');
     if (wall.hp > 0) return;
-    tokens += grantTokens(state, restPay(state, kind, wall.layer, night), 'wall');
+    tokens += grantTokens(state, restPay(state, side, kind, wall.layer, night), 'wall');
+    if (isGolden(state, side, wall.layer)) golden += 1;
     wall.layer += 1;
     wall.hp = freshWall(wall.layer, headStart(state, kind));
-    tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, night), 'wall');
+    tokens += grantTokens(state, wearPay(state, side, wall.layer, wallHealth(wall.layer), wall.hp, night), 'wall');
     state.wallsBroken += 1;
     tallyWall(state, kind);
     if (state.splitter > 0) state.split = splitSeconds(state);
@@ -504,8 +511,8 @@ export function fastForward(state: GameState, seconds: number): Progress {
     const kind = KIND_LIST[k]!;
     count[k]!++;
     if (pay[k]! > 0) tokens += grantTokens(state, pay[k]! * night * (isJackpot(state, kind, count[k]!) ? JACKPOT : 1), 'hit');
-    hurt(state.walls[side], k, damage[k]! * (isPowerHit(state, kind, count[k]!) ? POWER_HIT : 1) * force);
-    if (shock[k]) hurt(state.walls[damagedSide(state, ((side + 2) % 4) as Side)], k, Math.ceil(damage[k]! * SHOCKWAVE));
+    hurt(side, k, damage[k]! * (isPowerHit(state, kind, count[k]!) ? POWER_HIT : 1) * force);
+    if (shock[k]) hurt(damagedSide(state, ((side + 2) % 4) as Side), k, Math.ceil(damage[k]! * SHOCKWAVE));
   };
 
   // While splitters are split, what split off them hits as well.
@@ -550,6 +557,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
     rooms: roomAfter - roomBefore,
     milestones,
     tokens: clamp(tokens),
+    golden,
   };
 }
 
@@ -570,6 +578,7 @@ export function lookAhead(state: GameState, seconds: number): { tokens: number; 
     const part = Math.min(1, left / time);
     tokens += incomePerSecond(there, false, false) * time * part;
     if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
+    if (goldenSide(there, layer) !== null) tokens += part * (GOLDEN.pay - 1) * wallReward(layer, there.levels.bounty) * nightPay(there) * earnBonus(there);
     rooms += part;
     left -= time;
   }
@@ -624,6 +633,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
     rooms: first.rooms + rest.rooms,
     milestones: [...first.milestones, ...rest.milestones],
     tokens: clamp(first.tokens + rest.tokens),
+    golden: first.golden + rest.golden,
     away,
     capped: away > cap,
     longer,

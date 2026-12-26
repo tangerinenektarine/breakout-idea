@@ -8,7 +8,7 @@ import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
 import { boostFits, breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, hasBreaker, isOpen, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type TreatId, useStars } from '../src/game/stars.ts';
-import { type GameState, newGame, roomOf } from '../src/game/state.ts';
+import { furthestRoom, type GameState, newGame, roomOf } from '../src/game/state.ts';
 import { openSurprise, playOn } from '../src/game/surprises.ts';
 import { setTalents, type TalentId } from '../src/game/talents.ts';
 import { isSteel } from '../src/game/zones.ts';
@@ -183,6 +183,12 @@ export function play(seconds: number, marks: number[], o: Options): Run {
     while (pending.length && t >= pending[0]!) run.marks.push({ t: pending.shift()!, state: structuredClone(state) });
   }
   return run;
+}
+
+/** The furthest room on average over the later half of the marks. One moment says little: it can be just before or after a new run. */
+export function meanFurthest(run: Run): number {
+  const later = run.marks.slice(Math.floor(run.marks.length / 2));
+  return Math.exp(later.reduce((sum, m) => sum + Math.log(furthestRoom(m.state) + 1), 0) / later.length);
 }
 
 export function describe(state: GameState): string {
