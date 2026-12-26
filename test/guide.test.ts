@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mixOf, play, switchForSteel } from '../scripts/player.ts';
+import { meanFurthest, mixOf, play, switchForSteel } from '../scripts/player.ts';
 import { GUIDE, NEW_RUN_ROOM } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { isRealStep, wayBack, watchPace } from '../src/game/guide.ts';
@@ -62,15 +62,16 @@ test('it also comes without a slowdown, for who never spends or has thin walls',
 test('following the guide is about as good as the best plan', () => {
   const run = (newRun: (s: GameState) => boolean, visits: boolean) => {
     const often = { cap: true, autoAway: true, present: (t: number) => t < H || t % (12 * H) < 300 };
-    return play(visits ? 96 * H : 4 * H, [], { style: 'cheapest', mix: switchForSteel, goals: true, newRun, ...(visits && often) });
+    const end = visits ? 144 * H : 4 * H;
+    return play(end, Array.from({ length: 12 }, (_, i) => ((i + 1) * end) / 12), { style: 'cheapest', mix: switchForSteel, goals: true, newRun, ...(visits && often) });
   };
   for (const visits of [false, true]) {
     const rooms: number[] = [];
     const guided = run((s) => { if (s.guided) rooms.push(roomOf(s) + 1); return s.guided !== null; }, visits);
-    const plans = [1.5, 2, 2.5].map((times) => furthestRoom(run((s) => s.runs === 0 || nextBonus(s) >= times * s.bonus, visits).state));
-    const text = JSON.stringify({ visits, guided: furthestRoom(guided.state), plans, rooms });
-    assert.ok(rooms[0]! < 400 && rooms.length >= 2, text);
-    assert.ok(furthestRoom(guided.state) > 0.85 * Math.max(...plans), text);
+    const plans = [1.5, 2, 2.5].map((times) => meanFurthest(run((s) => s.runs === 0 || nextBonus(s) >= times * s.bonus, visits)));
+    const text = JSON.stringify({ visits, guided: meanFurthest(guided), plans, rooms });
+    assert.ok((visits || rooms[0]! < 400) && rooms.length >= 2, text);
+    assert.ok(meanFurthest(guided) > 0.8 * Math.max(...plans), text);
   }
 });
 

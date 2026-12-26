@@ -3,6 +3,7 @@ import { COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth } from '../game/balance
 import { isHeavy, kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { type Ball, ballSpeed, type GameEvent, isSplit, sideLength } from '../game/sim.ts';
+import { goldenSide, isGolden } from '../game/golden.ts';
 import { splitParts } from '../game/talents.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
 import { isMilestone, isSteel, milestoneRoom, nextSteel, STEEL_ROOMS, zoneOf, zoneStart } from '../game/zones.ts';
@@ -49,6 +50,7 @@ export class Renderer {
   private steel: CanvasGradient | undefined;
   private popups: Popup[] = [];
   private shake = 0;
+  private time = 0;
   private topEdge: (layer: number) => number = () => 0;
   private roomSlide = 0; // seconds left until the walls ahead have moved in by one room
   private zoom = 1;
@@ -109,7 +111,7 @@ export class Renderer {
         if (!calm) {
           this.walls[e.bounced]!.kick = 1;
           if (e.special) this.burst(e.side, e.at, 4, e.paid > 0 ? COIN : BALL, 6);
-          this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state.walls[e.side].layer), 4);
+          this.burst(e.side, e.at, 2, e.paid > 0 || isGolden(state, e.side, state.walls[e.side].layer) ? COIN : wallColor(state.walls[e.side].layer), 4);
         }
         continue;
       }
@@ -117,11 +119,11 @@ export class Renderer {
         view.bricks = fullWall();
         view.flash = [];
         if (e.start > 0) drain(view.bricks, e.at / sideLength(e.side), e.start);
-        this.popup(e.side, e.at, `+${format(e.reward)}`);
+        this.popup(e.side, e.at, `+${format(e.reward)}`, e.golden ? 9 : undefined);
         if (!calm) {
           view.slide = SLIDE_TIME;
           this.shake = Math.max(this.shake, 0.6);
-          this.burst(e.side, e.at, 20, wallColor(e.layer), sideLength(e.side) * 0.8);
+          this.burst(e.side, e.at, e.golden ? 60 : 20, e.golden ? COIN : wallColor(e.layer), sideLength(e.side) * (e.golden ? 1 : 0.8));
         }
         continue;
       }
@@ -169,11 +171,11 @@ export class Renderer {
     }
   }
 
-  private popup(side: Side, at: number, text: string): void {
+  private popup(side: Side, at: number, text: string, size = 6.4): void {
     if (this.popups.length >= MAX_POPUPS) this.popups.shift();
     const length = sideLength(side);
     const [x, y] = place(side, Math.min(length - 14, Math.max(14, at)), -9);
-    this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text, life: 1, size: 6.4 });
+    this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text, life: size > 6.4 ? 1.8 : 1, size });
   }
 
   draw(state: GameState, balls: Ball[], dt: number): void {
@@ -204,6 +206,7 @@ export class Renderer {
   }
 
   private advance(dt: number): void {
+    this.time += dt;
     // Zoom in even steps of "twice as far", so it feels the same at every distance.
     this.zoom *= (this.zoomTarget / this.zoom) ** (this.reducedMotion ? 1 : 1 - Math.exp(-12 * dt));
     if (Math.abs(this.zoomTarget / this.zoom - 1) < 0.001) this.zoom = this.zoomTarget;
@@ -288,18 +291,42 @@ export class Renderer {
         }
       }
     };
-    this.drawAhead(layer, edge, slab, rivets, open, scale);
+    // A golden wall is a row of coins, so that it does not depend on its colour.
+    const coins = (a: number, b: number) => {
+      const thick = b - a;
+      const gap = thick * 2.2;
+      const count = Math.floor(Math.min(length / 2 + a, reach) / gap);
+      ctx.fillStyle = COIN_DARK;
+      for (let i = -count; i <= count; i++) circle(ctx, length / 2 + i * gap, (a + b) / 2, thick * 0.28);
+    };
+    this.drawAhead(state, side, layer, edge, slab, rivets, coins, open, scale);
+    const golden = isGolden(state, side, layer);
     const a = edge(layer) + view.kick * 0.7;
     const b = edge(layer + 1);
     for (let i = 0; i < BRICKS; i++) {
       const health = view.bricks[i]!;
       const flash = view.flash[i] ?? 0;
-      ctx.fillStyle = wallColor(layer);
+      ctx.fillStyle = golden ? COIN : wallColor(layer);
       // A clear step between nearly out and out.
       const lit = health > 0 ? 0.35 + 0.65 * health : 0.1;
       ctx.globalAlpha = lit + (Math.min(lit, 0.22) - lit) * view.dim;
       slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
-      if (isSteel(layer)) {
+      if (golden) {
+        // A coin on every brick, and a shine that runs along the wall.
+        const base = ctx.globalAlpha;
+        const glint = this.reducedMotion ? 0.25 : Math.max(0, 1 - Math.abs(((this.time * 7) % (BRICKS * 2)) - i) / 1.6) * 0.75;
+        ctx.fillStyle = '#fff3c4';
+        ctx.globalAlpha = base * glint;
+        slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
+        ctx.globalAlpha = base;
+        const [x, y] = [((i + 0.5) / BRICKS) * length, (a + b) / 2];
+        ctx.fillStyle = COIN_DARK;
+        circle(ctx, x, y, 2.5);
+        ctx.fillStyle = '#ffe9a3';
+        circle(ctx, x, y, 1.9);
+        ctx.fillStyle = COIN_DARK;
+        ctx.fillRect(x - 0.35, y - 1.1, 0.7, 2.2);
+      } else if (isSteel(layer)) {
         // A plate: a bright edge, and a rivet in every corner.
         ctx.fillStyle = layer < state.breaker ? COIN : '#ffffff'; // golden while a steel breaker works
         const plate = ctx.globalAlpha;
@@ -336,8 +363,8 @@ export class Renderer {
 
   /** The walls behind the front one: two normally, about a thousand when zoomed out. */
   private drawAhead(
-    layer: number, edge: (l: number) => number, slab: (a: number, b: number) => void,
-    rivets: (a: number, b: number) => void, open: number, scale: number,
+    state: GameState, side: Side, layer: number, edge: (l: number) => number, slab: (a: number, b: number) => void,
+    rivets: (a: number, b: number) => void, coins: (a: number, b: number) => void, open: number, scale: number,
   ): void {
     const { ctx } = this;
     const reach = Math.max(this.canvas.width, this.canvas.height) / 2 / scale;
@@ -374,6 +401,8 @@ export class Renderer {
         const inner = edge(milestoneRoom(zone) - 1);
         slab(inner, Math.max(inner + 1.5 * pixel, edge(milestoneRoom(zone))));
       }
+      ctx.fillStyle = COIN;
+      for (let l = layer + 1; l < end; l++) if (goldenSide(state, l) === side) slab(edge(l), Math.max(edge(l) + pixel, edge(l + 1)));
       return;
     }
     for (let l = layer + 1; l < end; l++) {
@@ -382,9 +411,13 @@ export class Renderer {
       const b = edge(l + 1);
       if (b - a < 0.1) continue;
       ctx.globalAlpha = closed * (1 - open) + (isMilestone(l) ? open : strength);
-      ctx.fillStyle = distantWallColor(l, detail);
+      const golden = isGolden(state, side, l);
+      ctx.fillStyle = golden ? COIN : distantWallColor(l, detail);
+      if (golden) ctx.globalAlpha = Math.max(ctx.globalAlpha, open);
       slab(a + 0.5 * detail, b);
-      if (isSteel(l) && (b - a) / pixel > 4) rivets(a + 0.5 * detail, b);
+      if (golden) {
+        if ((b - a) / pixel > 4) coins(a + 0.5 * detail, b);
+      } else if (isSteel(l) && (b - a) / pixel > 4) rivets(a + 0.5 * detail, b);
     }
     if (open > 0 && RING / pixel <= 4) stretchRivets();
   }

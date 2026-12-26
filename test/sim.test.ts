@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   ballCountAt,
-  BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, paidByWear, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
+  BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, GOLDEN, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, paidByWear, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
+import { goldenSide } from '../src/game/golden.ts';
 import { isUnlocked, kindOfBall, NORMAL, normalBalls, setKind, setKindIn, useMix, withMix } from '../src/game/kinds.ts';
 import { format, MAX } from '../src/game/numbers.ts';
 import { boostEarns, buyBreaker, currentBreakerCost, hasBreaker, buyBoost, buyUpgrade, currentBoostCost } from '../src/game/shop.ts';
-import { type Ball, ballSpeed, catchUp, damagedSide, fastForward, hitDamage, hitPay, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
+import { type Ball, ballSpeed, catchUp, damagedSide, fastForward, hitDamage, hitPay, incomePerSecond, openPay, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
 
 function withLevels(power: number, balls: number, speed: number, layer = 0): GameState {
@@ -460,10 +461,13 @@ test('Triple speed is worth its price with normal balls, and not with hardly any
     assert.equal(normalBalls(s), 1);
     assert.ok(boostEarns(s) < currentBoostCost(s), `room ${room}`);
   }
-  // About what it really earns, on screen. Not for long: without buying anything, the walls soon get too tough.
+  // About what it really earns, on screen. Not for long: without buying anything, the walls soon get too tough. Golden walls come on top.
   for (const heavy of [0, 10]) {
     const [plain, boosted] = [at(226, heavy), { ...at(226, heavy), boostSeconds: 180 }];
-    for (const s of [plain, boosted]) run(s, 180, 0.1);
+    for (const s of [plain, boosted]) {
+      run(s, 180, 0.1);
+      for (let layer = 225; layer < roomOf(s); layer++) if (goldenSide(s, layer) !== null) s.tokens -= (GOLDEN.pay - 1) * wallReward(layer, s.levels.bounty) * openPay(s, true);
+    }
     const [real, said] = [(boosted.tokens - plain.tokens) / 3, boostEarns(at(226, heavy))];
     assert.ok(Math.abs(said / real - 1) < 0.4, `${said} said, ${real} earned`);
   }

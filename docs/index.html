@@ -116,6 +116,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="away-milestones"></p>
 <p id="away-stars" hidden></p>
 <p id="away-gifts" hidden></p>
+<p id="away-golden" hidden></p>
 <p id="away-time"></p>
 <p id="away-tip" hidden></p>
 <button id="away-close" type="button">Keep going</button>
@@ -130,6 +131,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks. Half of what a wall pays comes while it wears down, and the rest when it breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
+<p>After room 150, one wall in every 10 rooms is golden. It pays 10 times as much.</p>
 <p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it. You keep unused stars in a new run. The goals window has new goals for a star.</p>
 <p>Every goal you finish gives 1% more tokens for good, also in a new run. After the first <span id="help-goals"></span> there are harder ones for tokens.</p>
 <p id="help-run">After room 300, walls get tougher faster than you do. With the power you carry over from a new run you race through them. Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose one of two boosts for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run.</p>
@@ -564,6 +566,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var NIGHT_GIFT_ROOMS = 16;
   var NIGHT_GIFT_SECONDS = 4 * 3600;
   var MAX_GIFTS = 12;
+  var GOLDEN = { from: 150, every: 10, pay: 10 };
   var GOALS_ROOM = 2;
   var GOAL_BONUS = 0.01;
   var GOAL_STAR_EVERY = 10;
@@ -585,6 +588,23 @@ dialog button.quiet{background:none;color:#ff8a80}
   var PERK_GIFT = 2;
   var PERK_PAY = 1.08;
   var PERK_GIFT_OFTEN = 2;
+
+  // src/game/golden.ts
+  function goldenSide(state, layer) {
+    if (layer < GOLDEN.from) return null;
+    let h = Math.imul(Math.floor(layer / GOLDEN.every) + 1, 2654435761) ^ Math.imul(state.runs + 1, 2246822507);
+    h = Math.imul(h ^ h >>> 15, 739982445);
+    h = Math.imul(h ^ h >>> 12, 695872825);
+    h = (h ^ h >>> 15) >>> 0;
+    return layer % GOLDEN.every === h % (GOLDEN.every - 1) ? Math.floor(h / GOLDEN.every) % 4 : null;
+  }
+  var isGolden = (state, side, layer) => goldenSide(state, layer) === side;
+  var goldenPay = (state, side, layer) => isGolden(state, side, layer) ? GOLDEN.pay : 1;
+  function goldenHere(state) {
+    const room = roomOf(state);
+    const side = goldenSide(state, room);
+    return side !== null && state.walls[side].layer === room;
+  }
 
   // src/game/talents.ts
   var BRANCHES = ["normal", "heavy", "collector", "splitter"];
@@ -757,13 +777,13 @@ dialog button.quiet{background:none;color:#ff8a80}
   var headStart = (state, kind) => kind === NORMAL && hasTalent(state, "breakthrough") ? BREAKTHROUGH : 0;
   var isJackpot = (state, kind, hit) => kind === COLLECTOR && hit % JACKPOT_EVERY === 0 && hasTalent(state, "jackpot");
   var breakPay = (state, kind) => kind === COLLECTOR && hasTalent(state, "findersFee") ? FINDERS_FEE : 1;
-  function wearPay(state, layer, before, after, extra) {
-    const total = Math.round(wallReward(layer, state.levels.bounty) * extra);
+  function wearPay(state, side, layer, before, after, extra) {
+    const total = Math.round(wallReward(layer, state.levels.bounty) * goldenPay(state, side, layer) * extra);
     const health = wallHealth(layer);
     return paidByWear(total, after / health) - paidByWear(total, before / health);
   }
-  function restPay(state, kind, layer, extra) {
-    const total = wallReward(layer, state.levels.bounty) * extra;
+  function restPay(state, side, kind, layer, extra) {
+    const total = wallReward(layer, state.levels.bounty) * goldenPay(state, side, layer) * extra;
     return Math.round(total * breakPay(state, kind)) - paidByWear(Math.round(total), 0);
   }
   var freshWall = (layer, lost) => Math.max(1, Math.ceil(wallHealth(layer) * (1 - lost)));
@@ -807,7 +827,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const extra = openPay(state, open);
     const before = wall.hp;
     wall.hp -= damage;
-    let worn = grantTokens(state, wearPay(state, wall.layer, before, wall.hp, extra), "wall");
+    let worn = grantTokens(state, wearPay(state, side, wall.layer, before, wall.hp, extra), "wall");
     if (wall.hp > 0) {
       events.push({ type: "hit", side, at, share: damage / health, kind, worn, ...hit });
       return;
@@ -815,15 +835,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     const roomBefore = roomOf(state);
     const starsBefore = steelCleared(furthestRoom(state));
     const layer = wall.layer;
-    const reward = grantTokens(state, restPay(state, kind, layer, extra), "wall");
+    const reward = grantTokens(state, restPay(state, side, kind, layer, extra), "wall");
     wall.layer += 1;
     const start2 = headStart(state, kind);
     wall.hp = freshWall(wall.layer, start2);
-    worn += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, extra), "wall");
+    worn += grantTokens(state, wearPay(state, side, wall.layer, wallHealth(wall.layer), wall.hp, extra), "wall");
     state.wallsBroken += 1;
     tallyWall(state, kind);
     if (state.splitter > 0) state.split = splitSeconds(state);
-    events.push({ type: "break", side, at, layer, reward, paid, worn, start: start2 });
+    events.push({ type: "break", side, at, layer, reward, paid, worn, start: start2, golden: isGolden(state, side, layer) });
     if (roomOf(state) > roomBefore) {
       tallyRoom(state, roomBefore, state.boostSeconds > 0);
       const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), "room");
@@ -980,16 +1000,19 @@ dialog button.quiet{background:none;color:#ff8a80}
     const count = KIND_LIST.map(() => 0);
     const first = KIND_LIST.map((kind) => strikesFirst(state, kind) ? FIRST_STRIKE : 1);
     const shock = KIND_LIST.map((kind) => isHeavy(kind) && hasTalent(state, "shockwave"));
-    const hurt = (wall, k, full) => {
+    let golden = 0;
+    const hurt = (side, k, full) => {
+      const wall = state.walls[side];
       const kind = KIND_LIST[k];
       const before = wall.hp;
       wall.hp -= first[k] > 1 && wall.hp > wallHealth(wall.layer) * FRESH ? full * first[k] : full;
-      tokens += grantTokens(state, wearPay(state, wall.layer, before, wall.hp, night), "wall");
+      tokens += grantTokens(state, wearPay(state, side, wall.layer, before, wall.hp, night), "wall");
       if (wall.hp > 0) return;
-      tokens += grantTokens(state, restPay(state, kind, wall.layer, night), "wall");
+      tokens += grantTokens(state, restPay(state, side, kind, wall.layer, night), "wall");
+      if (isGolden(state, side, wall.layer)) golden += 1;
       wall.layer += 1;
       wall.hp = freshWall(wall.layer, headStart(state, kind));
-      tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, night), "wall");
+      tokens += grantTokens(state, wearPay(state, side, wall.layer, wallHealth(wall.layer), wall.hp, night), "wall");
       state.wallsBroken += 1;
       tallyWall(state, kind);
       if (state.splitter > 0) state.split = splitSeconds(state);
@@ -1009,8 +1032,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       const kind = KIND_LIST[k];
       count[k]++;
       if (pay[k] > 0) tokens += grantTokens(state, pay[k] * night * (isJackpot(state, kind, count[k]) ? JACKPOT : 1), "hit");
-      hurt(state.walls[side], k, damage[k] * (isPowerHit(state, kind, count[k]) ? POWER_HIT : 1) * force);
-      if (shock[k]) hurt(state.walls[damagedSide(state, (side + 2) % 4)], k, Math.ceil(damage[k] * SHOCKWAVE));
+      hurt(side, k, damage[k] * (isPowerHit(state, kind, count[k]) ? POWER_HIT : 1) * force);
+      if (shock[k]) hurt(damagedSide(state, (side + 2) % 4), k, Math.ceil(damage[k] * SHOCKWAVE));
     };
     const perHit = seconds / total;
     const parts = splitParts(state) - 1;
@@ -1050,7 +1073,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       walls: state.wallsBroken - wallsBefore,
       rooms: roomAfter - roomBefore,
       milestones,
-      tokens: clamp(tokens)
+      tokens: clamp(tokens),
+      golden
     };
   }
   var AWAY_NOTICED = 60;
@@ -1064,6 +1088,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const part = Math.min(1, left / time);
       tokens += incomePerSecond(there, false, false) * time * part;
       if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
+      if (goldenSide(there, layer) !== null) tokens += part * (GOLDEN.pay - 1) * wallReward(layer, there.levels.bounty) * nightPay(there) * earnBonus(there);
       rooms += part;
       left -= time;
     }
@@ -1095,6 +1120,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       rooms: first.rooms + rest.rooms,
       milestones: [...first.milestones, ...rest.milestones],
       tokens: clamp(first.tokens + rest.tokens),
+      golden: first.golden + rest.golden,
       away,
       capped: away > cap,
       longer,
@@ -1322,6 +1348,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       collectorSeen: false,
       splitterSeen: false,
       steelSeen: false,
+      goldenSeen: false,
       breaker: 0,
       breakerSeen: false,
       starsSpent: 0,
@@ -1397,6 +1424,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.collectorSeen = r.collectorSeen === true;
     s.splitterSeen = r.splitterSeen === true;
     s.steelSeen = r.steelSeen === true;
+    s.goldenSeen = r.goldenSeen === true;
     s.breakerSeen = r.breakerSeen === true;
     s.furthest = int(r.furthest, MAX_LAYER);
     s.runs = int(r.runs, MAX_LAYER);
@@ -2012,7 +2040,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function startNewRun(state) {
     if (!canStartNewRun(state)) return false;
     const collected = collectAllGoals(state);
-    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
+    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, goldenSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
     const breaker = breakerStretches(state);
     const kept = {
       wallsBroken: wallsBroken2,
@@ -2021,6 +2049,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       collectorSeen,
       splitterSeen,
       steelSeen,
+      goldenSeen,
       breakerSeen,
       ballLevelsSeen,
       starsSpent,
@@ -2329,6 +2358,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       this.chunks = [];
       this.popups = [];
       this.shake = 0;
+      this.time = 0;
       this.topEdge = () => 0;
       this.roomSlide = 0;
       // seconds left until the walls ahead have moved in by one room
@@ -2381,7 +2411,7 @@ dialog button.quiet{background:none;color:#ff8a80}
           if (!calm) {
             this.walls[e.bounced].kick = 1;
             if (e.special) this.burst(e.side, e.at, 4, e.paid > 0 ? COIN : BALL, 6);
-            this.burst(e.side, e.at, 2, e.paid > 0 ? COIN : wallColor(state.walls[e.side].layer), 4);
+            this.burst(e.side, e.at, 2, e.paid > 0 || isGolden(state, e.side, state.walls[e.side].layer) ? COIN : wallColor(state.walls[e.side].layer), 4);
           }
           continue;
         }
@@ -2389,11 +2419,11 @@ dialog button.quiet{background:none;color:#ff8a80}
           view.bricks = fullWall();
           view.flash = [];
           if (e.start > 0) drain(view.bricks, e.at / sideLength(e.side), e.start);
-          this.popup(e.side, e.at, `+${format(e.reward)}`);
+          this.popup(e.side, e.at, `+${format(e.reward)}`, e.golden ? 9 : void 0);
           if (!calm) {
             view.slide = SLIDE_TIME;
             this.shake = Math.max(this.shake, 0.6);
-            this.burst(e.side, e.at, 20, wallColor(e.layer), sideLength(e.side) * 0.8);
+            this.burst(e.side, e.at, e.golden ? 60 : 20, e.golden ? COIN : wallColor(e.layer), sideLength(e.side) * (e.golden ? 1 : 0.8));
           }
           continue;
         }
@@ -2439,11 +2469,11 @@ dialog button.quiet{background:none;color:#ff8a80}
         });
       }
     }
-    popup(side, at, text2) {
+    popup(side, at, text2, size = 6.4) {
       if (this.popups.length >= MAX_POPUPS) this.popups.shift();
       const length = sideLength(side);
       const [x, y] = place(side, Math.min(length - 14, Math.max(14, at)), -9);
-      this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text: text2, life: 1, size: 6.4 });
+      this.popups.push({ x: Math.min(ROOM_W - 12, Math.max(12, x)), y, text: text2, life: size > 6.4 ? 1.8 : 1, size });
     }
     draw(state, balls, dt) {
       const { ctx } = this;
@@ -2476,6 +2506,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       this.drawPopups();
     }
     advance(dt) {
+      this.time += dt;
       this.zoom *= (this.zoomTarget / this.zoom) ** (this.reducedMotion ? 1 : 1 - Math.exp(-12 * dt));
       if (Math.abs(this.zoomTarget / this.zoom - 1) < 1e-3) this.zoom = this.zoomTarget;
       this.roomSlide = Math.max(0, this.roomSlide - dt);
@@ -2548,17 +2579,39 @@ dialog button.quiet{background:none;color:#ff8a80}
           }
         }
       };
-      this.drawAhead(layer, edge, slab, rivets, open, scale);
+      const coins = (a2, b2) => {
+        const thick = b2 - a2;
+        const gap = thick * 2.2;
+        const count = Math.floor(Math.min(length / 2 + a2, reach) / gap);
+        ctx.fillStyle = COIN_DARK;
+        for (let i = -count; i <= count; i++) circle(ctx, length / 2 + i * gap, (a2 + b2) / 2, thick * 0.28);
+      };
+      this.drawAhead(state, side, layer, edge, slab, rivets, coins, open, scale);
+      const golden = isGolden(state, side, layer);
       const a = edge(layer) + view.kick * 0.7;
       const b = edge(layer + 1);
       for (let i = 0; i < BRICKS; i++) {
         const health = view.bricks[i];
         const flash2 = view.flash[i] ?? 0;
-        ctx.fillStyle = wallColor(layer);
+        ctx.fillStyle = golden ? COIN : wallColor(layer);
         const lit = health > 0 ? 0.35 + 0.65 * health : 0.1;
         ctx.globalAlpha = lit + (Math.min(lit, 0.22) - lit) * view.dim;
         slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
-        if (isSteel(layer)) {
+        if (golden) {
+          const base = ctx.globalAlpha;
+          const glint = this.reducedMotion ? 0.25 : Math.max(0, 1 - Math.abs(this.time * 7 % (BRICKS * 2) - i) / 1.6) * 0.75;
+          ctx.fillStyle = "#fff3c4";
+          ctx.globalAlpha = base * glint;
+          slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
+          ctx.globalAlpha = base;
+          const [x2, y2] = [(i + 0.5) / BRICKS * length, (a + b) / 2];
+          ctx.fillStyle = COIN_DARK;
+          circle(ctx, x2, y2, 2.5);
+          ctx.fillStyle = "#ffe9a3";
+          circle(ctx, x2, y2, 1.9);
+          ctx.fillStyle = COIN_DARK;
+          ctx.fillRect(x2 - 0.35, y2 - 1.1, 0.7, 2.2);
+        } else if (isSteel(layer)) {
           ctx.fillStyle = layer < state.breaker ? COIN : "#ffffff";
           const plate = ctx.globalAlpha;
           ctx.globalAlpha = plate * (layer < state.breaker ? 0.95 : 0.55);
@@ -2590,7 +2643,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       ctx.restore();
     }
     /** The walls behind the front one: two normally, about a thousand when zoomed out. */
-    drawAhead(layer, edge, slab, rivets, open, scale) {
+    drawAhead(state, side, layer, edge, slab, rivets, coins, open, scale) {
       const { ctx } = this;
       const reach = Math.max(this.canvas.width, this.canvas.height) / 2 / scale;
       const end = open === 0 ? layer + 3 : layer + Math.ceil(reach / RING) + 1;
@@ -2623,6 +2676,8 @@ dialog button.quiet{background:none;color:#ff8a80}
           const inner = edge(milestoneRoom(zone) - 1);
           slab(inner, Math.max(inner + 1.5 * pixel, edge(milestoneRoom(zone))));
         }
+        ctx.fillStyle = COIN;
+        for (let l = layer + 1; l < end; l++) if (goldenSide(state, l) === side) slab(edge(l), Math.max(edge(l) + pixel, edge(l + 1)));
         return;
       }
       for (let l = layer + 1; l < end; l++) {
@@ -2631,9 +2686,13 @@ dialog button.quiet{background:none;color:#ff8a80}
         const b = edge(l + 1);
         if (b - a < 0.1) continue;
         ctx.globalAlpha = closed * (1 - open) + (isMilestone(l) ? open : strength);
-        ctx.fillStyle = distantWallColor(l, detail);
+        const golden = isGolden(state, side, l);
+        ctx.fillStyle = golden ? COIN : distantWallColor(l, detail);
+        if (golden) ctx.globalAlpha = Math.max(ctx.globalAlpha, open);
         slab(a + 0.5 * detail, b);
-        if (isSteel(l) && (b - a) / pixel > 4) rivets(a + 0.5 * detail, b);
+        if (golden) {
+          if ((b - a) / pixel > 4) coins(a + 0.5 * detail, b);
+        } else if (isSteel(l) && (b - a) / pixel > 4) rivets(a + 0.5 * detail, b);
       }
       if (open > 0 && RING / pixel <= 4) stretchRivets();
     }
@@ -2844,7 +2903,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/sound-picker.ts
-  var GAP = { normal: 0.1, heavy: 0.13, coin: 0.13, jackpot: 0.3, break: 0.12, room: 0.4, milestone: 1 };
+  var GAP = { normal: 0.1, heavy: 0.13, coin: 0.13, jackpot: 0.3, break: 0.12, room: 0.4, milestone: 1, golden: 1.5 };
   var BUSY = 6;
   var QUIETEST = 0.4;
   var SoundPicker = class {
@@ -2870,6 +2929,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         if (e.special && e.paid > 0) add("jackpot", 0.8);
         else add(isHeavy(e.kind) ? "heavy" : e.kind === COLLECTOR ? "coin" : "normal", 0.7 * quiet, 0.92 + 0.16 * this.random(), 1 + this.random());
       }
+      if (events.some((e) => e.type === "break" && e.golden)) add("golden");
       const rooms = events.filter((e) => e.type === "room");
       if (rooms.some((e) => e.milestone || e.stars)) add("milestone");
       else if (rooms.length > 0) add("room");
@@ -2896,6 +2956,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       { at: 0.03, pitch: 392, loud: 0.3, ring: 0.18, body: WOOD },
       { at: 0.075, pitch: 523, loud: 0.25, ring: 0.2, body: WOOD }
     ],
+    golden: [988, 1319, 1661, 1976, 2637].map((pitch, i) => ({ at: i * 0.055, pitch, loud: 0.2, ring: 0.45, body: COIN2 })),
     room: tune([392, 523, 659], 0.085, 0.38, 0.35),
     milestone: tune([392, 523, 659, 784, 1047], 0.11, 0.38, 0.8),
     surprise: [659, 880, 1175, 1760].map((pitch, i) => ({ at: i * 0.075, pitch, loud: 0.26, ring: 0.45, body: SOFT })),
@@ -3562,6 +3623,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var wallsBroken = (state) => `${formatCount(state.wallsBroken)} ${state.wallsBroken === 1 ? "wall" : "walls"} broken`;
   var boostFull = 0;
   var boostBefore = 0;
+  var goldShown = false;
   function drawHud() {
     const { state } = game;
     const tokens = format(state.tokens);
@@ -3573,8 +3635,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("room"), `Room ${formatCount(roomOf(state) + 1)}`);
     $("back").hidden = !renderer.zoomedOut;
     const hold = performance.now() < holdUntil;
-    setText($("hint"), hold ? "Hold to buy more" : "Hits pay tokens. Spend them below.");
-    $("hint").hidden = renderer.zoomedOut || !hold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0));
+    const gold = !state.goldenSeen && goldenHere(state);
+    if (gold) goldShown = true;
+    else if (goldShown) state.goldenSeen = true;
+    setText($("hint"), hold ? "Hold to buy more" : gold ? `Golden wall: pays ${GOLDEN.pay} times as much` : "Hits pay tokens. Spend them below.");
+    $("hint").hidden = renderer.zoomedOut || !hold && !gold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0));
     for (const { id, ui } of upgradeButtons) {
       const level = state.levels[id];
       const maxed = isMaxed(state, id);
@@ -3655,6 +3720,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("away-stars"), `★ You got ${starCount(r.stars)} for clearing steel.`);
     $("away-gifts").hidden = gifts === 0;
     setText($("away-gifts"), `Your heavy balls found ${gifts === 1 ? "a gift. It waits" : `${gifts} gifts. They wait`} in the room.`);
+    $("away-golden").hidden = r.golden === 0;
+    setText($("away-golden"), `${formatCount(r.golden)} golden ${r.golden === 1 ? "wall" : "walls"} broken.`);
     const lost = r.away - r.seconds >= 60;
     setText($("away-time"), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ""}${r.awayMix && game.state.awaySeen ? ", with your away mix" : ""}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ""}${r.breakerUsed ? " Your steel breaker is used up." : ""}${r.longer ? " Your longer time away is used up." : ""}`);
     $("away-tip").hidden = !lost || r.longer || r.away < LONG_AWAY_FROM || starsEarned(game.state) === 0;
@@ -4128,6 +4195,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.collectorSeen = false;
     state.splitterSeen = false;
     state.steelSeen = false;
+    state.goldenSeen = false;
     state.breaker = 0;
     state.breakerSeen = false;
     state.starsSpent = 0;

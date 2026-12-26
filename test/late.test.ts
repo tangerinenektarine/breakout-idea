@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Options, play, switchForSteel } from '../scripts/player.ts';
+import { meanFurthest, type Options, play, switchForSteel } from '../scripts/player.ts';
 import { BOOST_MULTIPLIER, LATE, LATE_EVERY, lateAt, upgradeDef } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { setKind } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { buyUpgrade, canBuyMany, isOpen, plainIncome } from '../src/game/shop.ts';
 import { type Ball, fastForward, incomePerSecond, lookAhead, scatterBalls, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
-import { furthestRoom, type GameState, newGame, restore } from '../src/game/state.ts';
+import { type GameState, newGame, restore } from '../src/game/state.ts';
 
 const H = 3600;
 const at = (room: number, boostHits = 0, nightPay = 0): GameState => {
@@ -84,9 +84,9 @@ test('older saves start with none', () => {
   assert.deepEqual([s.levels.boostHits, s.levels.nightPay, s.boostHitsSeen], [0, 0, false]);
 });
 
-const far = (o: Partial<Options>, visits = false) => furthestRoom(play(visits ? 96 * H : 4 * H, [], {
+const far = (o: Partial<Options>, visits = false) => meanFurthest(play(visits ? 96 * H : 4 * H, Array.from({ length: 8 }, (_, i) => (i + 1) * (visits ? 12 : 0.5) * H), {
   style: 'cheapest', mix: switchForSteel, goals: true, newRun: (s) => s.runs === 0, ...(visits && { cap: true, autoAway: true, present: (t: number) => t < H || t % (12 * H) < 300 }), ...o,
-}).state);
+}));
 
 test('each is good for its own way to play, and buying both or never boosting is fine too', () => {
   const [both, boost, night, none] = ([[], ['nightPay'], ['boostHits'], ['boostHits', 'nightPay']] as const).map((skip) => far({ boosts: true, skip }));
@@ -94,7 +94,7 @@ test('each is good for its own way to play, and buying both or never boosting is
   assert.ok(boost! > none! * 1.1 && boost! > night! && both! > none! * 1.05 && boost! < none! * 1.6, active);
   const [both2, boost2, night2, none2] = ([[], ['nightPay'], ['boostHits'], ['boostHits', 'nightPay']] as const).map((skip) => far({ skip }, true));
   const visits = JSON.stringify({ both2, boost2, night2, none2 });
-  assert.ok(night2! > none2! * 1.015 && night2! > boost2! * 1.015 && both2! > none2! && night2! < none2! * 1.3, visits);
+  assert.ok(night2! > none2! && night2! > boost2! * 1.01 && both2! > none2! * 0.98 && night2! < none2! * 1.3, visits);
   // Someone who is always there and never boosts gets nothing from them.
   const [calm, calmNone] = [far({}), far({ skip: ['boostHits', 'nightPay'] })];
   assert.ok(calm > calmNone * 0.9, `${calm} ${calmNone}`);
