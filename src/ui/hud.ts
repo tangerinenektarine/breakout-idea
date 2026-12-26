@@ -3,25 +3,25 @@ import {
   BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, LATE, LATE_EVERY, lateAt, lnDamageAt, lnPayoutAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { goldenHere, goldenTimes } from '../game/golden.ts';
-import { goalsUnlocked } from '../game/goals.ts';
-import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
+import { goalsUnlocked, wantsBoost } from '../game/goals.ts';
+import { isUnlocked, normalBalls } from '../game/kinds.ts';
+import { pickNews } from '../game/news.ts';
 import { format, formatCount, formatLn } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
 import { nextBonus } from '../game/runs.ts';
-import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
+import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
-import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
-import { starsEarned } from '../game/stars.ts';
-import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
+import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
+import { boostDrain, boostTimeLeft, pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
 import { buyByItself, buyerWorks, workshopOpen } from '../game/workshop.ts';
-import { STEEL_AFTER } from '../game/zones.ts';
-import { drawBreaker } from './breaker-window.ts';
+import { isSteel, STEEL_AFTER } from '../game/zones.ts';
+import { drawBreaker, showBreaker } from './breaker-window.ts';
 import { drawGoals } from './goals-window.ts';
 import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
 import { newLate } from './late-window.ts';
-import { drawStars } from './stars-window.ts';
+import { drawStars, starsUseful } from './stars-window.ts';
 import { drawSurprise } from './surprise.ts';
 
 // ---- Shop ----
@@ -67,6 +67,7 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
     for (let n = sound === 'buy' ? heldBuys(times) : 1; n > 1 && !jumped() && buy(); n--);
     if (times >= 3) {
       game.state.holdTold = true;
+      holdWaits = false;
       holdUntil = 0;
     }
     const jump = jumped();
@@ -81,7 +82,8 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
   return b;
 }
 
-/** Until when the room says that holding buys more. */
+/** Should the room say that holding buys more? And until when does it. */
+let holdWaits = false;
 let holdUntil = 0;
 const HOLD_HINT_MS = 20_000;
 const MANY = 10;
@@ -89,8 +91,7 @@ const MANY = 10;
 export function sayHold(): void {
   const { state } = game;
   if (state.holdTold || !UPGRADES.some((u) => canBuyMany(state, u.id, MANY))) return;
-  state.holdTold = true;
-  holdUntil = performance.now() + HOLD_HINT_MS;
+  holdWaits = true;
 }
 
 /** Upgrades with a bar towards their next jump: how many levels that takes, what it gives, and from which level on it is shown. */
@@ -131,20 +132,6 @@ export function letBuyerBuy(): void {
   }
 }
 
-const mixButton = document.createElement('button');
-mixButton.type = 'button';
-mixButton.id = 'mix-switch';
-mixButton.className = 'buy';
-mixButton.innerHTML = '<b></b><svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13l-3-3M16 11H3l3 3"/></svg><span class="what"></span>';
-mixButton.addEventListener('click', () => chooseMix(game.state.mix === 'away' ? 'playing' : 'away'));
-$('shop').append(mixButton);
-
-function chooseMix(id: MixId): void {
-  useMix(game.state, id);
-  persist();
-  drawHud();
-}
-
 function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: number, noCost = 'Max'): void {
   const can = cost !== null && game.state.tokens >= cost;
   ui.root.classList.toggle('can', can);
@@ -175,6 +162,24 @@ let boostBefore = 0;
 /** Is the explanation of golden walls on the screen? */
 let goldShown = false;
 
+/** The line in the room. It waits while a "New:" button is there, so that there is one thing to read. */
+function drawHint(news: boolean): void {
+  const { state } = game;
+  if (holdWaits && !news) {
+    holdWaits = false;
+    state.holdTold = true;
+    holdUntil = performance.now() + HOLD_HINT_MS;
+  }
+  const hold = performance.now() < holdUntil;
+  // Said while the first golden wall stands.
+  const gold = !news && !state.goldenSeen && goldenHere(state);
+  if (gold) goldShown = true;
+  else if (goldShown) state.goldenSeen = true;
+  setText($('hint'), hold ? 'Hold to buy more' : gold ? `Golden wall: pays ${formatCount(goldenTimes(state))} times as much` : 'Hits pay tokens. Spend them below.');
+  const first = state.runs === 0 && Object.values(state.levels).every((n) => n === 0);
+  $('hint').hidden = news || renderer.zoomedOut || (!hold && !gold && !first);
+}
+
 export function drawHud(): void {
   const { state } = game;
   const tokens = format(state.tokens, state.unit);
@@ -186,14 +191,6 @@ export function drawHud(): void {
   setText($('rate'), `${income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit)} / sec`);
   setText($('room'), room);
   $('back').hidden = !renderer.zoomedOut;
-  const hold = performance.now() < holdUntil;
-  // Said while the first golden wall stands.
-  const gold = !state.goldenSeen && goldenHere(state);
-  if (gold) goldShown = true;
-  else if (goldShown) state.goldenSeen = true;
-  setText($('hint'), hold ? 'Hold to buy more' : gold ? `Golden wall: pays ${formatCount(goldenTimes(state))} times as much` : 'Hits pay tokens. Spend them below.');
-  $('hint').hidden = renderer.zoomedOut || (!hold && !gold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0)));
-
   for (const { id, ui } of upgradeButtons) {
     const level = state.levels[id];
     const maxed = isMaxed(state, id);
@@ -218,21 +215,20 @@ export function drawHud(): void {
   const remind = state.guided !== null && state.newRunSeen;
   $('menu-open').classList.toggle('dot', remind);
   $('run-open').classList.toggle('now', remind);
-  // A dot when there is a talent to choose; the tree opens from the window with the balls.
-  $('balls-open').classList.toggle('dot', talentWaiting(state));
-  // Blue, like the shop, when there is a level to buy for a kind in use.
-  $('balls-open').classList.toggle('can', KIND_IDS.some((id) => (id === 'normal' ? normalBalls(state) : state[id]) > 0 && canLevelBall(state, id)));
+  setText($('balls-open').querySelector('.label')!, state.mix === 'away' ? 'Away mix' : 'Balls');
+  $('talents-open').hidden = !unlocked || !talentsUnlocked(state);
+  // Only a number on a button says that something waits. That a ball level can be bought is almost always true, so it is no news.
+  setText($('talents-open').querySelector('.waiting')!, talentWaiting(state) ? String(pointsLeft(state)) : '');
   // The other mix is explained after it was used for the first time.
   const mixes = unlocked && state.awayMet;
-  mixButton.hidden = !mixes;
-  $('shop').classList.toggle('mixes', mixes);
-  const [now, next] = state.mix === 'away' ? ['Away', 'Playing'] : ['Playing', 'Away'];
-  setText(mixButton.querySelector('b')!, `${now} mix`);
-  setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
   drawBreaker();
   drawStars();
   drawGoals();
   drawSurprise();
+  const bar = $('bar');
+  const windows = [...bar.children].filter((button) => !(button as HTMLElement).hidden);
+  bar.hidden = windows.length === 0;
+  bar.classList.toggle('solo', windows.length === 1 && windows[0]!.id === 'goals-open');
   // One announcement at a time, in the order things unlock.
   const balls = isUnlocked(state, 'collector') && !state.collectorSeen && !state.heavySeen ? 'New: two kinds of balls'
     : isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'
@@ -245,24 +241,39 @@ export function drawHud(): void {
   setText($('new-goals'), state.runs > 0 ? 'New: goals for this run' : 'New: goals');
   const late = newLate(state);
   if (late) setText($('new-late'), `New: ${late.name}`);
-  const news = perkOffer(state) ? 'new-perk' : goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
-    : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
-    : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
-    : workshopOpen(state) && !state.workshopSeen ? 'new-workshop'
-    : late ? 'new-late'
-    : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
-    : state.guided && !state.newRunSeen ? 'new-run'
-    : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
-  for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-late', 'new-workshop', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
+  const steelNews = furthestRoom(state) >= STEEL_AFTER && !state.steelSeen;
+  const inSteel = isSteel(roomOf(state));
+  const waiting: [button: string, waits: boolean, which?: string][] = [
+    ['new-perk', perkOffer(state) !== null],
+    // What slows the player down right now goes before other news.
+    ['new-steel', steelNews && inSteel],
+    ['new-goals', goalsUnlocked(state) && !state.goals.seen],
+    ['new-balls', balls !== '', balls],
+    ['new-steel', steelNews && !inSteel],
+    ['new-breaker', !state.breakerSeen && showBreaker(state)],
+    ['new-workshop', workshopOpen(state) && !state.workshopSeen],
+    ['new-late', late !== null],
+    // Only when there is something to use one for.
+    ['new-stars', !state.starsSeen && starsUseful(state)],
+    ['new-run', state.guided !== null && !state.newRunSeen],
+    ['new-talents', unlocked && talentWaiting(state) && !state.talentsSeen],
+  ];
+  const name = ([button, , which]: (typeof waiting)[number]): string => which ?? button;
+  const news = pickNews(state, waiting.filter(([, waits]) => waits).map(name));
+  for (const id of new Set(waiting.map(([button]) => button))) {
+    $(id).hidden = renderer.zoomedOut || !waiting.some((each) => each[0] === id && each[1] && name(each) === news);
+  }
+  drawHint(news !== '');
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));
   const normal = normalBalls(state);
   const canBoost = normal > 0;
   boostButton.root.classList.toggle('on', boosting);
-  // Only the text says when it does not pay: the button looks the same with every mix. You can always buy it, for the speed or for a goal.
+  // You can always buy it, for the speed or for a goal. But it only lights up when it is a good moment.
   const cost = currentBoostCost(state);
   const pays = boostEarns(state) > cost;
+  boostButton.root.classList.toggle('calm', !pays && unlocked && !wantsBoost(state));
   // The bar is full when a boost starts, or when more is added, and empty when it ends.
   // In a game that was just opened, whole boosts are a guess at how much it was.
   if (state.boostSeconds > boostBefore) boostFull = boostFull === 0 ? Math.ceil(state.boostSeconds / BOOST_SECONDS) * BOOST_SECONDS : state.boostSeconds;

@@ -11,10 +11,12 @@ import {
   type UpgradeId,
   upgradeCost,
   upgradeDef,
+  BREAKER_WORTH_SECONDS,
+  wallHealth,
 } from './balance.ts';
 import { tally } from './goals.ts';
 import { perkEffect } from './perks.ts';
-import { incomePerSecond } from './sim.ts';
+import { incomePerSecond, secondsPerRoom } from './sim.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
 import { boostDrain } from './talents.ts';
 import { spendTokens } from './tokens.ts';
@@ -133,6 +135,14 @@ export function buyBreaker(state: GameState): boolean {
   if (!breakerUnlocked(state) || hasBreaker(state) || !spendTokens(state, currentBreakerCost(state))) return false;
   giveBreaker(state);
   return true;
+}
+
+/** Does a steel breaker save a clear amount of time in this stretch of steel, or in the next one, at the speed of now? */
+export function breakerHelps(state: GameState): boolean {
+  const first = nextSteel(roomOf(state));
+  const steel = { ...state, walls: state.walls.map(() => ({ layer: first, hp: wallHealth(first) })) as GameState['walls'] };
+  const slower = secondsPerRoom({ ...steel, breaker: 0 }) / secondsPerRoom({ ...steel, breaker: Infinity });
+  return (steelEnd(first) - first) * secondsPerRoom({ ...state, breaker: Infinity }) * (slower - 1) >= BREAKER_WORTH_SECONDS;
 }
 
 /** How many stretches of steel the breaker still works for, with the one you are in. */

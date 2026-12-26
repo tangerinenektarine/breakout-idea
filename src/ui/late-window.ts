@@ -26,10 +26,9 @@ export function setUpLate(): void {
     game.state[`${late.id}Seen`] = true;
     setText($('late-title'), late.name);
     setText($('late-what'), WHAT[late.id]);
-    setText($('late-how'), `${upgradeDef(late.after!).name} is at its maximum, so this takes its place in the shop. Every level adds ${LATE[late.id].gain * 100}%, and a full gold bar ${LATE[late.id].step * 100}% on top.`);
+    setText($('late-how'), `${upgradeDef(late.after!).name} is at its maximum, so this takes its place in the shop. Every level adds ${LATE[late.id].gain * 100}%, and a full bar ${LATE[late.id].step * 100}% on top.`);
     drawHud();
     persist();
     dialog.showModal();
   });
-  $('late-close').addEventListener('click', () => dialog.close());
 }
