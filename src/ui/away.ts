@@ -7,7 +7,8 @@ import { drawHud, sayHold } from './hud.ts';
 import { game } from './session.ts';
 import { starCount } from './stars-window.ts';
 
-export function showAway(r: AwayReport): void {
+/** `gifts`: how many the heavy balls brought. */
+export function showAway(r: AwayReport, gifts: number): void {
   if (r.seconds < AWAY_NOTICED || (r.walls === 0 && r.tokens <= 0)) return;
   setText($('away-tokens'), `+${format(r.tokens)}`);
   const walls = `${formatCount(r.walls)} ${r.walls === 1 ? 'wall' : 'walls'} broken`;
@@ -19,6 +20,8 @@ export function showAway(r: AwayReport): void {
     : `${passed.length === 1 ? 'Milestone' : 'Milestones'} cleared: ${passed.join(', ')}.`);
   $('away-stars').hidden = r.stars === 0;
   setText($('away-stars'), `★ You got ${starCount(r.stars)} for clearing steel.`);
+  $('away-gifts').hidden = gifts === 0;
+  setText($('away-gifts'), `Your heavy balls found ${gifts === 1 ? 'a gift. It waits' : `${gifts} gifts. They wait`} in the room.`);
   const lost = r.away - r.seconds >= 60;
   setText($('away-time'), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ''}${r.awayMix && game.state.awaySeen ? ', with your away mix' : ''}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ''}${r.breakerUsed ? ' Your steel breaker is used up.' : ''}${r.longer ? ' Your longer time away is used up.' : ''}`);
   // Only for who has seen a star, and only when the treat would have worked.

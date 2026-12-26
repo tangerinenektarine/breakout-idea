@@ -416,6 +416,17 @@ export const SURPRISE_MINUTES = 10;
 /** How often it holds a star instead. Clearing steel stays the main way to get those. */
 export const SURPRISE_STAR_CHANCE = 0.05;
 
+/**
+ * Heavy balls bring gifts for the rooms they clear while the player is away: one for this many rooms when all balls
+ * are heavy. With a mix it is the square of their part, because half and half would otherwise beat both. Collectors
+ * bring more tokens instead, and over a week neither is clearly better.
+ */
+export const NIGHT_GIFT_ROOMS = 16;
+/** But at most one in this time, because the first rooms of a new run go by in no time. */
+export const NIGHT_GIFT_SECONDS = 4 * 3600;
+/** More than this many never wait. */
+export const MAX_GIFTS = 12;
+
 /** Goals appear once this many rooms are cleared: after a minute or so. */
 export const GOALS_ROOM = 2;
 /** Every goal done for the first time gives this much more tokens, for good. */
