@@ -63,5 +63,4 @@ export function setUpBreaker(): void {
     persist();
     drawHud();
   });
-  $('breaker-close').addEventListener('click', () => dialog.close());
 }

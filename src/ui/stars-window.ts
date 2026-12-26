@@ -97,5 +97,4 @@ export function setUpStars(): void {
       drawHud();
     });
   }
-  $('stars-close').addEventListener('click', () => dialog.close());
 }

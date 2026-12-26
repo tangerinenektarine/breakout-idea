@@ -7,6 +7,7 @@ import { $, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
+import { stayWhile } from './windows.ts';
 
 const hours = (seconds: number): string => String(seconds / 3600);
 /** The name, and what it does, with the effect as "50%" or "2 times" and as the number itself. */
@@ -85,7 +86,7 @@ function draw(): void {
     line.append(Object.assign(document.createElement('b'), { textContent: `${about[id][0]}:` }), ` ${effectText(id, perkCount(state, id))}`);
     return line;
   }));
-  setText($('perks-close'), offer ? 'Choose later' : 'Close');
+  $('perks-later').hidden = !offer;
 }
 
 export function openPerks(): void {
@@ -99,5 +100,6 @@ export function setUpPerks(): void {
     $<HTMLDialogElement>('menu').close();
     openPerks();
   });
-  $('perks-close').addEventListener('click', () => dialog.close());
+  $('perks-later').addEventListener('click', () => dialog.close());
+  stayWhile('perks', () => perkOffer(game.state) !== null);
 }

@@ -20,6 +20,7 @@ import { setUpStars } from './stars-window.ts';
 import { elsewhere, game, persist, placeBalls, renderer, testMode } from './session.ts';
 import { setUpSurprise } from './surprise.ts';
 import { setUpTalents } from './talents-window.ts';
+import { setUpWindows } from './windows.ts';
 import { setUpWorkshop } from './workshop-window.ts';
 import { setUpTestMode } from './test-mode.ts';
 
@@ -27,6 +28,7 @@ const AWAY_GAP_SECONDS = 2; // a longer gap between frames counts as time away
 const SAVE_EVERY_MS = 5000;
 const HUD_EVERY_MS = 100;
 
+setUpWindows();
 setUpAway();
 setUpMenu();
 setUpBalls();
@@ -85,6 +87,7 @@ applyMotion();
 const fit = () => {
   const box = $('stage').getBoundingClientRect();
   renderer.resize(box.width, box.height);
+  $('stage').style.setProperty('--floor', `${renderer.floorSpace}px`);
 };
 new ResizeObserver(() => {
   fit();

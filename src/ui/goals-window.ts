@@ -167,10 +167,9 @@ export function setUpGoals(): void {
     }
     drawHud();
   });
-  $('goals-close').addEventListener('click', () => dialog.close());
-  // A line of its own where the screen is tall enough. On small phones a button in the room, so that the room stays large.
+  // A line of its own where the screen is tall enough. On small phones a button next to the others, so that the room stays large.
   const tall = window.matchMedia('(min-height: 740px) and (orientation: portrait)');
-  const put = () => (tall.matches ? $('stage').before(button) : $('stage').append(button));
+  const put = () => (tall.matches ? $('stage').before(button) : $('bar').prepend(button));
   tall.addEventListener?.('change', put);
   put();
 }
