@@ -24,6 +24,12 @@ export function isMaxed(state: GameState, id: UpgradeId): boolean {
   return state.levels[id] >= upgradeDef(id).maxLevel;
 }
 
+/** Can it be bought now, or is it still behind another one? */
+export function isOpen(state: GameState, id: UpgradeId): boolean {
+  const { after } = upgradeDef(id);
+  return !isMaxed(state, id) && (after === undefined || isMaxed(state, after));
+}
+
 const discount = (state: GameState, cost: number): number => Math.round(cost * perkEffect(state, 'discount'));
 
 export function nextCost(state: GameState, id: UpgradeId): number {
@@ -34,15 +40,16 @@ export function nextCost(state: GameState, id: UpgradeId): number {
 export function canBuyMany(state: GameState, id: UpgradeId, times: number): boolean {
   let cost = 0;
   for (let n = 0; n < times; n++) cost += discount(state, upgradeCost(id, state.levels[id] + n));
-  return state.levels[id] + times <= upgradeDef(id).maxLevel && cost <= state.tokens;
+  return isOpen(state, id) && state.levels[id] + times <= upgradeDef(id).maxLevel && cost <= state.tokens;
 }
 
 export function buyUpgrade(state: GameState, id: UpgradeId): boolean {
-  if (isMaxed(state, id) || !spendTokens(state, nextCost(state, id))) return false;
+  if (!isOpen(state, id) || !spendTokens(state, nextCost(state, id))) return false;
   state.levels[id] += 1;
   if (id === 'balls') addNormalBall(state);
   tally(state, 'buy');
-  if (id !== 'speed') tally(state, id === 'bounty' ? 'payout' : id);
+  if (id === 'power' || id === 'balls') tally(state, id);
+  else if (id === 'bounty') tally(state, 'payout');
   return true;
 }
 

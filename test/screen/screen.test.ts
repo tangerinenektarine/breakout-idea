@@ -43,7 +43,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('Payout shows when its next jump comes, and holding stops there', () => withPhone({
-    save: gameAt(150, { tokens: 1e25, levels: { power: 100, balls: 10, speed: 10, bounty: 9 } }), width: 320, height: 568,
+    save: gameAt(150, { tokens: 1e25, levels: { power: 100, balls: 10, speed: 10, bounty: 9, boostHits: 0, nightPay: 0 } }), width: 320, height: 568,
   }, async ({ page, text, tap, until, saved }) => {
     assert.equal(await text('#buy-bounty .what'), '×3.25 → ×3.5', 'first what a level does');
     await tap('#buy-bounty');
@@ -63,9 +63,44 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal((await saved()).levels.bounty, 25);
     await until('the end of the mark', () => page.$eval('#buy-bounty', (e) => !e.classList.contains('jumped')));
     for (const bounty of [24, 74, 199, 326]) {
-      await withPhone({ save: gameAt(400, { levels: { power: 300, balls: 29, speed: 25, bounty } }), width: 320, height: 568 }, async (phone) => {
+      await withPhone({ save: gameAt(400, { levels: { power: 300, balls: 29, speed: 25, bounty, boostHits: 0, nightPay: 0 } }), width: 320, height: 568 }, async (phone) => {
         assert.deepEqual(await phone.page.$eval('#buy-bounty .what', (e) => [e.scrollWidth > e.clientWidth, e.getBoundingClientRect().right > e.parentElement!.getBoundingClientRect().right]), [false, false], await phone.text('#buy-bounty .what'));
       });
+    }
+  }));
+
+  test('Smash and Night take the place of Speed and Extra ball, and are explained once', () => withPhone({
+    save: gameAt(420, {
+      heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, awayMet: true, awaySeen: true, guided: 'bonus', newRunSeen: true, boostHitsSeen: false, nightPaySeen: false, tokens: 1e30,
+      levels: { power: 310, balls: 28, speed: 25, bounty: 70, boostHits: 9, nightPay: 0 },
+    }), width: 320, height: 568,
+  }, async ({ page, text, tap, until, saved }) => {
+    assert.ok(!(await page.isVisible('#buy-speed')) && !(await page.isVisible('#buy-nightPay')));
+    const place = (id: string) => page.$eval(id, (e) => [(e as HTMLElement).offsetLeft, (e as HTMLElement).offsetTop]);
+    const before = await place('#buy-balls');
+    await tap('#new-late');
+    assert.equal(await text('#late-title'), 'Smash');
+    await tap('#late-close');
+    assert.equal(await text('#buy-boostHits .what'), '+9%');
+    await tap('#buy-boostHits');
+    assert.equal(await text('#buy-boostHits .what'), '+15%');
+    assert.ok(await page.$eval('#buy-boostHits', (e) => e.classList.contains('jumped')), 'a full bar is marked');
+
+    await tap('#buy-balls');
+    await until('the new one', () => page.isVisible('#buy-nightPay'));
+    assert.deepEqual([await place('#buy-nightPay'), await page.isVisible('#buy-balls')], [before, false], 'in the same place');
+    await tap('#new-late');
+    assert.match(await text('#late-how'), /^Extra ball is at its maximum/);
+    await tap('#late-close');
+    assert.ok(!(await page.isVisible('#new-late')));
+    const s = await saved();
+    assert.deepEqual([s.boostHitsSeen, s.nightPaySeen, s.levels.boostHits], [true, true, 10]);
+    // Nothing runs into something else.
+    for (const id of ['#buy-boostHits', '#buy-nightPay', '#buy-bounty']) {
+      assert.ok(await page.$eval(id, (e) => {
+        const box = (part: string) => { const range = document.createRange(); range.selectNodeContents(e.querySelector(part)!); return range.getBoundingClientRect(); };
+        return box('b').right <= box('.cost').left && box('.what').right <= box('.next').left && box('.cost').right <= e.getBoundingClientRect().right;
+      }), id);
     }
   }));
 
@@ -259,7 +294,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await text('#normal-level b'), 'Level 25');
       assert.equal(await text('#heavy-level b'), `Level ${heavy}`);
     });
-    await withPhone({ save: gameAt(210, { ...seen, ballLevelsSeen: true, tokens: 0, levels: { power: 0, balls: 0, speed: 0, bounty: 0 } }) }, async ({ page, text, tap }) => {
+    await withPhone({ save: gameAt(210, { ...seen, ballLevelsSeen: true, tokens: 0, levels: { power: 0, balls: 0, speed: 0, bounty: 0, boostHits: 0, nightPay: 0 } }) }, async ({ page, text, tap }) => {
       assert.ok(!(await page.$eval('#balls-open', (e) => e.classList.contains('can'))));
       await tap('#balls-open');
       const before = await text('#normal-level b');
@@ -411,7 +446,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await text('#walls'), 'Steel walls');
       assert.ok(await page.isDisabled('#where'));
     });
-    await withPhone({ save: gameAt(150, { ...seen, tokens: 0, levels: { power: 0, balls: 0, speed: 0, bounty: 0 } }) }, async ({ page, text, tap, saved }) => {
+    await withPhone({ save: gameAt(150, { ...seen, tokens: 0, levels: { power: 0, balls: 0, speed: 0, bounty: 0, boostHits: 0, nightPay: 0 } }) }, async ({ page, text, tap, saved }) => {
       assert.equal(await text('#walls'), 'Steel in 61');
       await tap('#new-breaker');
       assert.equal(await text('#breaker-rooms'), 'rooms 211 to 220');
@@ -562,7 +597,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   });
 
   test('tokens come in while a wall wears down', () => withPhone({
-    save: gameAt(30, { tokens: 0, levels: { power: 20, balls: 5, speed: 5, bounty: 0 } }),
+    save: gameAt(30, { tokens: 0, levels: { power: 20, balls: 5, speed: 5, bounty: 0, boostHits: 0, nightPay: 0 } }),
   }, async ({ until, text, saved, page }) => {
     await until('tokens', async () => (await text('#token-count')) !== '0');
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
@@ -907,7 +942,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   test('steel is drawn differently from bricks, near and far', async () => {
     const dark = (room: number, keys: number) => {
       let count = 0;
-      return withPhone({ save: gameAt(room, { levels: { power: 0, balls: 0, speed: 0, bounty: 0 } }), calm: true }, async ({ page }) => {
+      return withPhone({ save: gameAt(room, { levels: { power: 0, balls: 0, speed: 0, bounty: 0, boostHits: 0, nightPay: 0 } }), calm: true }, async ({ page }) => {
         for (let i = 0; i < keys; i++) await page.keyboard.press('-');
         await page.waitForTimeout(200);
         // Rivets are the only things in this colour.
@@ -1236,7 +1271,7 @@ describe('on a phone', { concurrency: 3 }, () => {
         for (const tab of root.querySelectorAll('.tabs button')) {
           if (textBox(tab).width > tab.getBoundingClientRect().width - 3) bad.push(`${tab.id} is cut off`);
         }
-        for (const button of root.querySelectorAll('.buy')) {
+        for (const button of root.querySelectorAll<HTMLElement>('.buy:not([hidden])')) {
           const edge = button.getBoundingClientRect().right - 2;
           for (const part of button.querySelectorAll('b, .cost, .what')) {
             if (textBox(part).right > edge) bad.push(`${button.id}: ${part.textContent} leaves the button`);

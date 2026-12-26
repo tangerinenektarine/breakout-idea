@@ -72,6 +72,9 @@ export interface GameState {
   giftPart: number;
   /** Has the player opened the stars since the first one? */
   starsSeen: boolean;
+  /** Has the player read about the upgrades that take the place of Speed and Extra ball? */
+  boostHitsSeen: boolean;
+  nightPaySeen: boolean;
   /** All tokens earned are multiplied by this. 1 until the first new run. */
   bonus: number;
   /** All balls hit this many times as hard: the power carried over from earlier runs. */
@@ -113,7 +116,7 @@ export function newGame(now: number): GameState {
     version: 1,
     tokens: 0,
     wallsBroken: 0,
-    levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
+    levels: { power: 0, speed: 0, balls: 0, bounty: 0, boostHits: 0, nightPay: 0 },
     payoutJumps: true,
     ballLevels: { normal: 0, heavy: 0, collector: 0, splitter: 0 },
     ballLevelsSeen: false,
@@ -137,6 +140,8 @@ export function newGame(now: number): GameState {
     gifts: [],
     giftPart: 0,
     starsSeen: false,
+    boostHitsSeen: false,
+    nightPaySeen: false,
     bonus: 1,
     carried: 1,
     thinWalls: false,
@@ -264,6 +269,8 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.awaySeen = r.awaySeen === undefined ? s.heavySeen : r.awaySeen === true;
   s.holdTold = r.holdTold === true;
   s.starsSeen = r.starsSeen === true;
+  s.boostHitsSeen = r.boostHitsSeen === true;
+  s.nightPaySeen = r.nightPaySeen === true;
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
   s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
   s.countedTo = num(r.countedTo, now);

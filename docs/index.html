@@ -32,9 +32,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #stars-open{position:absolute;right:0;bottom:0;min-width:44px;height:44px;padding:0 4px;display:grid;place-content:center;justify-items:center;border-radius:12px;background:rgba(18,19,22,.72);line-height:1;font-size:13px}.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.big .star{width:32px;height:32px}#stars .talent:not(:last-child)::after{display:none}#stars p{margin-bottom:10px;font-size:14px}#stars .big{font-size:30px}#stars .talent{margin-bottom:8px;padding:8px 12px}#stars .sure{border-color:var(--boost);background:var(--boost-off);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
 #sound{position:absolute;left:0;bottom:0;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=false]{color:var(--soft)}
 #hint{position:absolute;left:50%;bottom:max(16%,62px);transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
-#back,#new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents,#new-perk{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#back,#new-goals,#new-balls,#new-steel,#new-breaker,#new-late,#new-stars,#new-run,#new-talents,#new-perk{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #new-run{padding-block:8px;white-space:pre;line-height:1.25}#run-open.now{color:var(--boost)}#menu-open{position:relative}
-#new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents,#new-perk{background:var(--boost);color:var(--boost-text)}
+#new-goals,#new-balls,#new-steel,#new-breaker,#new-late,#new-stars,#new-run,#new-talents,#new-perk{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:94px 1fr 30px;gap:0 8px;align-items:center;margin-bottom:8px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span{grid-column:1/-1}.kind b:nth-of-type(2){grid-column:3;grid-row:1;text-align:right}.kind input{grid-column:2;grid-row:1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
 #mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix.away :is(thead,th:nth-child(3),td:nth-child(3)){display:none}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
@@ -42,7 +42,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #level-note{display:none}.levels #level-note{display:block}
 .levels .kind{grid-template-columns:minmax(0,1fr) auto 84px;gap:0 10px;margin-bottom:10px}.levels .kind>b:first-child{grid-column:1;grid-row:1}.levels .kind>b:nth-of-type(2){grid-column:2;grid-row:1}.levels .kind input{grid-column:1/3;grid-row:2}.levels .kind>span{grid-column:1/3;grid-row:3}
 .kind .level{grid-column:3;grid-row:1/4;align-self:center;margin:0;min-height:58px;padding:4px 2px;border-radius:12px;background:var(--fill);color:var(--card-text);font-size:14px;line-height:1.25;touch-action:manipulation;user-select:none;-webkit-user-select:none}.kind .level.can{background:var(--can);color:var(--can-text)}.kind .level b,.kind .level .price{color:inherit;font-size:14px}.level>*{display:block;white-space:nowrap}.level small{font-size:12px}.level .price::before{content:"";display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:50%;background:var(--coin);vertical-align:-1px}:is(.level,.buy).jumped{animation:jumped 1.1s ease-out}
-.next{display:flex;align-items:center;gap:4px;font-weight:800;line-height:1}.next[hidden]{display:none}.next>:first-child{flex:1;height:7px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.35)}.next i{display:block;height:100%;border-radius:4px;background:var(--coin);transform-origin:left}.next>:last-child{padding:2px 5px;border-radius:7px;background:var(--coin);color:#121316;font-size:12px}.buy .next{grid-column:2;grid-row:2;width:74px}.buy:has(.next:not([hidden])) .what{grid-column:1}.level .next{margin:3px 5px 0}.level .next>:last-child{padding:2px 3px;font-size:11px}
+.next{display:flex;align-items:center;gap:4px;font-weight:800;line-height:1}.next[hidden]{display:none}.next>:first-child{flex:1;height:7px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.35)}.next i{display:block;height:100%;border-radius:4px;background:var(--coin);transform-origin:left}.next>:last-child{padding:2px 5px;border-radius:7px;background:var(--coin);color:#121316;font-size:12px}.buy .next{position:absolute;right:10px;bottom:9px;width:74px}.level .next{margin:3px 5px 0}.level .next>:last-child{padding:2px 3px;font-size:11px}
 @keyframes jumped{0%,55%{background:var(--boost);color:var(--boost-text);transform:scale(1.08)}}
 @media (max-height:859px){.levels #level-note~p{display:none}}@media (max-height:799px){.levels .kind>span{display:none}}
 #balls-open.can{background:var(--can);color:var(--can-text)}
@@ -89,7 +89,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 @media (max-width:429px){#boost b,#boost .cost,#mix-switch b{font-size:14px}#mix-switch svg{width:15px}}
 @media (max-width:374px),(orientation:landscape) and (max-width:700px){
 #talents{padding:18px 14px}#talents .tabs button{font-size:13px;padding:0 1px}
-#talents .tabs{gap:0;padding:3px}#talents .tabs button{font-size:14px}#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
+#talents .tabs{gap:0;padding:3px}#talents .tabs button{font-size:14px}#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .next{right:6px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/5/2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -106,7 +106,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 </header>
 <p id="warning" hidden>This browser isn’t saving your progress.</p>
 <button id="goals-open" type="button" hidden><span class="fill"></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18.5V2.5M4 3h11.5l-3 4 3 4H4"/></svg><b class="waiting"></b><span class="name"></span><b class="count"></b></button>
-<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Hits pay tokens. Spend them below.</p><button id="surprise" type="button" aria-label="Open the surprise" hidden><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M5 16h24v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#e0559b"/><rect x="2" y="9" width="30" height="8" rx="2" fill="#ff86bf"/><path d="M14 9h6v23h-6z" fill="#fff"/><path d="M17 9C9 9 7 2 11.5 2 15 2 17 6 17 9c0-3 2-7 5.5-7C27 2 25 9 17 9z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></button><button id="sound" type="button" aria-label="Sound"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg></button><button id="stars-open" type="button" hidden><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><b id="stars-count"></b></button><button id="back" type="button" hidden>Back to the room</button><button id="new-perk" type="button" hidden>Choose a boost</button><button id="new-goals" type="button" hidden>New: goals</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-stars" type="button" hidden>New: stars</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
+<div id="stage"><canvas id="view" role="img" aria-label="Balls bouncing around a room and breaking its walls"></canvas><p id="hint" hidden>Hits pay tokens. Spend them below.</p><button id="surprise" type="button" aria-label="Open the surprise" hidden><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M5 16h24v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#e0559b"/><rect x="2" y="9" width="30" height="8" rx="2" fill="#ff86bf"/><path d="M14 9h6v23h-6z" fill="#fff"/><path d="M17 9C9 9 7 2 11.5 2 15 2 17 6 17 9c0-3 2-7 5.5-7C27 2 25 9 17 9z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></button><button id="sound" type="button" aria-label="Sound"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg></button><button id="stars-open" type="button" hidden><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><b id="stars-count"></b></button><button id="back" type="button" hidden>Back to the room</button><button id="new-perk" type="button" hidden>Choose a boost</button><button id="new-goals" type="button" hidden>New: goals</button><button id="new-balls" type="button" hidden>New: heavy balls</button><button id="new-steel" type="button" hidden>New: steel walls</button><button id="new-breaker" type="button" hidden>New: steel breaker</button><button id="new-late" type="button" hidden></button><button id="new-stars" type="button" hidden>New: stars</button><button id="new-run" type="button" hidden>New: start a new run</button><button id="new-talents" type="button" hidden>New: talents</button></div>
 <div id="shop"></div>
 </main>
 <dialog id="away" aria-labelledby="away-title">
@@ -136,7 +136,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
 <p>Now and then a gift appears in the room. It waits until you tap it, and rarely holds a star. One can also be waiting when you come back.</p>
 <p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. The button says so when it costs more than it earns.</p>
-<p>Power is how hard your balls hit. Payout is how many tokens walls pay, and every 25th level doubles it. The gold bar on the button shows how close that is.</p>
+<p>Power is how hard your balls hit. Payout is how many tokens walls pay, and every 25th level doubles it. The gold bar on the button shows how close that is. When Speed and Extra ball are at their maximum, Smash and Night take their place: harder hits with Triple speed, and more tokens while you are away.</p>
 <p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
 <p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder. While you are away, they bring gifts for the rooms they clear.</p>
 <p id="help-collector"><b>Collectors</b> hit weakly, but get paid extra.</p>
@@ -177,6 +177,12 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="elsewhere-title">Open in another tab</h2>
 <p>The game is running in another tab or window, so this one has stopped. Your progress is safe.</p>
 <button id="play-here" type="button">Play here instead</button>
+</dialog>
+<dialog id="late" aria-labelledby="late-title">
+<h2 id="late-title"></h2>
+<p id="late-what"></p>
+<p id="late-how"></p>
+<button id="late-close" type="button">Got it</button>
 </dialog>
 <dialog id="steel" aria-labelledby="steel-title">
 <h2 id="steel-title">Steel walls</h2>
@@ -378,7 +384,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     { id: "power", name: "Power", baseCost: 15, costGrowth: 1.15, maxLevel: 1e5 },
     { id: "balls", name: "Extra ball", baseCost: 40, costGrowth: 3.5, maxLevel: 29 },
     { id: "speed", name: "Speed", baseCost: 30, costGrowth: 2, maxLevel: 25 },
-    { id: "bounty", name: "Payout", baseCost: 50, costGrowth: 1.8, maxLevel: 1e5 }
+    { id: "bounty", name: "Payout", baseCost: 50, costGrowth: 1.8, maxLevel: 1e5 },
+    { id: "boostHits", name: "Smash", baseCost: 2e9, costGrowth: 5, maxLevel: 1e5, after: "speed" },
+    { id: "nightPay", name: "Night", baseCost: 1e17, costGrowth: 5, maxLevel: 1e5, after: "balls" }
   ];
   function upgradeDef(id) {
     return UPGRADES.find((u) => u.id === id);
@@ -393,6 +401,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function speedAt(level) {
     return 70 * (1 + 0.08 * level);
+  }
+  var LATE = { boostHits: { gain: 0.01, step: 0.05 }, nightPay: { gain: 0.02, step: 0.2 } };
+  var LATE_EVERY = 10;
+  function lateAt(id, level) {
+    return 1 + LATE[id].gain * level + LATE[id].step * Math.floor(level / LATE_EVERY);
   }
   function ballCountAt(level) {
     return 1 + level;
@@ -475,7 +488,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     const level = (id, extra = 0) => Math.min(upgradeDef(id).maxLevel, Math.round(layer / roomsPerLevel[id] + extra));
     const bounty = level("bounty", payoutSooner(steadyPayoutLevel(layer)));
     const sooner = Math.log(payoutAt(bounty)) / Math.log(upgradeDef("power").costGrowth);
-    return { power: level("power", sooner), balls: level("balls"), speed: level("speed"), bounty };
+    const late = (id) => {
+      const { after, baseCost, costGrowth } = upgradeDef(id);
+      if (level(after) < upgradeDef(after).maxLevel) return 0;
+      const power2 = upgradeDef("power");
+      return Math.max(0, Math.round((Math.log(power2.baseCost / baseCost) + level("power", sooner) * Math.log(power2.costGrowth)) / Math.log(costGrowth)));
+    };
+    return { power: level("power", sooner), balls: level("balls"), speed: level("speed"), bounty, boostHits: late("boostHits"), nightPay: late("nightPay") };
   }
   function wallReward(layer, payoutLevel) {
     return clamp(Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)));
@@ -758,8 +777,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   var milestonePay = (state, room) => milestoneBonus(room, state.levels.bounty) * perkEffect(state, "milestones");
   function openPay(state, open) {
-    return open ? 1 + OPEN_BONUS * normalBalls(state) / ballCountAt(state.levels.balls) : 1;
+    return open ? 1 + OPEN_BONUS * normalBalls(state) / ballCountAt(state.levels.balls) : nightPay(state);
   }
+  var nightPay = (state) => lateAt("nightPay", state.levels.nightPay);
+  var boostForce = (state, kind) => kind.boosts ? lateAt("boostHits", state.levels.boostHits) : 1;
   function hitWall(state, open, kind, ball, bounced, where, events) {
     const side = damagedSide(state, bounced);
     const at = where / sideLength(bounced);
@@ -767,8 +788,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     ball.hits += 1;
     const strong = isPowerHit(state, kind, ball.hits);
     const jackpot = isJackpot(state, kind, ball.hits);
-    const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1), "hit");
-    const damage = hitDamage(state, kind, layer) * (strong ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1);
+    const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1) * (open ? 1 : nightPay(state)), "hit");
+    const damage = hitDamage(state, kind, layer) * (strong ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1) * (state.boostSeconds > 0 ? boostForce(state, kind) : 1);
     if (kind === SPLITTER && ball.part === 0 && ball.hits % EARLY_SPLIT_EVERY === 0 && hasTalent(state, "earlySplit")) ball.splitFor = splitSeconds(state);
     hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: strong || jackpot }, events);
     if (isHeavy(kind) && hasTalent(state, "shockwave")) {
@@ -806,7 +827,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (roomOf(state) > roomBefore) {
       tallyRoom(state, roomBefore, state.boostSeconds > 0);
       const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), "room");
-      const milestone = grantTokens(state, milestonePay(state, roomBefore), "milestone");
+      const milestone = grantTokens(state, milestonePay(state, roomBefore) * (open ? 1 : nightPay(state)), "milestone");
       events.push({ type: "room", side, at, room: roomBefore + 1, bonus, milestone, stars: steelCleared(furthestRoom(state)) - starsBefore });
     }
   }
@@ -874,7 +895,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const kind = kindOfBall(state, i);
       const a = ballAngle(i);
       const perUnit = Math.cos(a) / (ROOM_W - 2 * kind.radius) + Math.sin(a) / (ROOM_H - 2 * kind.radius);
-      rates[KIND_LIST.indexOf(kind)] += perUnit * ballSpeed(state, kind, boosted);
+      rates[KIND_LIST.indexOf(kind)] += perUnit * ballSpeed(state, kind, boosted) * (boosted ? boostForce(state, kind) : 1);
     }
     return rates;
   }
@@ -935,7 +956,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const pay = 4 * wallReward(room, bounty) * fee + roomBonus(room, bounty);
     const jackpot = hasTalent(state, "jackpot") ? 1 + (JACKPOT - 1) / JACKPOT_EVERY : 1;
     const fromHits = jackpot * sum(rates.map((rate, i) => rate * hitPay(state, KIND_LIST[i], room)));
-    return clamp((pay * openPay(state, open) / secondsPerRoom(state, boosted) + fromHits) * earnBonus(state));
+    return clamp((pay * openPay(state, open) / secondsPerRoom(state, boosted) + fromHits * (open ? 1 : nightPay(state))) * earnBonus(state));
   }
   function fastForward(state, seconds) {
     state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
@@ -952,6 +973,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     let damage = KIND_LIST.map((kind) => hitDamage(state, kind, room));
     let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
     let tokens = 0;
+    const night = nightPay(state);
     const next = [0, 0];
     const toSides = sidewaysShare(state);
     let sideways = 0;
@@ -962,12 +984,12 @@ dialog button.quiet{background:none;color:#ff8a80}
       const kind = KIND_LIST[k];
       const before = wall.hp;
       wall.hp -= first[k] > 1 && wall.hp > wallHealth(wall.layer) * FRESH ? full * first[k] : full;
-      tokens += grantTokens(state, wearPay(state, wall.layer, before, wall.hp, 1), "wall");
+      tokens += grantTokens(state, wearPay(state, wall.layer, before, wall.hp, night), "wall");
       if (wall.hp > 0) return;
-      tokens += grantTokens(state, restPay(state, kind, wall.layer, 1), "wall");
+      tokens += grantTokens(state, restPay(state, kind, wall.layer, night), "wall");
       wall.layer += 1;
       wall.hp = freshWall(wall.layer, headStart(state, kind));
-      tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, 1), "wall");
+      tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, night), "wall");
       state.wallsBroken += 1;
       tallyWall(state, kind);
       if (state.splitter > 0) state.split = splitSeconds(state);
@@ -986,7 +1008,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const side = damagedSide(state, turnOf + (next[turnOf] ^= 2));
       const kind = KIND_LIST[k];
       count[k]++;
-      if (pay[k] > 0) tokens += grantTokens(state, pay[k] * (isJackpot(state, kind, count[k]) ? JACKPOT : 1), "hit");
+      if (pay[k] > 0) tokens += grantTokens(state, pay[k] * night * (isJackpot(state, kind, count[k]) ? JACKPOT : 1), "hit");
       hurt(state.walls[side], k, damage[k] * (isPowerHit(state, kind, count[k]) ? POWER_HIT : 1) * force);
       if (shock[k]) hurt(state.walls[damagedSide(state, (side + 2) % 4)], k, Math.ceil(damage[k] * SHOCKWAVE));
     };
@@ -1016,9 +1038,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     const roomAfter = roomOf(state);
     const milestones = [];
     for (let r = roomBefore; r < roomAfter; r++) {
-      tokens += grantTokens(state, roomBonus(r, state.levels.bounty), "room");
+      tokens += grantTokens(state, Math.round(roomBonus(r, state.levels.bounty) * night), "room");
       if (isMilestone(r)) {
-        tokens += grantTokens(state, milestonePay(state, r), "milestone");
+        tokens += grantTokens(state, milestonePay(state, r) * night, "milestone");
         milestones.push(r + 1);
       }
     }
@@ -1041,7 +1063,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const time = secondsPerRoom(there);
       const part = Math.min(1, left / time);
       tokens += incomePerSecond(there, false, false) * time * part;
-      if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * earnBonus(there);
+      if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
       rooms += part;
       left -= time;
     }
@@ -1089,6 +1111,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   function isMaxed(state, id) {
     return state.levels[id] >= upgradeDef(id).maxLevel;
   }
+  function isOpen(state, id) {
+    const { after } = upgradeDef(id);
+    return !isMaxed(state, id) && (after === void 0 || isMaxed(state, after));
+  }
   var discount = (state, cost) => Math.round(cost * perkEffect(state, "discount"));
   function nextCost(state, id) {
     return discount(state, upgradeCost(id, state.levels[id]));
@@ -1096,14 +1122,15 @@ dialog button.quiet{background:none;color:#ff8a80}
   function canBuyMany(state, id, times2) {
     let cost = 0;
     for (let n = 0; n < times2; n++) cost += discount(state, upgradeCost(id, state.levels[id] + n));
-    return state.levels[id] + times2 <= upgradeDef(id).maxLevel && cost <= state.tokens;
+    return isOpen(state, id) && state.levels[id] + times2 <= upgradeDef(id).maxLevel && cost <= state.tokens;
   }
   function buyUpgrade(state, id) {
-    if (isMaxed(state, id) || !spendTokens(state, nextCost(state, id))) return false;
+    if (!isOpen(state, id) || !spendTokens(state, nextCost(state, id))) return false;
     state.levels[id] += 1;
     if (id === "balls") addNormalBall(state);
     tally(state, "buy");
-    if (id !== "speed") tally(state, id === "bounty" ? "payout" : id);
+    if (id === "power" || id === "balls") tally(state, id);
+    else if (id === "bounty") tally(state, "payout");
     return true;
   }
   function ballLevelsUnlocked(state) {
@@ -1264,10 +1291,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   function surpriseFrom(surprise, wait, gifts, part) {
     const longest = SURPRISE_EVERY_SECONDS[1];
     const known = (x) => x === "tokens" || x === "star";
-    const more = Array.isArray(gifts) ? gifts.filter(known).slice(0, MAX_GIFTS - 1) : [];
+    const more2 = Array.isArray(gifts) ? gifts.filter(known).slice(0, MAX_GIFTS - 1) : [];
     return {
-      surprise: known(surprise) ? surprise : more.shift() ?? null,
-      gifts: more,
+      surprise: known(surprise) ? surprise : more2.shift() ?? null,
+      gifts: more2,
       giftPart: typeof part === "number" && part >= 0 && part < 1 ? part : 0,
       surpriseIn: typeof wait === "number" && wait >= 0 && wait <= longest ? wait : SURPRISE_FIRST_SECONDS
     };
@@ -1281,7 +1308,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       version: 1,
       tokens: 0,
       wallsBroken: 0,
-      levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
+      levels: { power: 0, speed: 0, balls: 0, bounty: 0, boostHits: 0, nightPay: 0 },
       payoutJumps: true,
       ballLevels: { normal: 0, heavy: 0, collector: 0, splitter: 0 },
       ballLevelsSeen: false,
@@ -1305,6 +1332,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       gifts: [],
       giftPart: 0,
       starsSeen: false,
+      boostHitsSeen: false,
+      nightPaySeen: false,
       bonus: 1,
       carried: 1,
       thinWalls: false,
@@ -1409,6 +1438,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.awaySeen = r.awaySeen === void 0 ? s.heavySeen : r.awaySeen === true;
     s.holdTold = r.holdTold === true;
     s.starsSeen = r.starsSeen === true;
+    s.boostHitsSeen = r.boostHitsSeen === true;
+    s.nightPaySeen = r.nightPaySeen === true;
     s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
     s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
     s.countedTo = num(r.countedTo, now);
@@ -1436,18 +1467,18 @@ dialog button.quiet{background:none;color:#ff8a80}
       for (let i = 1; i <= n; i++) sum2 += 1 / i;
       return sum2;
     };
-    const more = (first) => (n) => 1 + (first - 1) * parts(n);
-    const kind = more(PERK_KIND);
+    const more2 = (first) => (n) => 1 + (first - 1) * parts(n);
+    const kind = more2(PERK_KIND);
     return {
       normal: kind,
       heavy: kind,
       collector: kind,
       splitter: kind,
-      force: more(PERK_FORCE),
-      pay: more(PERK_PAY),
-      steel: more(PERK_STEEL),
-      milestones: more(MILESTONE_PERK),
-      gifts: more(PERK_GIFT),
+      force: more2(PERK_FORCE),
+      pay: more2(PERK_PAY),
+      steel: more2(PERK_STEEL),
+      milestones: more2(MILESTONE_PERK),
+      gifts: more2(PERK_GIFT),
       discount: (n) => PERK_DISCOUNT ** parts(n),
       cheapTriple: (n) => 1 / (1 + (1 / PERK_TRIPLE - 1) * parts(n)),
       longDay: (n) => n === 0 ? OFFLINE_CAP_SECONDS : Math.min(LONG_AWAY_SECONDS, PERK_AWAY_SECONDS + PERK_AWAY_MORE * (n - 1))
@@ -1981,7 +2012,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function startNewRun(state) {
     if (!canStartNewRun(state)) return false;
     const collected = collectAllGoals(state);
-    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
+    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
     const breaker = breakerStretches(state);
     const kept = {
       wallsBroken: wallsBroken2,
@@ -2000,6 +2031,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       gifts,
       giftPart,
       starsSeen,
+      boostHitsSeen,
+      nightPaySeen,
       talents,
       talentsSeen,
       goals,
@@ -2055,7 +2088,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (let layer = 0; layer < goal2; layer++) {
       state.walls = state.walls.map(() => ({ layer, hp: wallHealth(layer) }));
       for (; ; ) {
-        const offers = UPGRADES.filter(({ id }) => !isMaxed(state, id)).map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
+        const offers = UPGRADES.filter(({ id }) => isOpen(state, id)).map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
         if (layer >= BALL_LEVELS_ROOM) offers.push({ cost: nextBallLevelCost(state, "normal"), buy: () => levelBall(state, "normal") });
         if (!offers.reduce((a, b) => b.cost < a.cost ? b : a).buy()) break;
       }
@@ -2113,9 +2146,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     let times2 = 0;
     const release = () => window.clearTimeout(timer);
     const repeat = () => {
-      const more = action(times2);
+      const more2 = action(times2);
       times2 += 1;
-      if (more !== false) timer = window.setTimeout(repeat, 90);
+      if (more2 !== false) timer = window.setTimeout(repeat, 90);
     };
     button2.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -3376,6 +3409,32 @@ dialog button.quiet{background:none;color:#ff8a80}
     put();
   }
 
+  // src/ui/late-window.ts
+  var WHAT = {
+    boostHits: "While Triple speed runs, your normal balls now also hit harder. Good if you play a lot yourself.",
+    nightPay: "You now earn more while you are away. Good if you only look in now and then."
+  };
+  var IDS = ["boostHits", "nightPay"];
+  function newLate(state) {
+    const id = IDS.find((each) => isOpen(state, each) && !state[`${each}Seen`]);
+    return id ? { ...upgradeDef(id), id } : null;
+  }
+  function setUpLate() {
+    const dialog5 = $("late");
+    $("new-late").addEventListener("click", () => {
+      const late = newLate(game.state);
+      if (!late) return;
+      game.state[`${late.id}Seen`] = true;
+      setText($("late-title"), late.name);
+      setText($("late-what"), WHAT[late.id]);
+      setText($("late-how"), `${upgradeDef(late.after).name} is at its maximum, so this takes its place in the shop. Every level adds ${LATE[late.id].gain * 100}%, and a full gold bar ${LATE[late.id].step * 100}% on top.`);
+      drawHud();
+      persist();
+      dialog5.showModal();
+    });
+    $("late-close").addEventListener("click", () => dialog5.close());
+  }
+
   // src/ui/surprise.ts
   function drawSurprise() {
     const gift = $("surprise");
@@ -3399,11 +3458,14 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/hud.ts
+  var more = (id) => (n) => `+${Math.round((lateAt(id, n) - 1) * 100)}%`;
   var effect = {
     power: (n) => format(damageAt(n) * game.state.carried),
     balls: (n) => String(ballCountAt(n)),
     speed: (n) => `${Math.round(speedAt(n) / speedAt(0) * 100)}%`,
-    bounty: (n) => `×${payoutAt(n) < 1e3 ? payoutAt(n) : format(payoutAt(n))}`
+    bounty: (n) => `×${payoutAt(n) < 1e3 ? payoutAt(n) : format(payoutAt(n))}`,
+    boostHits: more("boostHits"),
+    nightPay: more("nightPay")
   };
   var SAY_JUMP_FROM = 10;
   function makeButton(id, name, sound, buy, jumped = () => false) {
@@ -3445,16 +3507,28 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.holdTold = true;
     holdUntil = performance.now() + HOLD_HINT_MS;
   }
+  var JUMPS = {
+    bounty: { every: PAYOUT_JUMP_EVERY, gives: `×${PAYOUT_JUMP}`, aloud: `${PAYOUT_JUMP} times as much`, from: SAY_JUMP_FROM },
+    boostHits: { every: LATE_EVERY, gives: `+${LATE.boostHits.step * 100}%`, aloud: `${LATE.boostHits.step * 100}% more`, from: 0 },
+    nightPay: { every: LATE_EVERY, gives: `+${LATE.nightPay.step * 100}%`, aloud: `${LATE.nightPay.step * 100}% more`, from: 0 }
+  };
   var upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(
     `buy-${u.id}`,
     u.name,
     "buy",
     () => buyUpgrade(game.state, u.id),
-    () => u.id === "bounty" && game.state.levels.bounty % PAYOUT_JUMP_EVERY === 0
+    () => {
+      const every = JUMPS[u.id]?.every;
+      return every !== void 0 && game.state.levels[u.id] % every === 0;
+    }
   ) }));
-  var payoutButton = upgradeButtons.find((b) => b.id === "bounty").ui.root;
-  var payoutJump = nextJump(`×${PAYOUT_JUMP}`);
-  payoutButton.append(payoutJump.root);
+  var buttonOf = (id) => upgradeButtons.find((b) => b.id === id).ui.root;
+  var bars = Object.entries(JUMPS).map(([id, jump]) => {
+    const bar = nextJump(jump.gives);
+    buttonOf(id).append(bar.root);
+    return { id, jump, bar };
+  });
+  for (const { id, after } of UPGRADES) if (after) buttonOf(after).after(buttonOf(id));
   var boostButton = makeButton("boost", "Triple speed", "boost", () => buyBoost(game.state));
   var mixButton = document.createElement("button");
   mixButton.type = "button";
@@ -3504,13 +3578,20 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (const { id, ui } of upgradeButtons) {
       const level = state.levels[id];
       const maxed = isMaxed(state, id);
-      drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level) : id === "bounty" && level >= SAY_JUMP_FROM ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
+      drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level) : level >= (JUMPS[id]?.from ?? Infinity) ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
     }
-    const { bounty } = state.levels;
-    payoutJump.root.hidden = bounty < SAY_JUMP_FROM || isMaxed(state, "bounty");
-    payoutJump.fill(bounty % PAYOUT_JUMP_EVERY / PAYOUT_JUMP_EVERY);
-    const levels = PAYOUT_JUMP_EVERY - bounty % PAYOUT_JUMP_EVERY;
-    payoutJump.root.ariaLabel = `${PAYOUT_JUMP} times as much in ${levels} ${levels === 1 ? "level" : "levels"}`;
+    for (const { id, after } of UPGRADES) if (after) {
+      const here = isMaxed(state, after);
+      buttonOf(id).hidden = !here;
+      buttonOf(after).hidden = here;
+    }
+    for (const { id, jump, bar } of bars) {
+      const level = state.levels[id];
+      const done = level % jump.every;
+      bar.root.hidden = level < jump.from || isMaxed(state, id);
+      bar.fill(done / jump.every);
+      bar.root.ariaLabel = `${jump.aloud} in ${jump.every - done} ${jump.every - done === 1 ? "level" : "levels"}`;
+    }
     const unlocked = isUnlocked(state, "heavy");
     $("balls-open").hidden = !unlocked;
     const remind = state.guided !== null && state.newRunSeen;
@@ -3532,8 +3613,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (balls) setText($("new-balls"), balls);
     setText($("new-run"), state.guided === "slower" ? "Rooms are getting slow.\nTime for a new run?" : `New run: ×${nextBonus(state)} tokens`);
     setText($("new-goals"), state.runs > 0 ? "New: goals for this run" : "New: goals");
-    const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : state.guided && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
-    for (const id of ["new-perk", "new-goals", "new-balls", "new-steel", "new-breaker", "new-stars", "new-run", "new-talents"]) $(id).hidden = id !== news || renderer.zoomedOut;
+    const late = newLate(state);
+    if (late) setText($("new-late"), `New: ${late.name}`);
+    const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : late ? "new-late" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : state.guided && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
+    for (const id of ["new-perk", "new-goals", "new-balls", "new-steel", "new-breaker", "new-late", "new-stars", "new-run", "new-talents"]) $(id).hidden = id !== news || renderer.zoomedOut;
     const left = Math.ceil(boostTimeLeft(state));
     const full = Math.round(BOOST_SECONDS / boostDrain(state));
     const normal = normalBalls(state);
@@ -4054,6 +4137,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.goals.shares = null;
     state.goals.open.length = Math.min(state.goals.open.length, slotsOf(state.goals));
     state.starsSeen = false;
+    state.boostHitsSeen = false;
+    state.nightPaySeen = false;
     state.talentsSeen = false;
     setTalents(state, state.talents);
     state.newRunSeen = false;
@@ -4145,6 +4230,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   setUpRun();
   setUpSteel();
   setUpBreaker();
+  setUpLate();
   setUpStars();
   setUpGoals();
   setUpPerks();

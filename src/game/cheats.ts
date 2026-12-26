@@ -33,6 +33,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.goals.shares = null;
   state.goals.open.length = Math.min(state.goals.open.length, slotsOf(state.goals));
   state.starsSeen = false;
+  state.boostHitsSeen = false;
+  state.nightPaySeen = false;
   state.talentsSeen = false;
   setTalents(state, state.talents); // a room further back may give fewer points
   state.newRunSeen = false;

@@ -65,7 +65,7 @@ test('broken saves are repaired or replaced', () => {
     walls: [{ layer: 2, hp: 1e99 }, { layer: -4, hp: 0 }, {}, null], boostSeconds: 1e9, countedTo: null,
   })), 5).state;
   assert.equal(odd.tokens, 0);
-  assert.deepEqual(odd.levels, { power: 2, balls: 29, speed: 0, bounty: 0 });
+  assert.deepEqual(odd.levels, { power: 2, balls: 29, speed: 0, bounty: 0, boostHits: 0, nightPay: 0 });
   assert.deepEqual(odd.walls[0], { layer: 2, hp: wallHealth(2) });
   assert.deepEqual(odd.walls[1], { layer: 0, hp: wallHealth(0) });
   assert.equal(odd.boostSeconds, 300);
@@ -104,7 +104,7 @@ test('a damaged save falls back to the spare from before', () => {
 test('progress survives being turned into text and back', () => {
   const s = newGame(5);
   Object.assign(s, { tokens: 3.4e145, wallsBroken: 4321, heavy: 1, collector: 1, heavySeen: true, boostSeconds: 12.5 });
-  s.levels = { power: 900, balls: 7, speed: 12, bounty: 80 };
+  s.levels = { power: 900, balls: 7, speed: 12, bounty: 80, boostHits: 0, nightPay: 0 };
   s.walls[1] = { layer: 9, hp: 3 };
   s.mixes = { playing: { heavy: 0.125, collector: 0.125, splitter: 0.25 }, away: { heavy: 0.5, collector: 0.5, splitter: 0 } };
   const text = toText(s);

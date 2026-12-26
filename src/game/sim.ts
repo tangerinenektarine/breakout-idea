@@ -18,6 +18,7 @@ import {
   FIRST_STRIKE,
   firstCollector,
   firstHeavy,
+  lateAt,
   JACKPOT,
   JACKPOT_EVERY,
   MAX_DAMAGE,
@@ -215,8 +216,13 @@ const milestonePay = (state: GameState, room: number): number => milestoneBonus(
 
 /** What walls and rooms pay, as a multiple: more with normal balls while the game is open. */
 export function openPay(state: GameState, open: boolean): number {
-  return open ? 1 + (OPEN_BONUS * normalBalls(state)) / ballCountAt(state.levels.balls) : 1;
+  return open ? 1 + (OPEN_BONUS * normalBalls(state)) / ballCountAt(state.levels.balls) : nightPay(state);
 }
+
+/** How many times as much everything pays while the game is closed. */
+const nightPay = (state: GameState): number => lateAt('nightPay', state.levels.nightPay);
+/** How many times as hard Triple speed makes these balls hit, on top of the speed. */
+const boostForce = (state: GameState, kind: Kind): number => (kind.boosts ? lateAt('boostHits', state.levels.boostHits) : 1);
 
 function hitWall(state: GameState, open: boolean, kind: Kind, ball: Ball, bounced: Side, where: number, events: GameEvent[]): void {
   const side = damagedSide(state, bounced);
@@ -225,8 +231,8 @@ function hitWall(state: GameState, open: boolean, kind: Kind, ball: Ball, bounce
   ball.hits += 1;
   const strong = isPowerHit(state, kind, ball.hits);
   const jackpot = isJackpot(state, kind, ball.hits);
-  const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1), 'hit');
-  const damage = hitDamage(state, kind, layer) * (strong ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1);
+  const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1) * (open ? 1 : nightPay(state)), 'hit');
+  const damage = hitDamage(state, kind, layer) * (strong ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1) * (state.boostSeconds > 0 ? boostForce(state, kind) : 1);
   if (kind === SPLITTER && ball.part === 0 && ball.hits % EARLY_SPLIT_EVERY === 0 && hasTalent(state, 'earlySplit')) ball.splitFor = splitSeconds(state);
   hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: strong || jackpot }, events);
   if (isHeavy(kind) && hasTalent(state, 'shockwave')) {
@@ -269,7 +275,7 @@ function hurtWall(
   if (roomOf(state) > roomBefore) {
     tallyRoom(state, roomBefore, state.boostSeconds > 0);
     const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), 'room');
-    const milestone = grantTokens(state, milestonePay(state, roomBefore), 'milestone');
+    const milestone = grantTokens(state, milestonePay(state, roomBefore) * (open ? 1 : nightPay(state)), 'milestone');
     events.push({ type: 'room', side, at, room: roomBefore + 1, bonus, milestone, stars: steelCleared(furthestRoom(state)) - starsBefore });
   }
 }
@@ -347,7 +353,8 @@ function hitRates(state: GameState, boosted: boolean): number[] {
     const a = ballAngle(i);
     // A ball hits two facing walls once each per round trip.
     const perUnit = Math.cos(a) / (ROOM_W - 2 * kind.radius) + Math.sin(a) / (ROOM_H - 2 * kind.radius);
-    rates[KIND_LIST.indexOf(kind)]! += perUnit * ballSpeed(state, kind, boosted);
+    // Harder hits of a boost count as more hits: these balls get nothing for a hit by itself.
+    rates[KIND_LIST.indexOf(kind)]! += perUnit * ballSpeed(state, kind, boosted) * (boosted ? boostForce(state, kind) : 1);
   }
   return rates;
 }
@@ -426,7 +433,7 @@ export function incomePerSecond(state: GameState, boosted = false, open = true):
   const pay = 4 * wallReward(room, bounty) * fee + roomBonus(room, bounty);
   const jackpot = hasTalent(state, 'jackpot') ? 1 + (JACKPOT - 1) / JACKPOT_EVERY : 1;
   const fromHits = jackpot * sum(rates.map((rate, i) => rate * hitPay(state, KIND_LIST[i]!, room)));
-  return clamp(((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits) * earnBonus(state));
+  return clamp(((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits * (open ? 1 : nightPay(state))) * earnBonus(state));
 }
 
 export interface Progress {
@@ -457,6 +464,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
   let damage = KIND_LIST.map((kind) => hitDamage(state, kind, room));
   let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
   let tokens = 0;
+  const night = nightPay(state);
   const next = [0, 0];
   const toSides = sidewaysShare(state);
   let sideways = 0;
@@ -468,12 +476,12 @@ export function fastForward(state: GameState, seconds: number): Progress {
     const kind = KIND_LIST[k]!;
     const before = wall.hp;
     wall.hp -= first[k]! > 1 && wall.hp > wallHealth(wall.layer) * FRESH ? full * first[k]! : full;
-    tokens += grantTokens(state, wearPay(state, wall.layer, before, wall.hp, 1), 'wall');
+    tokens += grantTokens(state, wearPay(state, wall.layer, before, wall.hp, night), 'wall');
     if (wall.hp > 0) return;
-    tokens += grantTokens(state, restPay(state, kind, wall.layer, 1), 'wall');
+    tokens += grantTokens(state, restPay(state, kind, wall.layer, night), 'wall');
     wall.layer += 1;
     wall.hp = freshWall(wall.layer, headStart(state, kind));
-    tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, 1), 'wall');
+    tokens += grantTokens(state, wearPay(state, wall.layer, wallHealth(wall.layer), wall.hp, night), 'wall');
     state.wallsBroken += 1;
     tallyWall(state, kind);
     if (state.splitter > 0) state.split = splitSeconds(state);
@@ -495,7 +503,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
     const side = damagedSide(state, (turnOf + (next[turnOf]! ^= 2)) as Side);
     const kind = KIND_LIST[k]!;
     count[k]!++;
-    if (pay[k]! > 0) tokens += grantTokens(state, pay[k]! * (isJackpot(state, kind, count[k]!) ? JACKPOT : 1), 'hit');
+    if (pay[k]! > 0) tokens += grantTokens(state, pay[k]! * night * (isJackpot(state, kind, count[k]!) ? JACKPOT : 1), 'hit');
     hurt(state.walls[side], k, damage[k]! * (isPowerHit(state, kind, count[k]!) ? POWER_HIT : 1) * force);
     if (shock[k]) hurt(state.walls[damagedSide(state, ((side + 2) % 4) as Side)], k, Math.ceil(damage[k]! * SHOCKWAVE));
   };
@@ -529,9 +537,9 @@ export function fastForward(state: GameState, seconds: number): Progress {
   const roomAfter = roomOf(state);
   const milestones: number[] = [];
   for (let r = roomBefore; r < roomAfter; r++) {
-    tokens += grantTokens(state, roomBonus(r, state.levels.bounty), 'room');
+    tokens += grantTokens(state, Math.round(roomBonus(r, state.levels.bounty) * night), 'room');
     if (isMilestone(r)) {
-      tokens += grantTokens(state, milestonePay(state, r), 'milestone');
+      tokens += grantTokens(state, milestonePay(state, r) * night, 'milestone');
       milestones.push(r + 1);
     }
   }
@@ -561,7 +569,7 @@ export function lookAhead(state: GameState, seconds: number): { tokens: number; 
     const time = secondsPerRoom(there);
     const part = Math.min(1, left / time);
     tokens += incomePerSecond(there, false, false) * time * part;
-    if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * earnBonus(there);
+    if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
     rooms += part;
     left -= time;
   }
