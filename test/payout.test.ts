@@ -61,7 +61,8 @@ test('someone who hardly bought Payout gets the jumps that the walls expect', ()
 });
 
 test('the jumps come one after the other, the first within an hour, and nobody is stuck without Payout', () => {
-  const run = play(8 * H, [], { style: 'cheapest', mix: switchForSteel });
+  // Without the thicker walls after room 300, which are there for another reason.
+  const run = play(8 * H, [], { style: 'cheapest', mix: switchForSteel, thinWalls: true });
   let level = 0;
   const jumps = run.purchases.filter((p) => p.id === 'bounty' && ++level % PAYOUT_JUMP_EVERY === 0).map((p) => p.t / H);
   assert.ok(jumps[0]! < 1 && jumps[1]! < 2 && jumps.length >= 5, jumps.join());

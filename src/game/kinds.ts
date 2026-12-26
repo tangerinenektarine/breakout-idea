@@ -1,5 +1,5 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
-import { BALL_R, ballCountAt, ballStrength, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, SPLITTER, STEEL_DAMAGE } from './balance.ts';
+import { BALL_R, ballCountAt, ballStrength, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, SPLITTER, STEEL_DAMAGE, thickness } from './balance.ts';
 import { perkEffect } from './perks.ts';
 import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
@@ -30,6 +30,9 @@ const idOf = (kind: Kind): KindId => (kind === NORMAL ? 'normal' : isHeavy(kind)
 
 /** How many times as hard a boost of this run for its kind makes a ball hit. Collectors get more tokens instead. */
 export const perkForce = (state: GameState, kind: Kind): number => (kind === COLLECTOR ? 1 : perkEffect(state, idOf(kind)));
+
+/** How many times as hard all balls hit because of earlier runs. In a run from before walls got thicker, at least as much as they did. */
+export const carriedPower = (state: GameState, layer: number): number => (state.thinWalls ? Math.max(state.carried, thickness(layer)) : state.carried);
 
 /** How many times as strong the level of its kind makes a ball. */
 export const strengthOf = (state: GameState, kind: Kind): number => ballStrength(state.ballLevels[idOf(kind)]);

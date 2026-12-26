@@ -42,7 +42,7 @@ import {
   paidByWear,
 } from './balance.ts';
 import { noteMix, tallyRoom, tallyWall } from './goals.ts';
-import { isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, perkForce, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
+import { carriedPower, isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, perkForce, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
 import { clamp } from './numbers.ts';
 import { awayCap, perkEffect } from './perks.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES, type Wall } from './state.ts';
@@ -160,7 +160,7 @@ export function hitDamage(state: GameState, kind: Kind, layer: number): number {
     : layer >= state.breaker ? kind.steel : 1;
   const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
   const perks = perkForce(state, kind) * perkEffect(state, 'force') * (isSteel(layer) ? perkEffect(state, 'steel') : 1);
-  return Math.max(1, Math.round(power(state, kind) * kind.damage * steel * first * perks));
+  return Math.max(1, Math.round(power(state, kind) * carriedPower(state, layer) * kind.damage * steel * first * perks));
 }
 
 /** First strike counts while more than this part of a wall is left. */
@@ -204,7 +204,7 @@ const freshWall = (layer: number, lost: number): number => Math.max(1, Math.ceil
 export function hitPay(state: GameState, kind: Kind, layer: number): number {
   if (kind.pay === 0) return 0;
   const ahead = strengthOf(state, kind) / ballLevelHealth(layer);
-  const part = Math.min(1, (damageAt(state.levels.power) * ballLevelHealth(layer)) / wallHealth(layer));
+  const part = Math.min(1, (damageAt(state.levels.power) * carriedPower(state, layer) * ballLevelHealth(layer)) / wallHealth(layer));
   const rare = hasTalent(state, 'rareFind') ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
   const first = state.runs === 0 ? firstCollector(layer) : 1;
   return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, 'collector') * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));

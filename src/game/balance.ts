@@ -192,12 +192,24 @@ export function wallHealth(layer: number): number {
   // Up to 60% extra around room 40, to pace the first hour. Gone again after a few hundred rooms.
   const x = layer / 40;
   const early = 1 + 0.6 * x * Math.exp(1 - x);
-  const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early * ballLevelHealth(layer)));
+  const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early * ballLevelHealth(layer) * thickness(layer)));
   if (healths.size > 5000) healths.clear();
   healths.set(layer, health);
   return health;
 }
 const healths = new Map<number, number>();
+
+/**
+ * After NEW_RUN_ROOM walls get this many times tougher on top, which nothing you buy makes up for: only
+ * the power that carries over from a new run does. Quickly at first, so that a first run clearly slows
+ * down, and then in step with the rooms, so that nobody gets stuck.
+ */
+const THICK = { rooms: 400, times: 2.5 };
+export function thickness(layer: number): number {
+  if (layer <= NEW_RUN_ROOM) return 1;
+  if (layer < THICK.rooms) return THICK.times ** ((layer - NEW_RUN_ROOM) / (THICK.rooms - NEW_RUN_ROOM));
+  return (THICK.times * layer) / THICK.rooms;
+}
 
 /**
  * Levels for each kind of ball, from the time that Speed and Extra ball run out. Prices grow so slowly
@@ -314,6 +326,17 @@ const RUN_BONUS_CURVE = 0.7;
 export function runBonus(rooms: number): number {
   // In steps of 0.1, so it is exactly the number the player sees.
   return Math.floor(10 * (1 + RUN_BONUS_START * (rooms / NEW_RUN_ROOM) ** RUN_BONUS_CURVE) + 1e-9) / 10;
+}
+
+/**
+ * How many times as hard all balls hit after a new run, for good, by the number of rooms cleared: 5 at room 300,
+ * 6.3 at 600, 7.6 at 1,000. That is enough to race through the rooms where the run before slowed down. It grows
+ * slower than walls get tougher, so that every run slows down in the end, instead of running away.
+ */
+const RUN_POWER = { start: 5, curve: 0.35 };
+
+export function runPower(rooms: number): number {
+  return Math.floor(10 * RUN_POWER.start * (rooms / NEW_RUN_ROOM) ** RUN_POWER.curve + 1e-9) / 10;
 }
 
 export function boostCost(incomePerSecond: number, recent = 0): number {

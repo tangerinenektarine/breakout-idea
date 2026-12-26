@@ -748,7 +748,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('the whole menu can be seen on the smallest phone', () => withPhone({
-    save: gameAt(340, { runs: 1, furthest: 330, bonus: 3, perks: ['collector'], goals: { ...newGoals(), seen: true, runDone: 1 } }), width: 320, height: 568,
+    save: gameAt(340, { runs: 1, furthest: 330, bonus: 3, carried: 5.1, perks: ['collector'], goals: { ...newGoals(), seen: true, runDone: 1 } }), width: 320, height: 568,
   }, async ({ page, tap }) => {
     await tap('#menu-open');
     assert.ok(await page.isVisible('#perks-open') && await page.isVisible('#run-open'));
@@ -887,6 +887,15 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.ok(furthest > farBefore + 50, `${furthest} ${farBefore}`);
   });
 
+  test('a later new run is only announced when it is a real step', () => withPhone({
+    save: gameAt(1150, { bonus: 3, carried: 5, runs: 1, furthest: 300, ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, awayMet: true, awaySeen: true, goals: { ...newGoals(), seen: true, runDone: 0 } }),
+  }, async ({ page, text, tap, until }) => {
+    await until('the announcement', () => page.isVisible('#new-run'));
+    assert.match(await text('#new-run'), /^New run: ×6(\.\d)? tokens$/);
+    await tap('#new-run');
+    assert.ok(!(await page.isVisible('#run-hint')));
+  }));
+
   test('before room 300 there is no new run', () => withPhone({ save: gameAt(250) }, async ({ page, tap }) => {
     assert.ok(!(await page.isVisible('#new-run')));
     await tap('#menu-open');
@@ -899,10 +908,10 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#new-run'), 'New run: ×3 tokens');
     await tap('#new-run');
     assert.equal(await text('#run-bonus'), '×3 tokens');
-    assert.match(await text('#run-what'), /^Race back to room 31\d, and go further than ever: you earn 3 times the tokens, for good\.$/, 'first why, then what it costs');
+    assert.match(await text('#run-what'), /^Race back to room 31\d, and go further than ever: you earn 3 times the tokens and hit 5 times as hard, for good\.$/, 'first why, then what it costs');
     assert.match(await text('#run-goals'), /^You get up to 12 boosts, .* with a star for room 3\d\d\.$/);
     assert.match(await text('#run-terms'), /You go back to room 1, and lose your tokens, upgrades and ball levels.*You keep your stars.* and record\./s);
-    assert.ok(!(await page.isVisible('#run-hint')));
+    assert.match(await text('#run-hint'), /rooms take longer/);
     await tap('#run-start');
     assert.match(await text('#run-start'), /^Tap again/);
     assert.match(await text('#room'), /^Room 31\d$/, 'nothing changes before the second tap');
@@ -916,18 +925,19 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tapAgain('#run-start');
     assert.equal(await text('#room'), 'Room 1');
     assert.equal(await text('#buy-balls .what'), '1 → 2');
+    assert.match(await text('#buy-power .what'), /^5\d → /, 'the power that carried over');
     assert.ok(await page.isVisible('#balls-open'), 'the kinds of balls stay unlocked');
     assert.equal((await saved()).bonus, 3);
     await page.reload();
     await tap('#menu-open');
-    assert.match(await text('#menu-run'), /^Run 2, with ×3 tokens\. Furthest room: 31\d\.$/);
+    assert.match(await text('#menu-run'), /^Run 2: ×3 tokens, ×5(\.\d)? power\. Record: room 31\d\.$/);
     await tap('#run-open');
-    assert.match(await text('#run-what'), /Clear room 3\d\d to make it bigger/);
+    assert.match(await text('#run-what'), /Clear room 3\d\d to get more/);
     assert.ok(!(await page.isVisible('#run-start')));
   }));
 
   test('everything in New run can be seen on the smallest phone', () => withPhone({
-    save: gameAt(340, { runs: 1, furthest: 330, bonus: 3, perks: ['collector'], breaker: 420, goals: { ...newGoals(), seen: true, runDone: 1 } }), width: 320, height: 568,
+    save: gameAt(340, { runs: 1, furthest: 330, bonus: 3, carried: 5.1, perks: ['collector'], breaker: 420, goals: { ...newGoals(), seen: true, runDone: 1 } }), width: 320, height: 568,
   }, async ({ page, tap }) => {
     await tap('#menu-open');
     await tap('#run-open');
@@ -936,11 +946,11 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('a new run for a small step says that waiting is better', () => withPhone({
-    save: gameAt(401, { bonus: 3, runs: 1, furthest: 300, newRunSeen: true }),
+    save: gameAt(401, { bonus: 3, carried: 5, runs: 1, furthest: 300, newRunSeen: true }),
   }, async ({ page, text, tap }) => {
     await tap('#menu-open');
     await tap('#run-open');
-    assert.match(await text('#run-what'), /you earn ×3\.4 instead of ×3, for good\./);
+    assert.match(await text('#run-what'), /Tokens go from ×3 to ×3\.4, and power from ×5 to ×5\.\d, for good\./);
     assert.ok(await page.isVisible('#run-hint'));
   }));
 
