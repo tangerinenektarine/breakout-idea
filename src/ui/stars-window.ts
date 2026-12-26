@@ -3,10 +3,10 @@ import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, S
 import { nextStarGoal } from '../game/goals.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { awayCap } from '../game/perks.ts';
-import { breakerUnlocked, hasBreaker } from '../game/shop.ts';
+import { hasBreaker } from '../game/shop.ts';
 import { canSwapBoost, canUseStars, starsEarned, starsLeft, type TreatId, treatIncome, useStars } from '../game/stars.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
-import { STEEL_AFTER, steelEnd } from '../game/zones.ts';
+import { steelEnd } from '../game/zones.ts';
 import { steelRoomsText } from './steel-window.ts';
 import { showBreaker } from './breaker-window.ts';
 import { openSwap } from './perks-window.ts';
@@ -22,11 +22,13 @@ const OFFERS: readonly Offer[] = ['income', 'breaker', 'longer', 'fourth'];
 /** Those that do something for this player. The others are not in the list. */
 const listed: Record<Offer, (state: GameState) => boolean> = {
   income: () => true,
-  // Before it unlocks, the first star says what it will be for.
-  breaker: (s) => !breakerUnlocked(s) || showBreaker(s),
-  longer: (s) => s.longAway || awayCap(s) < LONG_AWAY_SECONDS,
+  // Nothing about steel or time away before the player has met it.
+  breaker: showBreaker,
+  longer: (s) => s.awayMet && (s.longAway || awayCap(s) < LONG_AWAY_SECONDS),
   fourth: (s) => !s.goals.fourth,
 };
+/** Is there a star, and something to use it for now? */
+export const starsUseful = (state: GameState): boolean => starsEarned(state) > 0 && OFFERS.some((id) => listed[id](state) && canUseStars(state, id));
 /** The treat that was tapped once and waits for a second tap. */
 let sure: Offer | null = null;
 const second = secondTap();
@@ -35,7 +37,7 @@ export const starCount = (n: number): string => `${formatCount(n)} ${n === 1 ? '
 
 const HOUR = 3600;
 const about: Record<Offer, (state: GameState) => string> = {
-  breaker: (s) => (!breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? 'You already have one.'
+  breaker: (s) => (hasBreaker(s) ? 'You already have one.'
     : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`),
   income: (s) => `${format(treatIncome(s), s.unit)} tokens at once, counted with normal balls only. Upgrades raise it.`,
   longer: (s) => (s.longAway ? `Ready. Used up when you are away for ${awayCap(s) > LONG_AWAY_FROM ? `more than ${awayCap(s) / HOUR} hours` : `${LONG_AWAY_FROM / HOUR} hours or more`}.`

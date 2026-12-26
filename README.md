@@ -23,6 +23,7 @@ npm run build    # writes the whole game to docs/index.html
 
 - `src/game/` holds the rules, with no drawing. All tuning numbers are in `balance.ts`; every token gained or spent goes through `tokens.ts`.
 - `src/game/kinds.ts` holds the kinds of balls.
+- `src/game/news.ts` says which "New:" button is in the room.
 - `src/game/guide.ts` says when it is time for a new run.
 - `src/game/runs.ts` holds New run, and `src/game/perks.ts` the boosts that last for one run.
 - `src/game/workshop.ts` holds the keystones that every new run gives, and the workshop to spend them in.

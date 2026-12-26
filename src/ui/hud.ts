@@ -5,13 +5,13 @@ import {
 import { goldenHere, goldenTimes } from '../game/golden.ts';
 import { goalsUnlocked, wantsBoost } from '../game/goals.ts';
 import { isUnlocked, normalBalls } from '../game/kinds.ts';
+import { pickNews } from '../game/news.ts';
 import { format, formatCount, formatLn } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
 import { nextBonus } from '../game/runs.ts';
 import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
-import { starsEarned } from '../game/stars.ts';
 import { boostDrain, boostTimeLeft, pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
 import { buyByItself, buyerWorks, workshopOpen } from '../game/workshop.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
@@ -21,7 +21,7 @@ import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
 import { newLate } from './late-window.ts';
-import { drawStars } from './stars-window.ts';
+import { drawStars, starsUseful } from './stars-window.ts';
 import { drawSurprise } from './surprise.ts';
 
 // ---- Shop ----
@@ -230,15 +230,22 @@ export function drawHud(): void {
   setText($('new-goals'), state.runs > 0 ? 'New: goals for this run' : 'New: goals');
   const late = newLate(state);
   if (late) setText($('new-late'), `New: ${late.name}`);
-  const news = perkOffer(state) ? 'new-perk' : goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
-    : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
-    : !state.breakerSeen && showBreaker(state) ? 'new-breaker'
-    : workshopOpen(state) && !state.workshopSeen ? 'new-workshop'
-    : late ? 'new-late'
-    : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
-    : state.guided && !state.newRunSeen ? 'new-run'
-    : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
-  for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-late', 'new-workshop', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
+  const waiting: [button: string, waits: boolean, which?: string][] = [
+    ['new-perk', perkOffer(state) !== null],
+    ['new-goals', goalsUnlocked(state) && !state.goals.seen],
+    ['new-balls', balls !== '', balls],
+    ['new-steel', furthestRoom(state) >= STEEL_AFTER && !state.steelSeen],
+    ['new-breaker', !state.breakerSeen && showBreaker(state)],
+    ['new-workshop', workshopOpen(state) && !state.workshopSeen],
+    ['new-late', late !== null],
+    // Only when there is something to use one for.
+    ['new-stars', !state.starsSeen && starsUseful(state)],
+    ['new-run', state.guided !== null && !state.newRunSeen],
+    ['new-talents', unlocked && talentWaiting(state) && !state.talentsSeen],
+  ];
+  const name = ([button, , which]: (typeof waiting)[number]): string => which ?? button;
+  const news = pickNews(state, waiting.filter(([, waits]) => waits).map(name));
+  for (const each of waiting) $(each[0]).hidden = news === '' || name(each) !== news || renderer.zoomedOut;
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));
