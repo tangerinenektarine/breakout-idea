@@ -553,7 +553,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await withPhone({ save: gameAt(213, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true }) }, async ({ text, tap }) => {
       assert.equal(await text('#walls'), 'Steel walls');
       await tap('#new-steel');
-      assert.equal(await text('#steel-rooms'), 'Rooms 211 to 220 are made of steel.');
+      assert.equal(await text('#steel-rooms'), 'You are in steel walls now, until room 220.');
       await tap('#steel-close');
       await tap('#menu-open');
       assert.match(await text('#menu-walls'), /^\d+ walls broken so far\.$/);
@@ -565,7 +565,8 @@ describe('on a phone', { concurrency: 3 }, () => {
     await withPhone({ save: gameAt(118, seen) }, async ({ page, text }) => {
       assert.ok(!(await page.isVisible('#new-breaker')));
       assert.equal(await text('#walls'), 'Steel walls');
-      assert.ok(await page.isDisabled('#where'));
+      await page.tap('#where');
+      assert.ok(await page.isVisible('#steel') && !(await page.isVisible('#breaker')), 'no breaker yet, but the label says what steel is');
     });
     await withPhone({ save: gameAt(150, { ...seen, tokens: 0, levels: { power: 0, balls: 0, speed: 0, bounty: 0, boostHits: 0, nightPay: 0 } }) }, async ({ page, text, tap, saved }) => {
       assert.equal(await text('#walls'), 'Steel in 61');
@@ -758,6 +759,15 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(!(await page.isVisible('#mix-gifts')) && await page.isVisible('#mix-income-boosted'));
     });
   });
+
+  test('less than one gift a night is told as one in so many nights', () => withPhone({
+    save: gameAt(118, { ...seenAll, mixes: { playing: { heavy: 0, collector: 0, splitter: 0 }, away: { heavy: 0.2, collector: 0, splitter: 0 } } }), width: 320, height: 568,
+  }, async ({ page, text, tap }) => {
+    await tap('#balls-open');
+    await tap('#use-away');
+    assert.match(await text('#mix-gifts'), /^1 in \d+ nights$/);
+    assert.equal(await page.$eval('#balls', (e) => e.scrollWidth - e.clientWidth), 0);
+  }));
 
   test('the first golden wall is explained while it stands, and time away counts them', async () => {
     const seen = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true };
@@ -1037,8 +1047,32 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.match(await text('#treat-longer .text'), /away for more than 12 hours\.$/);
   }));
 
+  test('coming back in the first steel: steel comes first, one hint at a time, and the label opens it again', () => withPhone({
+    save: gameAt(115, { heavySeen: true, collectorSeen: true, awaySeen: false, countedTo: Date.now() - 60_000, tokens: 1e18, holdTold: false }), width: 320, height: 568,
+  }, async ({ page, text, tap, until }) => {
+    if (await page.isVisible('#away')) await tap('#away-close');
+    assert.ok(await page.isVisible('#new-steel') && !(await page.isVisible('#new-balls')));
+    assert.ok(!(await page.isVisible('#hint')), 'the hint waits');
+    await tap('#new-steel');
+    assert.equal(await text('#steel-rooms'), 'You are in steel walls now, until room 120.');
+    await tap('#steel-balls');
+    assert.ok(await page.isVisible('#balls') && !(await page.isVisible('#steel')));
+    await tap('#balls-close');
+    // Now the other news, one by one.
+    for (const [news, close] of [['#new-workshop', '#workshop-close'], ['#new-talents', '#talents-close']] as const) {
+      if (!(await page.isVisible(news))) continue;
+      assert.ok(!(await page.isVisible('#hint')), 'one thing at a time');
+      await tap(news);
+      await tap(close);
+    }
+    await until('the hint', () => page.isVisible('#hint'));
+    assert.equal(await text('#walls'), 'Steel walls');
+    await tap('#where');
+    assert.ok(await page.isVisible('#steel'), 'the label opens what it is about');
+  }));
+
   test('holding to buy is mentioned once, when you are back with a lot of tokens', () => withPhone({
-    save: gameAt(60, { countedTo: Date.now() - 8 * HOUR, tokens: 1e15, holdTold: false }),
+    save: gameAt(60, { ...seenAll, countedTo: Date.now() - 8 * HOUR, tokens: 1e15, holdTold: false }),
   }, async ({ page, text, tap, until }) => {
     assert.ok(!(await page.isVisible('#hint')));
     await tap('#away-close');

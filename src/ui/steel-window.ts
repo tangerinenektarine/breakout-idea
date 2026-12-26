@@ -1,7 +1,7 @@
-/** The window that explains steel walls, once. */
+/** The window that explains steel walls. */
 import { formatCount } from '../game/numbers.ts';
 import { roomOf } from '../game/state.ts';
-import { nextSteel, STEEL_ROOMS, steelEndAfter } from '../game/zones.ts';
+import { isSteel, nextSteel, STEEL_ROOMS, steelEnd, steelEndAfter } from '../game/zones.ts';
 import { ballLevelsUnlocked } from '../game/shop.ts';
 import { $, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
@@ -17,17 +17,28 @@ export function steelRoomsText(room: number, stretches: number): string {
   return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? 'room' : 'rooms'} ${parts.join(' and ')}`;
 }
 
+const dialog = $<HTMLDialogElement>('steel');
+
+export function openSteel(): void {
+  const { state } = game;
+  const room = roomOf(state);
+  state.steelSeen = true;
+  const last = steelEnd(room);
+  setText($('steel-rooms'), isSteel(room) ? `You are in steel walls now, until room ${formatCount(last)}.`
+    : `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
+  setText($('steel-advice'), ballLevelsUnlocked(state)
+    ? 'Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix.'
+    : isSteel(room) ? 'Use more heavy balls until you are through, or take it slowly.'
+    : 'Use more heavy balls in those rooms, or take it slowly. Zoom out to see them coming.');
+  drawHud();
+  persist();
+  dialog.showModal();
+}
+
 export function setUpSteel(): void {
-  const dialog = $<HTMLDialogElement>('steel');
-  $('new-steel').addEventListener('click', () => {
-    game.state.steelSeen = true;
-    const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
-    setText($('steel-rooms'), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
-    if (ballLevelsUnlocked(game.state)) {
-      setText($('steel-advice'), 'Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix.');
-    }
-    drawHud();
-    persist();
-    dialog.showModal();
+  $('new-steel').addEventListener('click', openSteel);
+  $('steel-balls').addEventListener('click', () => {
+    dialog.close();
+    $('balls-open').click();
   });
 }

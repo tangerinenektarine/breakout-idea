@@ -14,7 +14,7 @@ import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
 import { boostDrain, boostTimeLeft, pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
 import { buyByItself, buyerWorks, workshopOpen } from '../game/workshop.ts';
-import { STEEL_AFTER } from '../game/zones.ts';
+import { isSteel, STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker, showBreaker } from './breaker-window.ts';
 import { drawGoals } from './goals-window.ts';
 import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
@@ -67,6 +67,7 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
     for (let n = sound === 'buy' ? heldBuys(times) : 1; n > 1 && !jumped() && buy(); n--);
     if (times >= 3) {
       game.state.holdTold = true;
+      holdWaits = false;
       holdUntil = 0;
     }
     const jump = jumped();
@@ -81,7 +82,8 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
   return b;
 }
 
-/** Until when the room says that holding buys more. */
+/** Should the room say that holding buys more? And until when does it. */
+let holdWaits = false;
 let holdUntil = 0;
 const HOLD_HINT_MS = 20_000;
 const MANY = 10;
@@ -89,8 +91,7 @@ const MANY = 10;
 export function sayHold(): void {
   const { state } = game;
   if (state.holdTold || !UPGRADES.some((u) => canBuyMany(state, u.id, MANY))) return;
-  state.holdTold = true;
-  holdUntil = performance.now() + HOLD_HINT_MS;
+  holdWaits = true;
 }
 
 /** Upgrades with a bar towards their next jump: how many levels that takes, what it gives, and from which level on it is shown. */
@@ -161,6 +162,24 @@ let boostBefore = 0;
 /** Is the explanation of golden walls on the screen? */
 let goldShown = false;
 
+/** The line in the room. It waits while a "New:" button is there, so that there is one thing to read. */
+function drawHint(news: boolean): void {
+  const { state } = game;
+  if (holdWaits && !news) {
+    holdWaits = false;
+    state.holdTold = true;
+    holdUntil = performance.now() + HOLD_HINT_MS;
+  }
+  const hold = performance.now() < holdUntil;
+  // Said while the first golden wall stands.
+  const gold = !news && !state.goldenSeen && goldenHere(state);
+  if (gold) goldShown = true;
+  else if (goldShown) state.goldenSeen = true;
+  setText($('hint'), hold ? 'Hold to buy more' : gold ? `Golden wall: pays ${formatCount(goldenTimes(state))} times as much` : 'Hits pay tokens. Spend them below.');
+  const first = state.runs === 0 && Object.values(state.levels).every((n) => n === 0);
+  $('hint').hidden = news || renderer.zoomedOut || (!hold && !gold && !first);
+}
+
 export function drawHud(): void {
   const { state } = game;
   const tokens = format(state.tokens, state.unit);
@@ -172,14 +191,6 @@ export function drawHud(): void {
   setText($('rate'), `${income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit)} / sec`);
   setText($('room'), room);
   $('back').hidden = !renderer.zoomedOut;
-  const hold = performance.now() < holdUntil;
-  // Said while the first golden wall stands.
-  const gold = !state.goldenSeen && goldenHere(state);
-  if (gold) goldShown = true;
-  else if (goldShown) state.goldenSeen = true;
-  setText($('hint'), hold ? 'Hold to buy more' : gold ? `Golden wall: pays ${formatCount(goldenTimes(state))} times as much` : 'Hits pay tokens. Spend them below.');
-  $('hint').hidden = renderer.zoomedOut || (!hold && !gold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0)));
-
   for (const { id, ui } of upgradeButtons) {
     const level = state.levels[id];
     const maxed = isMaxed(state, id);
@@ -230,11 +241,15 @@ export function drawHud(): void {
   setText($('new-goals'), state.runs > 0 ? 'New: goals for this run' : 'New: goals');
   const late = newLate(state);
   if (late) setText($('new-late'), `New: ${late.name}`);
+  const steelNews = furthestRoom(state) >= STEEL_AFTER && !state.steelSeen;
+  const inSteel = isSteel(roomOf(state));
   const waiting: [button: string, waits: boolean, which?: string][] = [
     ['new-perk', perkOffer(state) !== null],
+    // What slows the player down right now goes before other news.
+    ['new-steel', steelNews && inSteel],
     ['new-goals', goalsUnlocked(state) && !state.goals.seen],
     ['new-balls', balls !== '', balls],
-    ['new-steel', furthestRoom(state) >= STEEL_AFTER && !state.steelSeen],
+    ['new-steel', steelNews && !inSteel],
     ['new-breaker', !state.breakerSeen && showBreaker(state)],
     ['new-workshop', workshopOpen(state) && !state.workshopSeen],
     ['new-late', late !== null],
@@ -245,7 +260,10 @@ export function drawHud(): void {
   ];
   const name = ([button, , which]: (typeof waiting)[number]): string => which ?? button;
   const news = pickNews(state, waiting.filter(([, waits]) => waits).map(name));
-  for (const each of waiting) $(each[0]).hidden = news === '' || name(each) !== news || renderer.zoomedOut;
+  for (const id of new Set(waiting.map(([button]) => button))) {
+    $(id).hidden = renderer.zoomedOut || !waiting.some((each) => each[0] === id && each[1] && name(each) === news);
+  }
+  drawHint(news !== '');
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));

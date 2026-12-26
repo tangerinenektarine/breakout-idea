@@ -220,9 +220,10 @@ dialog button.quiet{background:none;color:#ff8a80}
 <dialog id="steel" aria-labelledby="steel-title">
 <div class="top"><h2 id="steel-title" tabindex="-1" autofocus>Steel walls</h2><button id="steel-close" type="button" class="cross" aria-label="Close"></button></div>
 <svg viewBox="0 0 291 74" aria-hidden="true"><rect x="2" y="2" width="55" height="26" fill="#8f99a9"/><rect x="2" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="9" cy="8" r="2.2" fill="#444c59"/><circle cx="9" cy="19" r="2.2" fill="#444c59"/><circle cx="50" cy="8" r="2.2" fill="#444c59"/><circle cx="50" cy="19" r="2.2" fill="#444c59"/><rect x="60" y="2" width="55" height="26" fill="#8f99a9"/><rect x="60" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="67" cy="8" r="2.2" fill="#444c59"/><circle cx="67" cy="19" r="2.2" fill="#444c59"/><circle cx="108" cy="8" r="2.2" fill="#444c59"/><circle cx="108" cy="19" r="2.2" fill="#444c59"/><rect x="118" y="2" width="55" height="26" fill="#8f99a9"/><rect x="118" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="125" cy="8" r="2.2" fill="#444c59"/><circle cx="125" cy="19" r="2.2" fill="#444c59"/><circle cx="166" cy="8" r="2.2" fill="#444c59"/><circle cx="166" cy="19" r="2.2" fill="#444c59"/><rect x="176" y="2" width="55" height="26" fill="#8f99a9"/><rect x="176" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="183" cy="8" r="2.2" fill="#444c59"/><circle cx="183" cy="19" r="2.2" fill="#444c59"/><circle cx="224" cy="8" r="2.2" fill="#444c59"/><circle cx="224" cy="19" r="2.2" fill="#444c59"/><rect x="234" y="2" width="55" height="26" fill="#8f99a9"/><rect x="234" y="24" width="55" height="4" fill="#dfe4eb"/><circle cx="241" cy="8" r="2.2" fill="#444c59"/><circle cx="241" cy="19" r="2.2" fill="#444c59"/><circle cx="282" cy="8" r="2.2" fill="#444c59"/><circle cx="282" cy="19" r="2.2" fill="#444c59"/><path d="M96 70 L150 46" stroke="#9aa3b2" stroke-width="14" stroke-linecap="round" opacity=".35"/><circle cx="150" cy="45" r="13" fill="#8791a1"/><circle cx="145" cy="40" r="5" fill="#fff"/></svg>
-<p><b id="steel-rooms"></b> So are 10 rooms in every 100 after that.</p>
+<p><b id="steel-rooms"></b> After that, 10 rooms in every 100 are made of steel.</p>
 <p>Heavy balls hit steel as hard as any other wall. Other balls do only a third of their damage.</p>
 <p id="steel-advice">Change your mix for those rooms, or take it slowly. Zoom out to see them coming.</p>
+<button id="steel-balls" type="button">Open Your balls</button>
 </dialog>
 <dialog id="breaker" aria-labelledby="breaker-title">
 <div class="top"><h2 id="breaker-title" tabindex="-1" autofocus>Steel breaker</h2><button id="breaker-close" type="button" class="cross" aria-label="Close"></button></div>
@@ -278,7 +279,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <div class="kind" id="heavy-row"><svg class="ball" aria-hidden="true"><use href="#ball-heavy"/></svg><div class="about"><b>Heavy</b> <span id="heavy-about"></span></div><b class="count" id="heavy-count"></b><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
 <div class="kind" id="collector-row"><svg class="ball" aria-hidden="true"><use href="#ball-collector"/></svg><div class="about"><b>Collector</b> <span id="collector-about"></span></div><b class="count" id="collector-count"></b><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
 <div class="kind" id="splitter-row"><svg class="ball" aria-hidden="true"><use href="#ball-splitter"/></svg><div class="about"><b>Splitter</b> <span id="splitter-about">Splits in two</span></div><b class="count" id="splitter-count"></b><input id="splitter" type="range" min="0" step="1" aria-label="How many balls are splitters"></div>
-<table id="mix"><thead><tr><th id="mix-legend"></th><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row" id="mix-income-name"></th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row" id="mix-room-name"></th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr><tr id="mix-gifts-row" hidden><th scope="row">Gifts from heavy balls</th><td id="mix-gifts"></td></tr></tbody></table>
+<table id="mix"><thead><tr><th id="mix-legend"></th><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row" id="mix-income-name"></th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row" id="mix-room-name"></th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr><tr id="mix-gifts-row" hidden><th scope="row">Gifts found</th><td id="mix-gifts"></td></tr></tbody></table>
 <p id="mix-note"></p>
 <div class="pair"><button id="mix-undo" type="button" class="outline">Undo</button><button id="mix-use" type="button" class="outline" hidden></button></div>
 </div>
@@ -3499,23 +3500,28 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? "room" : "rooms"} ${parts.join(" and ")}`;
   }
+  var dialog = $("steel");
+  function openSteel() {
+    const { state } = game;
+    const room = roomOf(state);
+    state.steelSeen = true;
+    const last = steelEnd(room);
+    setText($("steel-rooms"), isSteel(room) ? `You are in steel walls now, until room ${formatCount(last)}.` : `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
+    setText($("steel-advice"), ballLevelsUnlocked(state) ? "Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix." : isSteel(room) ? "Use more heavy balls until you are through, or take it slowly." : "Use more heavy balls in those rooms, or take it slowly. Zoom out to see them coming.");
+    drawHud();
+    persist();
+    dialog.showModal();
+  }
   function setUpSteel() {
-    const dialog6 = $("steel");
-    $("new-steel").addEventListener("click", () => {
-      game.state.steelSeen = true;
-      const last = Math.ceil((nextSteel(roomOf(game.state)) + 1) / STEEL_ROOMS) * STEEL_ROOMS;
-      setText($("steel-rooms"), `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
-      if (ballLevelsUnlocked(game.state)) {
-        setText($("steel-advice"), "Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix.");
-      }
-      drawHud();
-      persist();
-      dialog6.showModal();
+    $("new-steel").addEventListener("click", openSteel);
+    $("steel-balls").addEventListener("click", () => {
+      dialog.close();
+      $("balls-open").click();
     });
   }
 
   // src/ui/breaker-window.ts
-  var dialog = $("breaker");
+  var dialog2 = $("breaker");
   var worthUntil = "";
   function showBreaker(state) {
     if (!breakerUnlocked(state)) return false;
@@ -3531,14 +3537,14 @@ dialog button.quiet{background:none;color:#ff8a80}
     const has = hasBreaker(state);
     const can = !has && state.tokens >= currentBreakerCost(state);
     const where = $("where");
-    where.disabled = !unlocked;
+    where.disabled = !unlocked && !steel2;
     where.classList.toggle("can", unlocked && can);
     where.classList.toggle("on", has);
     const label = $("walls");
     setText(label, has ? steel2 ? "Breaker on" : "Breaker set" : steel2 ? "Steel walls" : unlocked ? `Steel in ${nextSteel(room) - room}` : wallsBroken(state));
     label.classList.toggle("steel", steel2);
     label.hidden = isUnlocked(state, "heavy") && !steel2 && !unlocked;
-    if (!dialog.open) return;
+    if (!dialog2.open) return;
     const last = steelEnd(room);
     const stretches = Math.max(1, breakerStretches(state));
     setText($("breaker-rooms"), steelRoomsText(room, stretches));
@@ -3555,10 +3561,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     const open = () => {
       game.state.breakerSeen = true;
       persist();
-      dialog.showModal();
+      dialog2.showModal();
       drawHud();
     };
-    $("where").addEventListener("click", open);
+    $("where").addEventListener("click", () => showBreaker(game.state) ? open() : openSteel());
     $("new-breaker").addEventListener("click", open);
     $("breaker-buy").addEventListener("click", () => {
       if (!buyBreaker(game.state)) return;
@@ -3575,34 +3581,34 @@ dialog button.quiet{background:none;color:#ff8a80}
   function stayWhile(id, reason) {
     reasons.set(id, reason);
   }
-  function shut(dialog6) {
-    dialog6.close();
+  function shut(dialog7) {
+    dialog7.close();
     $("app").inert = true;
     window.setTimeout(() => {
       $("app").inert = false;
     }, JUST_CLOSED_MS);
   }
   function setUpWindows() {
-    for (const dialog6 of document.querySelectorAll("dialog")) {
-      const cross = dialog6.querySelector(".cross");
+    for (const dialog7 of document.querySelectorAll("dialog")) {
+      const cross = dialog7.querySelector(".cross");
       if (!cross) continue;
-      cross.addEventListener("click", () => shut(dialog6));
+      cross.addEventListener("click", () => shut(dialog7));
       let openedAt = 0;
       new MutationObserver(() => {
-        if (!dialog6.open) return;
+        if (!dialog7.open) return;
         openedAt = performance.now();
-        dialog6.scrollTop = 0;
-      }).observe(dialog6, { attributeFilter: ["open"] });
+        dialog7.scrollTop = 0;
+      }).observe(dialog7, { attributeFilter: ["open"] });
       const nextTo = (e) => {
-        const box = dialog6.getBoundingClientRect();
-        return e.target === dialog6 && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
+        const box = dialog7.getBoundingClientRect();
+        return e.target === dialog7 && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
       };
       let down = false;
-      dialog6.addEventListener("pointerdown", (e) => {
+      dialog7.addEventListener("pointerdown", (e) => {
         down = nextTo(e) && performance.now() - openedAt > JUST_OPENED_MS;
       });
-      dialog6.addEventListener("click", (e) => {
-        if (down && nextTo(e) && !reasons.get(dialog6.id)?.()) shut(dialog6);
+      dialog7.addEventListener("click", (e) => {
+        if (down && nextTo(e) && !reasons.get(dialog7.id)?.()) shut(dialog7);
         down = false;
       });
     }
@@ -3635,7 +3641,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   var READ_MS2 = 800;
   var shownAt = 0;
-  var dialog2 = $("perks");
+  var dialog3 = $("perks");
   var cards = [0, 1, 2].map((slot) => {
     const root = $(`perk-${slot}`);
     root.addEventListener("click", () => {
@@ -3645,7 +3651,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       persist();
       drawHud();
       if (perkOffer(game.state)) draw();
-      else dialog2.close();
+      else dialog3.close();
     });
     return root;
   });
@@ -3710,12 +3716,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     swapping = true;
     sure = null;
     draw();
-    dialog2.showModal();
+    dialog3.showModal();
   }
   function openPerks() {
     swapping = false;
     draw();
-    if (!dialog2.open) dialog2.showModal();
+    if (!dialog3.open) dialog3.showModal();
   }
   function setUpPerks() {
     $("new-perk").addEventListener("click", openPerks);
@@ -3723,12 +3729,12 @@ dialog button.quiet{background:none;color:#ff8a80}
       $("menu").close();
       openPerks();
     });
-    $("perks-later").addEventListener("click", () => dialog2.close());
+    $("perks-later").addEventListener("click", () => dialog3.close());
     stayWhile("perks", () => perkOffer(game.state) !== null);
   }
 
   // src/ui/stars-window.ts
-  var dialog3 = $("stars");
+  var dialog4 = $("stars");
   var OFFERS = ["income", "breaker", "longer", "fourth"];
   var listed = {
     income: () => true,
@@ -3761,7 +3767,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     open.hidden = starsEarned(state) === 0;
     open.setAttribute("aria-label", `You have ${starCount(left)}`);
     setText($("stars-count"), left < 1e4 ? formatCount(left) : format(left));
-    if (!dialog3.open) return;
+    if (!dialog4.open) return;
     setText($("stars-left"), starCount(left));
     setText($("stars-next"), formatCount(steelEnd(furthestRoom(state))));
     const goal2 = nextStarGoal(state);
@@ -3787,7 +3793,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("treat-swap").querySelector(".price"), starCount(STAR_SWAP_BOOST));
     $("treat-swap").addEventListener("click", () => {
       if (!canSwapBoost(game.state)) return;
-      dialog3.close();
+      dialog4.close();
       openSwap();
     });
     const open = () => {
@@ -3795,7 +3801,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       sure2 = null;
       setText($("stars-note"), "");
       persist();
-      dialog3.showModal();
+      dialog4.showModal();
       drawHud();
     };
     $("stars-open").addEventListener("click", open);
@@ -3821,7 +3827,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/goals-window.ts
-  var dialog4 = $("goals");
+  var dialog5 = $("goals");
   var button = $("goals-open");
   var fresh = $("goals-new");
   var sure3 = false;
@@ -3898,7 +3904,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const open = game.state.goals.open[slot];
       const to = open && goesTo(open);
       if (!to) return;
-      dialog4.close();
+      dialog5.close();
       $(to).click();
     });
     $("goal-list").append(root);
@@ -3945,7 +3951,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText(button.querySelector(".waiting"), waiting > 0 ? String(waiting) : "");
     button.querySelector(".fill").style.transform = `scaleX(${shown2.have / shown2.goal})`;
     button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done. Collect` : `Goals. ${text(shown2)}: ${progress(shown2)}`;
-    if (!dialog4.open) return;
+    if (!dialog5.open) return;
     setText($("goals-bonus"), `+${percent(goalBonus(state) - 1)} tokens`);
     cards2.forEach(({ root, name, fill, about: about6, act }, slot) => {
       const open = goals.open[slot];
@@ -3982,7 +3988,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       game.state.goals.seen = true;
       sure3 = false;
       persist();
-      dialog4.showModal();
+      dialog5.showModal();
       drawHud();
     };
     button.addEventListener("click", () => {
@@ -4021,7 +4027,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return id ? { ...upgradeDef(id), id } : null;
   }
   function setUpLate() {
-    const dialog6 = $("late");
+    const dialog7 = $("late");
     $("new-late").addEventListener("click", () => {
       const late = newLate(game.state);
       if (!late) return;
@@ -4031,7 +4037,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       setText($("late-how"), `${upgradeDef(late.after).name} is at its maximum, so this takes its place in the shop. Every level adds ${LATE[late.id].gain * 100}%, and a full bar ${LATE[late.id].step * 100}% on top.`);
       drawHud();
       persist();
-      dialog6.showModal();
+      dialog7.showModal();
     });
   }
 
@@ -4091,6 +4097,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       for (let n = sound === "buy" ? heldBuys(times2) : 1; n > 1 && !jumped() && buy(); n--) ;
       if (times2 >= 3) {
         game.state.holdTold = true;
+        holdWaits = false;
         holdUntil = 0;
       }
       const jump = jumped();
@@ -4104,14 +4111,14 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("shop").append(root);
     return b;
   }
+  var holdWaits = false;
   var holdUntil = 0;
   var HOLD_HINT_MS = 2e4;
   var MANY2 = 10;
   function sayHold() {
     const { state } = game;
     if (state.holdTold || !UPGRADES.some((u) => canBuyMany(state, u.id, MANY2))) return;
-    state.holdTold = true;
-    holdUntil = performance.now() + HOLD_HINT_MS;
+    holdWaits = true;
   }
   var JUMPS = {
     bounty: { every: PAYOUT_JUMP_EVERY, gives: `×${PAYOUT_JUMP}`, aloud: `${PAYOUT_JUMP} times as much`, from: SAY_JUMP_FROM },
@@ -4174,6 +4181,21 @@ dialog button.quiet{background:none;color:#ff8a80}
   var boostFull = 0;
   var boostBefore = 0;
   var goldShown = false;
+  function drawHint(news) {
+    const { state } = game;
+    if (holdWaits && !news) {
+      holdWaits = false;
+      state.holdTold = true;
+      holdUntil = performance.now() + HOLD_HINT_MS;
+    }
+    const hold = performance.now() < holdUntil;
+    const gold = !news && !state.goldenSeen && goldenHere(state);
+    if (gold) goldShown = true;
+    else if (goldShown) state.goldenSeen = true;
+    setText($("hint"), hold ? "Hold to buy more" : gold ? `Golden wall: pays ${formatCount(goldenTimes(state))} times as much` : "Hits pay tokens. Spend them below.");
+    const first = state.runs === 0 && Object.values(state.levels).every((n) => n === 0);
+    $("hint").hidden = news || renderer.zoomedOut || !hold && !gold && !first;
+  }
   function drawHud() {
     const { state } = game;
     const tokens = format(state.tokens, state.unit);
@@ -4185,12 +4207,6 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("rate"), `${income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit)} / sec`);
     setText($("room"), room);
     $("back").hidden = !renderer.zoomedOut;
-    const hold = performance.now() < holdUntil;
-    const gold = !state.goldenSeen && goldenHere(state);
-    if (gold) goldShown = true;
-    else if (goldShown) state.goldenSeen = true;
-    setText($("hint"), hold ? "Hold to buy more" : gold ? `Golden wall: pays ${formatCount(goldenTimes(state))} times as much` : "Hits pay tokens. Spend them below.");
-    $("hint").hidden = renderer.zoomedOut || !hold && !gold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0));
     for (const { id, ui } of upgradeButtons) {
       const level = state.levels[id];
       const maxed = isMaxed(state, id);
@@ -4231,11 +4247,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("new-goals"), state.runs > 0 ? "New: goals for this run" : "New: goals");
     const late = newLate(state);
     if (late) setText($("new-late"), `New: ${late.name}`);
+    const steelNews = furthestRoom(state) >= STEEL_AFTER && !state.steelSeen;
+    const inSteel = isSteel(roomOf(state));
     const waiting = [
       ["new-perk", perkOffer(state) !== null],
+      // What slows the player down right now goes before other news.
+      ["new-steel", steelNews && inSteel],
       ["new-goals", goalsUnlocked(state) && !state.goals.seen],
       ["new-balls", balls !== "", balls],
-      ["new-steel", furthestRoom(state) >= STEEL_AFTER && !state.steelSeen],
+      ["new-steel", steelNews && !inSteel],
       ["new-breaker", !state.breakerSeen && showBreaker(state)],
       ["new-workshop", workshopOpen(state) && !state.workshopSeen],
       ["new-late", late !== null],
@@ -4246,7 +4266,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     ];
     const name = ([button2, , which]) => which ?? button2;
     const news = pickNews(state, waiting.filter(([, waits]) => waits).map(name));
-    for (const each of waiting) $(each[0]).hidden = news === "" || name(each) !== news || renderer.zoomedOut;
+    for (const id of new Set(waiting.map(([button2]) => button2))) {
+      $(id).hidden = renderer.zoomedOut || !waiting.some((each) => each[0] === id && each[1] && name(each) === news);
+    }
+    drawHint(news !== "");
     const left = Math.ceil(boostTimeLeft(state));
     const full = Math.round(BOOST_SECONDS / boostDrain(state));
     const normal = normalBalls(state);
@@ -4295,8 +4318,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("away-time"), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ""}${r.awayMix && game.state.awaySeen ? ", with your away mix" : ""}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ""}${r.breakerUsed ? " Your steel breaker is used up." : ""}${r.longer ? " Your longer time away is used up." : ""}`);
     $("away-tip").hidden = !lost || r.longer || r.away < LONG_AWAY_FROM || starsEarned(game.state) === 0;
     setText($("away-tip"), `For ${starCount(STAR_COST.longer)}, the next long time away counts for up to ${formatDuration(LONG_AWAY_SECONDS)}.`);
-    const dialog6 = $("away");
-    if (!dialog6.open) dialog6.showModal();
+    const dialog7 = $("away");
+    if (!dialog7.open) dialog7.showModal();
   }
   function setUpAway() {
     $("away").addEventListener("close", () => {
@@ -4424,6 +4447,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   var before = null;
   var tab2 = "mix";
   var fresh2 = false;
+  function giftsText(gifts) {
+    const nights = gifts > 0 ? Math.round(1 / gifts) : 0;
+    return nights > 1 ? `1 in ${formatCount(nights)} nights` : gifts.toFixed(1).replace(".0", "");
+  }
   function figures(state, away) {
     if (away) {
       const seconds = awayCap(state);
@@ -4432,7 +4459,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       return [
         { id: "mix-income", value: ahead.tokens, text: format(ahead.tokens, state.unit) },
         { id: "mix-room", value: ahead.rooms, text: formatCount(ahead.rooms) },
-        { id: "mix-gifts", value: gifts, text: gifts.toFixed(1).replace(".0", "") }
+        { id: "mix-gifts", value: gifts, text: giftsText(gifts) }
       ];
     }
     return [false, true].flatMap((boosted) => {
@@ -4513,10 +4540,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (const id of KIND_IDS) levelButton(id).classList.remove("jumped");
     drawChoice();
     drawHud();
-    const dialog6 = $("balls");
-    dialog6.showModal();
+    const dialog7 = $("balls");
+    dialog7.showModal();
     const timer = window.setInterval(drawLevels, 250);
-    dialog6.addEventListener("close", () => window.clearInterval(timer), { once: true });
+    dialog7.addEventListener("close", () => window.clearInterval(timer), { once: true });
   };
   function setUpBalls() {
     $("balls-open").addEventListener("click", openBalls);
@@ -4643,7 +4670,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/workshop-window.ts
-  var dialog5 = $("workshop");
+  var dialog6 = $("workshop");
   var stoneCount = (n) => `${formatCount(n)} ${n === 1 ? "keystone" : "keystones"}`;
   var percent2 = (times2) => `${formatCount(Math.round((times2 - 1) * 100))}%`;
   var about3 = {
@@ -4729,7 +4756,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     persist();
     draw2();
     drawHud();
-    if (!dialog5.open) dialog5.showModal();
+    if (!dialog6.open) dialog6.showModal();
   }
   function setUpWorkshop() {
     const change = (id, use) => $(id).addEventListener("click", () => {
@@ -4763,7 +4790,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       openWorkshop();
     });
     stayWhile("workshop", changed);
-    dialog5.addEventListener("close", () => {
+    dialog6.addEventListener("close", () => {
       before2 = null;
       if (takeShortcut(game.state)) replaceGame(game.state);
       refresh();
@@ -4807,7 +4834,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("run-start"), sure4 ? "Tap again. This can’t be undone" : "Start a new run");
   }
   function setUpRun() {
-    const dialog6 = $("run");
+    const dialog7 = $("run");
     const open = () => {
       $("menu").close();
       sure4 = false;
@@ -4815,9 +4842,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (game.state.guided) game.state.newRunSeen = true;
       draw3();
       drawHud();
-      dialog6.showModal();
+      dialog7.showModal();
       const timer = window.setInterval(draw3, 250);
-      dialog6.addEventListener("close", () => window.clearInterval(timer), { once: true });
+      dialog7.addEventListener("close", () => window.clearInterval(timer), { once: true });
     };
     $("run-open").addEventListener("click", open);
     $("new-run").addEventListener("click", open);
@@ -4835,7 +4862,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         replaceGame(game.state);
         refresh();
       }
-      dialog6.close();
+      dialog7.close();
       if (started) openWorkshop();
     });
   }
@@ -4954,13 +4981,13 @@ dialog button.quiet{background:none;color:#ff8a80}
         draw4();
       });
     }
-    const dialog6 = $("talents");
+    const dialog7 = $("talents");
     const open = () => {
       game.state.talentsSeen = true;
       persist();
       draw4();
       drawHud();
-      dialog6.showModal();
+      dialog7.showModal();
     };
     $("new-talents").addEventListener("click", open);
     $("talents-open").addEventListener("click", open);
@@ -5026,15 +5053,15 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/ui/test-mode.ts
   function setUpTestMode(comeBack2) {
-    const dialog6 = $("test");
+    const dialog7 = $("test");
     const room = $("test-room");
     const speed = $("test-speed");
     const tool = (id, use) => $(id).addEventListener("click", () => {
-      dialog6.close();
+      dialog7.close();
       use();
     });
     $("test-open").hidden = false;
-    $("test-open").addEventListener("click", () => dialog6.showModal());
+    $("test-open").addEventListener("click", () => dialog7.showModal());
     tool("test-tokens", () => {
       giveTokens(game.state);
       refresh();
@@ -5070,7 +5097,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     $("test-jump").addEventListener("submit", (e) => {
       e.preventDefault();
-      dialog6.close();
+      dialog7.close();
       jumpToRoom(game.state, Number(room.value));
       refresh();
     });
