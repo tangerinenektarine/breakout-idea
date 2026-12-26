@@ -1,10 +1,10 @@
 /** Draws the room. Reads the game state but never changes it. */
 import { COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth } from '../game/balance.ts';
-import { isHeavy, kindOfBall } from '../game/kinds.ts';
+import { idOf, isHeavy, kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { type Ball, ballSpeed, type GameEvent, isSplit, sideLength } from '../game/sim.ts';
 import { goldenSide, isGolden } from '../game/golden.ts';
-import { splitParts } from '../game/talents.ts';
+import { helpsNow, splitParts } from '../game/talents.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
 import { isMilestone, isSteel, milestoneRoom, nextSteel, STEEL_ROOMS, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
@@ -27,6 +27,7 @@ const WIPE_TIME = 0.6;
 const COIN = '#f5c542';
 const COIN_DARK = '#7a5406';
 const SPLIT = '#6fe3b0';
+const HEAVY_TAIL = '#9aa3b2';
 const MAX_CHUNKS = 140;
 const MAX_POPUPS = 10;
 
@@ -35,6 +36,8 @@ interface WallView {
   kick: number; // 0..1, jolt after a hit
   bricks: number[]; // 0..1, what each brick has left
   flash: number[]; // 0..1, bricks that were just hit
+  glow: number; // 0..1, just hit by a ball that helps another kind
+  glowColor: string;
   dim: number; // 1 while waiting for the other walls, else 0; fades between
 }
 interface Chunk { x: number; y: number; vx: number; vy: number; a: number; va: number; w: number; h: number; color: string; life: number }
@@ -45,7 +48,7 @@ export class Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private scale = 1;
-  private walls: WallView[] = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: 0 }));
+  private walls: WallView[] = SIDES.map(() => ({ slide: 0, kick: 0, bricks: fullWall(), flash: [], glow: 0, glowColor: BALL, dim: 0 }));
   private chunks: Chunk[] = [];
   private steel: CanvasGradient | undefined;
   private popups: Popup[] = [];
@@ -92,7 +95,7 @@ export class Renderer {
     this.wipe.left = 0;
     this.roomSlide = 0;
     for (const side of SIDES) {
-      this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [], dim: isWaiting(state, side) ? 1 : 0 };
+      this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [], glow: 0, glowColor: BALL, dim: isWaiting(state, side) ? 1 : 0 };
       // Where the earlier hits landed is not saved, so spread the damage around.
       const { layer, hp } = state.walls[side];
       const lost = 1 - hp / wallHealth(layer);
@@ -110,6 +113,7 @@ export class Renderer {
         if (e.special && e.paid > 0) this.popup(e.side, e.at, `+${format(e.paid)}`); // a Jackpot
         if (!calm) {
           this.walls[e.bounced]!.kick = 1;
+          if (helpsNow(state, idOf(e.kind))) Object.assign(view, { glow: 1, glowColor: isHeavy(e.kind) ? '#e3e9f3' : e.kind === COLLECTOR ? COIN : e.kind === SPLITTER ? SPLIT : BALL });
           if (e.special) this.burst(e.side, e.at, 4, e.paid > 0 ? COIN : BALL, 6);
           this.burst(e.side, e.at, 2, e.paid > 0 || isGolden(state, e.side, state.walls[e.side].layer) ? COIN : wallColor(state.walls[e.side].layer), 4);
         }
@@ -216,6 +220,7 @@ export class Renderer {
     for (const w of this.walls) {
       w.slide = Math.max(0, w.slide - dt);
       w.kick = Math.max(0, w.kick - dt * 9);
+      w.glow = Math.max(0, w.glow - dt * 1.6);
       w.flash = w.flash.map((f) => Math.max(0, f - dt * 6));
     }
     const drag = Math.exp(-3.5 * dt);
@@ -347,6 +352,14 @@ export class Renderer {
         ctx.globalAlpha = flash * 0.35;
         slab(a, b, i / BRICKS, (i + 1) / BRICKS, 0.4);
       }
+    }
+    if (view.glow > 0 && open < 1) {
+      // The wall lights up in the colour of the ball that helps, most along its inner edge.
+      ctx.fillStyle = view.glowColor;
+      ctx.globalAlpha = view.glow * 0.3 * (1 - open);
+      slab(a, b);
+      ctx.globalAlpha = view.glow * 0.8 * (1 - open);
+      slab(a, a + (b - a) * 0.22);
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -503,7 +516,7 @@ export class Renderer {
         const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
         const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
         const len = Math.max(0, Math.min(tail, backX, backY));
-        ctx.strokeStyle = isHeavy(kind) ? '#9aa3b2' : kind === COLLECTOR ? COIN : kind === SPLITTER ? SPLIT : BALL;
+        ctx.strokeStyle = isHeavy(kind) ? HEAVY_TAIL : kind === COLLECTOR ? COIN : kind === SPLITTER ? SPLIT : BALL;
         ctx.lineWidth = r * 1.5;
         ctx.beginPath();
         ctx.moveTo(b.x, b.y);

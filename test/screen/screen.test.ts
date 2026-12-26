@@ -529,6 +529,28 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
+  test('team talents come after a branch, say what your balls do now, and count in the numbers', () => withPhone({
+    save: gameAt(505, {
+      heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true,
+      heavy: 2, talents: ['powerHit', 'breakthrough', 'company'], mixes: { playing: { heavy: 2 / 30, collector: 0, splitter: 0 }, away: { heavy: 0, collector: 0.5, splitter: 0.1 } },
+    }), width: 320, height: 568,
+  }, async ({ page, text, tap, saved }) => {
+    await tap('#balls-open');
+    await tap('#use-playing');
+    const before = await text('#mix-room');
+    await tap('#talents-open');
+    assert.match(await text('#talent-opener .text'), /^Up to 4 heavy balls help: each makes normal balls hit 8% harder\. Your balls: 2, so 16%\.$/);
+    await tap('#talent-opener');
+    assert.equal(await page.getAttribute('#talent-opener', 'aria-pressed'), 'true');
+    assert.deepEqual((await saved()).talents, ['powerHit', 'breakthrough', 'company', 'opener']);
+    await tap('#branch-collector');
+    assert.match(await text('#talent-lanterns .text'), /Away mix: 3, so 24%\.$/);
+    assert.equal(await page.$eval('#talents', (e) => e.scrollWidth - e.clientWidth), 0);
+    await tap('#talents-close');
+    await tap('#balls-open');
+    assert.notEqual(await text('#mix-room'), before, 'rooms are faster');
+  }));
+
   test('a surprise waits in the room until it is tapped, away from the buttons', async () => {
     await withPhone({ save: gameAt(30, { surprise: 'tokens' }) }, async ({ page, tap, saved }) => {
       await page.reload();

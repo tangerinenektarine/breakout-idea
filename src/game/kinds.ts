@@ -26,7 +26,7 @@ export const GIANT: Kind = { ...HEAVY, radius: GIANT_RADIUS, damage: HEAVY.damag
 export const KIND_LIST: readonly Kind[] = [NORMAL, HEAVY, COLLECTOR, GIANT, SPLITTER];
 export const SPLIT_KIND = KIND_LIST.indexOf(SPLITTER);
 export const isHeavy = (kind: Kind): boolean => kind === HEAVY || kind === GIANT;
-const idOf = (kind: Kind): KindId => (kind === NORMAL ? 'normal' : isHeavy(kind) ? 'heavy' : kind === COLLECTOR ? 'collector' : 'splitter');
+export const idOf = (kind: Kind): KindId => (kind === NORMAL ? 'normal' : isHeavy(kind) ? 'heavy' : kind === COLLECTOR ? 'collector' : 'splitter');
 
 /** How many times as hard a boost of this run for its kind makes a ball hit. Collectors get more tokens instead. */
 export const perkForce = (state: GameState, kind: Kind): number => (kind === COLLECTOR ? 1 : perkEffect(state, idOf(kind)));

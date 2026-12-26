@@ -49,7 +49,7 @@ import { carriedPower, isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NO
 import { clamp } from './numbers.ts';
 import { awayCap, perkEffect } from './perks.ts';
 import { furthestRoom, type GameState, isWaiting, roomOf, type Side, SIDES } from './state.ts';
-import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds } from './talents.ts';
+import { boostDrain, boostTimeLeft, companySpeed, hasTalent, splitParts, splitSeconds, teamWork } from './talents.ts';
 import { earnBonus, grantTokens } from './tokens.ts';
 import { isMilestone, isSteel, steelCleared } from './zones.ts';
 
@@ -157,13 +157,17 @@ export function damagedSide(state: GameState, side: Side): Side {
 /** Damage of an ordinary ball with the level of this kind. */
 const power = (state: GameState, kind: Kind): number => Math.min(MAX_DAMAGE, damageAt(state.levels.power) * strengthOf(state, kind));
 
+/** How many times as hard this kind hits with its helpers. */
+const teamForce = (state: GameState, kind: Kind): number =>
+  1 + (kind === NORMAL ? teamWork(state, 'opener') : isHeavy(kind) ? teamWork(state, 'cheer') : kind === SPLITTER ? teamWork(state, 'tailwind') : 0);
+
 export function hitDamage(state: GameState, kind: Kind, layer: number): number {
   const steel = !isSteel(layer) ? 1
     : isHeavy(kind) && hasTalent(state, 'steelDrill') ? STEEL_DRILL
     : layer >= state.breaker ? kind.steel : 1;
   const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
   const perks = perkForce(state, kind) * perkEffect(state, 'force') * (isSteel(layer) ? perkEffect(state, 'steel') : 1);
-  return Math.max(1, Math.round(power(state, kind) * carriedPower(state, layer) * kind.damage * steel * first * perks));
+  return Math.max(1, Math.round(power(state, kind) * carriedPower(state, layer) * kind.damage * steel * first * perks * teamForce(state, kind)));
 }
 
 /** First strike counts while more than this part of a wall is left. */
@@ -210,7 +214,7 @@ export function hitPay(state: GameState, kind: Kind, layer: number): number {
   const part = Math.min(1, (damageAt(state.levels.power) * carriedPower(state, layer) * ballLevelHealth(layer)) / wallHealth(layer));
   const rare = hasTalent(state, 'rareFind') ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
   const first = state.runs === 0 ? firstCollector(layer) : 1;
-  return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, 'collector') * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
+  return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, 'collector') * (1 + teamWork(state, 'shaker')) * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
 }
 
 /** The extra tokens for clearing a milestone room. */
@@ -223,8 +227,10 @@ export function openPay(state: GameState, open: boolean): number {
 
 /** How many times as much everything pays while the game is closed. */
 const nightPay = (state: GameState): number => lateAt('nightPay', state.levels.nightPay);
+/** The same for the hits of collectors. */
+const nightHits = (state: GameState): number => nightPay(state) * (1 + teamWork(state, 'lanterns'));
 /** How many times as hard Triple speed makes these balls hit, on top of the speed. */
-const boostForce = (state: GameState, kind: Kind): number => (kind.boosts ? lateAt('boostHits', state.levels.boostHits) : 1);
+const boostForce = (state: GameState, kind: Kind): number => (kind.boosts ? lateAt('boostHits', state.levels.boostHits) * (1 + teamWork(state, 'sparks')) : 1);
 
 function hitWall(state: GameState, open: boolean, kind: Kind, ball: Ball, bounced: Side, where: number, events: GameEvent[]): void {
   const side = damagedSide(state, bounced);
@@ -233,7 +239,7 @@ function hitWall(state: GameState, open: boolean, kind: Kind, ball: Ball, bounce
   ball.hits += 1;
   const strong = isPowerHit(state, kind, ball.hits);
   const jackpot = isJackpot(state, kind, ball.hits);
-  const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1) * (open ? 1 : nightPay(state)), 'hit');
+  const paid = grantTokens(state, hitPay(state, kind, layer) * (jackpot ? JACKPOT : 1) * (open ? 1 : nightHits(state)), 'hit');
   const damage = hitDamage(state, kind, layer) * (strong ? POWER_HIT : 1) * (isSplit(ball) ? splitForce(state) : 1) * (state.boostSeconds > 0 ? boostForce(state, kind) : 1);
   if (kind === SPLITTER && ball.part === 0 && ball.hits % EARLY_SPLIT_EVERY === 0 && hasTalent(state, 'earlySplit')) ball.splitFor = splitSeconds(state);
   hurtWall(state, open, kind, side, at, damage, { bounced, paid, special: strong || jackpot }, events);
@@ -435,7 +441,7 @@ export function incomePerSecond(state: GameState, boosted = false, open = true):
   const pay = 4 * wallReward(room, bounty) * fee + roomBonus(room, bounty);
   const jackpot = hasTalent(state, 'jackpot') ? 1 + (JACKPOT - 1) / JACKPOT_EVERY : 1;
   const fromHits = jackpot * sum(rates.map((rate, i) => rate * hitPay(state, KIND_LIST[i]!, room)));
-  return clamp(((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits * (open ? 1 : nightPay(state))) * earnBonus(state));
+  return clamp(((pay * openPay(state, open)) / secondsPerRoom(state, boosted) + fromHits * (open ? 1 : nightHits(state))) * earnBonus(state));
 }
 
 export interface Progress {
@@ -469,6 +475,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
   let pay = KIND_LIST.map((kind) => hitPay(state, kind, room));
   let tokens = 0;
   const night = nightPay(state);
+  const nightHit = nightHits(state);
   const next = [0, 0];
   const toSides = sidewaysShare(state);
   let sideways = 0;
@@ -510,7 +517,7 @@ export function fastForward(state: GameState, seconds: number): Progress {
     const side = damagedSide(state, (turnOf + (next[turnOf]! ^= 2)) as Side);
     const kind = KIND_LIST[k]!;
     count[k]!++;
-    if (pay[k]! > 0) tokens += grantTokens(state, pay[k]! * night * (isJackpot(state, kind, count[k]!) ? JACKPOT : 1), 'hit');
+    if (pay[k]! > 0) tokens += grantTokens(state, pay[k]! * nightHit * (isJackpot(state, kind, count[k]!) ? JACKPOT : 1), 'hit');
     hurt(side, k, damage[k]! * (isPowerHit(state, kind, count[k]!) ? POWER_HIT : 1) * force);
     if (shock[k]) hurt(damagedSide(state, ((side + 2) % 4) as Side), k, Math.ceil(damage[k]! * SHOCKWAVE));
   };
@@ -598,6 +605,8 @@ export interface AwayReport extends Progress {
   heavy: number;
   heavyRooms: number;
   heavySeconds: number;
+  /** The part more of them with Treasure hunt. */
+  heavyTeam: number;
   /** Was a steel breaker used up? */
   breakerUsed: boolean;
   /** Stars earned. */
@@ -625,6 +634,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
   if (awayMix) useMix(state, 'away');
   if (awayMix && seconds >= AWAY_NOTICED) state.awayMet = true;
   const share = awayMix ? state.heavy / ballCountAt(state.levels.balls) : 0;
+  const heavyTeam = awayMix ? teamWork(state, 'treasure') : 0;
   const rest = fastForward(state, seconds - boosted);
   Object.assign(state, { mix, heavy, collector, splitter });
   return {
@@ -641,6 +651,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
     heavy: share,
     heavyRooms: rest.rooms,
     heavySeconds: rest.seconds,
+    heavyTeam,
     breakerUsed: hadBreaker && state.breaker <= roomOf(state),
     stars: steelCleared(furthestRoom(state)) - starsBefore,
   };

@@ -122,7 +122,7 @@ test('each kind has its own branch, open once the kind is, and all branches shar
   assert.equal(toggleTalent(at(30), 'jackpot'), false);
   for (const branch of BRANCHES) {
     const steps = TALENTS.filter((t) => t.branch === branch).map((t) => t.step);
-    assert.deepEqual(steps, [1, 2, 3, 3]);
+    assert.deepEqual(steps, [1, 2, 3, 3, 4, 4]);
   }
 });
 

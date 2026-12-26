@@ -2,13 +2,13 @@
 import {
   ballCountAt, BOOST_SECONDS, BREAKTHROUGH, COMPANY_SPEED, EARLY_SPLIT_EVERY, FINDERS_FEE, FIRST_STRIKE, GIANT_DAMAGE, JACKPOT,
   JACKPOT_EVERY, LONG_BOOST, LONG_SPLIT_SECONDS, POWER_HIT, POWER_HIT_EVERY, QUICK_HANDS, RARE_FIND, SHOCKWAVE, SPLIT_SECONDS, STEEL_DRILL,
-  STRONG_PAIR, TRIPLETS,
+  STRONG_PAIR, TEAM, TEAM_HELPERS, TRIPLETS,
 } from '../game/balance.ts';
-import { normalBalls } from '../game/kinds.ts';
+import { normalBalls, withMix } from '../game/kinds.ts';
 import { formatCount, formatDuration } from '../game/numbers.ts';
 import { furthestRoom, type GameState } from '../game/state.ts';
 import {
-  type Branch, branchOpen, BRANCHES, canChoose, hasTalent, pointsLeft, talentCost, type TalentId, TALENTS, talentWaiting, toggleTalent,
+  type Branch, branchOpen, BRANCHES, canChoose, hasTalent, helpers, pointsLeft, talentCost, type TalentId, TALENTS, talentWaiting, type TeamId, toggleTalent,
 } from '../game/talents.ts';
 import { milestoneRoom, zoneOf } from '../game/zones.ts';
 import { $, setText } from './dom.ts';
@@ -18,6 +18,14 @@ import { game, persist } from './session.ts';
 const percent = (part: number) => `${Number((part * 100).toFixed(1))}%`;
 
 const times = (n: number) => (n === 2 ? 'twice' : `${n} times`);
+
+/** "Up to 4 heavy balls help: each makes normal balls hit 6% harder. With your 2: 12%." */
+const team = (id: TeamId, who: string, what: (much: string) => string, amount = percent, away = false) => (s: GameState): string => {
+  // Those for time away go by the balls that play then.
+  const now = helpers(away ? withMix(s, 'away') : s, id);
+  return `Up to ${TEAM_HELPERS} ${who} help: each ${what(amount(TEAM[id]))}. ${away ? 'Away mix' : 'Your balls'}: ${now}, so ${amount(TEAM[id] * now)}.`;
+};
+const secs = (n: number): string => `${n} s`;
 
 const about: Record<TalentId, (state: GameState) => string> = {
   powerHit: () => `Every ${POWER_HIT_EVERY}th hit is ${times(POWER_HIT)} as hard.`,
@@ -42,6 +50,14 @@ const about: Record<TalentId, (state: GameState) => string> = {
   strongPair: () => `Splitters hit ${percent(STRONG_PAIR - 1)} harder while they are split.`,
   triplets: () => `Splitters become ${TRIPLETS} balls instead of 2. Best while walls break quickly.`,
   earlySplit: () => `Every ${EARLY_SPLIT_EVERY}th hit of a splitter splits it too. Best on tough walls.`,
+  opener: team('opener', 'heavy balls', (much) => `makes normal balls hit ${much} harder`),
+  sparks: team('sparks', 'splitters', (much) => `makes normal balls hit ${much} harder during Triple speed`),
+  cheer: team('cheer', 'normal balls', (much) => `makes heavy balls hit ${much} harder`),
+  treasure: team('treasure', 'collectors', (much) => `makes heavy balls find ${much} more gifts while you are away`, percent, true),
+  shaker: team('shaker', 'heavy balls', (much) => `makes collectors find ${much} more`),
+  lanterns: team('lanterns', 'splitters', (much) => `makes collectors find ${much} more while you are away`, percent, true),
+  tailwind: team('tailwind', 'normal balls', (much) => `makes splitters hit ${much} harder`),
+  echo: team('echo', 'collectors', (much) => `keeps splitters split ${much} longer`, secs),
 };
 
 const pointsText = (n: number): string => `${n} ${n === 1 ? 'point' : 'points'}`;
@@ -97,10 +113,13 @@ const element = (tag: string, className: string, text = ''): HTMLElement =>
 function buildTree(): void {
   for (const branch of BRANCHES) {
     const on = (step: number) => cards.filter(({ talent }) => talent.branch === branch && talent.step === step).map(({ root }) => root);
-    const [first, second] = on(3);
-    const ultimate = element('div', 'ultimate');
-    ultimate.append(element('h3', '', 'Ultimate: choose one'), first!, element('div', 'or', 'or'), second!);
-    $(`tree-${branch}`).append(...on(1), ...on(2), ultimate);
+    const choice = (step: number, title: string) => {
+      const [first, second] = on(step);
+      const box = element('div', 'ultimate');
+      box.append(element('h3', '', title), first!, element('div', 'or', 'or'), second!);
+      return box;
+    };
+    $(`tree-${branch}`).append(...on(1), ...on(2), choice(3, 'Ultimate: choose one'), choice(4, 'Team: choose one'));
   }
 }
 
