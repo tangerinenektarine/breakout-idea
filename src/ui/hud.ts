@@ -1,6 +1,6 @@
 /** The shop, and the numbers around the room. */
 import {
-  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
+  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
@@ -15,7 +15,7 @@ import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
 import { drawGoals } from './goals-window.ts';
-import { $, flash, onTapOrHold, setText } from './dom.ts';
+import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
 import { drawStars } from './stars-window.ts';
@@ -29,7 +29,7 @@ const effect: Record<UpgradeId, (level: number) => string> = {
   speed: (n) => `${Math.round((speedAt(n) / speedAt(0)) * 100)}%`,
   bounty: (n) => `×${payoutAt(n) < 1000 ? payoutAt(n) : format(payoutAt(n))}`,
 };
-/** From this level on, Payout says how far away its next jump is. Before that, new players see what a level does. */
+/** From this level on, Payout shows how far away its next jump is. Before that, new players see what a level does. */
 const SAY_JUMP_FROM = 10;
 
 interface BuyButton { root: HTMLButtonElement; name: HTMLElement; cost: HTMLElement; what: HTMLElement; fill: HTMLElement }
@@ -80,6 +80,9 @@ export function sayHold(): void {
 
 const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, 'buy', () => buyUpgrade(game.state, u.id),
   () => u.id === 'bounty' && game.state.levels.bounty % PAYOUT_JUMP_EVERY === 0) }));
+const payoutButton = upgradeButtons.find((b) => b.id === 'bounty')!.ui.root;
+const payoutJump = nextJump(`×${PAYOUT_JUMP}`);
+payoutButton.append(payoutJump.root);
 const boostButton = makeButton('boost', 'Triple speed', 'boost', () => buyBoost(game.state));
 
 const mixButton = document.createElement('button');
@@ -141,8 +144,13 @@ export function drawHud(): void {
     const level = state.levels[id];
     const maxed = isMaxed(state, id);
     drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level)
-      : id === 'bounty' && level >= SAY_JUMP_FROM ? `${effect[id](level)}, jump in ${PAYOUT_JUMP_EVERY - (level % PAYOUT_JUMP_EVERY)}` : `${effect[id](level)} → ${effect[id](level + 1)}`);
+      : id === 'bounty' && level >= SAY_JUMP_FROM ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
   }
+  const { bounty } = state.levels;
+  payoutJump.root.hidden = bounty < SAY_JUMP_FROM || isMaxed(state, 'bounty');
+  payoutJump.fill((bounty % PAYOUT_JUMP_EVERY) / PAYOUT_JUMP_EVERY);
+  const levels = PAYOUT_JUMP_EVERY - (bounty % PAYOUT_JUMP_EVERY);
+  payoutJump.root.ariaLabel = `${PAYOUT_JUMP} times as much in ${levels} ${levels === 1 ? 'level' : 'levels'}`;
   const unlocked = isUnlocked(state, 'heavy');
   $('balls-open').hidden = !unlocked;
   // A dot when there is a talent to choose; the tree opens from the window with the balls.

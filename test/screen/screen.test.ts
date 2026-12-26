@@ -42,16 +42,21 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#buy-bounty .what'), held, 'letting go stops buying');
   }));
 
-  test('Payout says when its next jump comes, and holding stops there', () => withPhone({
+  test('Payout shows when its next jump comes, and holding stops there', () => withPhone({
     save: gameAt(150, { tokens: 1e25, levels: { power: 100, balls: 10, speed: 10, bounty: 9 } }), width: 320, height: 568,
   }, async ({ page, text, tap, until, saved }) => {
     assert.equal(await text('#buy-bounty .what'), '×3.25 → ×3.5', 'first what a level does');
     await tap('#buy-bounty');
-    assert.equal(await text('#buy-bounty .what'), '×3.5, jump in 15');
+    const bar = () => page.$eval('#buy-bounty .next i', (e) => Number(/scaleX\((.*)\)/.exec((e as HTMLElement).style.transform)![1]));
+    assert.equal(await text('#buy-bounty .what'), '×3.5');
+    assert.ok(await page.isVisible('#buy-bounty .next'));
+    assert.deepEqual([await bar(), await text('#buy-bounty .next')], [0.4, '×2']);
+    assert.equal(await page.getAttribute('#buy-bounty .next', 'aria-label'), '2 times as much in 15 levels');
     const box = (await page.locator('#buy-bounty').boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 20);
     await page.mouse.down();
-    await until('the jump', async () => (await text('#buy-bounty .what')) === '×14.5, jump in 25');
+    await until('the jump', async () => (await text('#buy-bounty .what')) === '×14.5');
+    assert.equal(await bar(), 0, 'the bar starts again');
     assert.ok(await page.$eval('#buy-bounty', (e) => e.classList.contains('jumped')), 'and it is marked');
     await page.waitForTimeout(400);
     await page.mouse.up();
@@ -223,11 +228,11 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(await blue(), 'the room shows that there is a level to buy');
       await tap('#new-balls');
       assert.ok(await page.isVisible('#level-note'));
-      assert.match(await text('#normal-level'), /^Level 24\s+\S+\s+Jump in 1$/);
+      assert.match(await text('#normal-level'), /^Level 24\s+\S+\s+×2$/);
       assert.match(await text('#heavy-level'), /^Level 3\s+\S+\s+Cheap to 24$/);
       const room = await text('#mix-room');
       await tap('#normal-level');
-      assert.match(await text('#normal-level'), /^Level 25\s+\S+\s+Jump in 25$/);
+      assert.match(await text('#normal-level'), /^Level 25\s+\S+\s+×2$/);
       assert.ok(await page.$eval('#normal-level', (e) => e.classList.contains('jumped')), 'a jump is marked');
       assert.notEqual(await text('#mix-room'), room);
       // Holding keeps buying.

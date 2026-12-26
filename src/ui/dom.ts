@@ -4,6 +4,23 @@ export const setText = (el: HTMLElement, text: string) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
+/** A small bar that fills up level by level, with what a full one gives at its end. */
+export function nextJump(label: string): { root: HTMLElement; fill(part: number): void } {
+  const root = document.createElement('span');
+  root.className = 'next';
+  root.role = 'img';
+  const [bar, gives] = [document.createElement('span'), document.createElement('span')];
+  bar.append(document.createElement('i'));
+  gives.textContent = label;
+  root.append(bar, gives);
+  return {
+    root,
+    fill(part) {
+      (bar.firstChild as HTMLElement).style.transform = `scaleX(${part})`;
+    },
+  };
+}
+
 /** Marks a jump. The button should take the class away when the animation ends. */
 export function flash(button: HTMLElement): void {
   button.classList.remove('jumped');
