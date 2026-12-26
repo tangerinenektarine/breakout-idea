@@ -1276,8 +1276,8 @@ describe('on a phone', { concurrency: 3 }, () => {
       // The slider does not run under the button.
       assert.ok(await page.$eval('#heavy', (i) => i.getBoundingClientRect().right < document.getElementById('heavy-level')!.getBoundingClientRect().left));
     }));
-    test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
-      save: gameAt(4313, { ballLevelsSeen: true, recentBoosts: 3, goals: longGoals, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: 5000, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
+    for (const room of width <= 360 ? [4313, 104_313] : [4313]) test(`everything fits at ${width} by ${height}${wide ? ' with a wider font' : ''}, in room ${room}`, () => withPhone({
+      save: gameAt(room, { ballLevelsSeen: true, recentBoosts: 3, goals: longGoals, tokens: 1.23e205, bonus: 12.3, runs: 11, furthest: room + 700, heavySeen: true, collectorSeen: true, splitterSeen: true }), width, height,
     }, async ({ page, tap, tapAgain }) => {
       if (wide) {
         await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" } * { letter-spacing: .06em !important }' });

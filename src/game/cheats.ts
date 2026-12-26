@@ -5,7 +5,7 @@ import { KIND_IDS } from './kinds.ts';
 import { incomePerSecond } from './sim.ts';
 import { type GameState, MAX_LAYER, SIDES } from './state.ts';
 import { setTalents } from './talents.ts';
-import { grantTokens } from './tokens.ts';
+import { grantTokens, keepInRange } from './tokens.ts';
 
 /** Go to the start of a room, with about the upgrades a normal player has by then. */
 export function jumpToRoom(state: GameState, room: number): void {
@@ -45,6 +45,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.refill = 0;
   state.wallsBroken = layer * 4;
   state.tokens = 0;
+  state.unit = 0;
+  keepInRange(state);
   state.boostSeconds = 0;
   state.recentBoosts = 0;
 }

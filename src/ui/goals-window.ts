@@ -58,7 +58,7 @@ const percent = (part: number): string => `${Math.round(part * 100)}%`;
 function rewardText(open: OpenGoal): string {
   const { bonus, tokens, star } = rewardOf(game.state, open);
   // Any of these can be the one that gives a star, so the line below says that, and not all of them.
-  return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens${star ? ' and\u00a0★' : ''}${open.run ? ' and a boost' : ''}`}`;
+  return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens, game.state.unit)} tokens${star ? ' and\u00a0★' : ''}${open.run ? ' and a boost' : ''}`}`;
 }
 
 /** Why the rooms you clear now do not count for this goal, if the goal itself does not make that clear. */

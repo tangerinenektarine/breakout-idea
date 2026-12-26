@@ -1,11 +1,11 @@
 /** The shop, and the numbers around the room. */
 import {
-  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, GOLDEN, LATE, LATE_EVERY, lateAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
+  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, GOLDEN, LATE, LATE_EVERY, lateAt, lnDamageAt, lnPayoutAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { goldenHere } from '../game/golden.ts';
 import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
-import { format, formatCount } from '../game/numbers.ts';
+import { format, formatCount, formatLn } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
 import { nextBonus } from '../game/runs.ts';
 import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
@@ -25,17 +25,24 @@ import { drawSurprise } from './surprise.ts';
 
 // ---- Shop ----
 
-const more = (id: keyof typeof LATE) => (n: number): string => `+${Math.round((lateAt(id, n) - 1) * 100)}%`;
+const more = (id: keyof typeof LATE) => (n: number): string => {
+  const times = lateAt(id, n);
+  return times < 11 ? `+${Math.round((times - 1) * 100)}%` : `×${times < 1000 ? times.toFixed(1) : format(times)}`;
+};
 const effect: Record<UpgradeId, (level: number) => string> = {
-  power: (n) => format(damageAt(n) * game.state.carried),
+  power: (n) => (n < 1000 ? format(damageAt(n) * game.state.carried) : formatLn(lnDamageAt(n) + Math.log(game.state.carried))),
   balls: (n) => String(ballCountAt(n)),
   speed: (n) => `${Math.round((speedAt(n) / speedAt(0)) * 100)}%`,
-  bounty: (n) => `×${payoutAt(n) < 1000 ? payoutAt(n) : format(payoutAt(n))}`,
+  // There is a bar next to it, so very large numbers only say how many digits they have.
+  bounty: (n) => `×${payoutAt(n) < 1000 ? payoutAt(n) : payoutAt(n) < 1e100 ? format(payoutAt(n)) : `e${Math.floor(lnPayoutAt(n) / Math.LN10)}`}`,
   boostHits: more('boostHits'),
   nightPay: more('nightPay'),
 };
 /** From this level on, Payout shows how far away its next jump is. Before that, new players see what a level does. */
 const SAY_JUMP_FROM = 10;
+
+/** How many levels a held button buys at once, after this many times. */
+const heldBuys = (times: number): number => (times < 15 ? 1 : times < 30 ? 3 : times < 45 ? 10 : 50);
 
 interface BuyButton { root: HTMLButtonElement; name: HTMLElement; cost: HTMLElement; what: HTMLElement; fill: HTMLElement }
 
@@ -55,6 +62,8 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
 
   onTapOrHold(root, (times) => {
     if (!buy()) return;
+    // The longer the button is held, the more it buys at once. A jump is never passed.
+    for (let n = sound === 'buy' ? heldBuys(times) : 1; n > 1 && !jumped() && buy(); n--);
     if (times >= 3) {
       game.state.holdTold = true;
       holdUntil = 0;
@@ -119,7 +128,7 @@ function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: num
   const can = cost !== null && game.state.tokens >= cost;
   ui.root.classList.toggle('can', can);
   ui.root.setAttribute('aria-disabled', String(!can));
-  const text = cost === null ? noCost : format(cost);
+  const text = cost === null ? noCost : format(cost, game.state.unit);
   if (ui.cost.dataset.text !== text) {
     ui.cost.dataset.text = text;
     ui.cost.textContent = text;
@@ -147,13 +156,14 @@ let goldShown = false;
 
 export function drawHud(): void {
   const { state } = game;
-  const tokens = format(state.tokens);
+  const tokens = format(state.tokens, state.unit);
   setText($('token-count'), tokens);
-  $('tokens').classList.toggle('long', tokens.length > 6);
+  const room = `Room ${formatCount(roomOf(state) + 1)}`;
+  $('tokens').classList.toggle('long', tokens.length > 6 || tokens.length + room.length > 14);
   const boosting = state.boostSeconds > 0;
   const income = incomePerSecond(state, boosting);
-  setText($('rate'), `${income < 10 ? income.toFixed(1) : format(income)} / sec`);
-  setText($('room'), `Room ${formatCount(roomOf(state) + 1)}`);
+  setText($('rate'), `${income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit)} / sec`);
+  setText($('room'), room);
   $('back').hidden = !renderer.zoomedOut;
   const hold = performance.now() < holdUntil;
   // Said while the first golden wall stands.

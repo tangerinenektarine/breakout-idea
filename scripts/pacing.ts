@@ -25,7 +25,7 @@ function report(title: string, seconds: number, o: Options): void {
   console.log(`  longest wait between buys in the first 4 h: ${gap.toFixed(0)} s`);
   for (const { t, state } of run.marks) {
     const secs = secondsPerRoom(state);
-    console.log(`  ${formatDuration(t).padStart(6)}  ${describe(state)}  ${secs.toFixed(0).padStart(4)} s/room  ${format(incomePerSecond(state)).padStart(8)} tokens/s`);
+    console.log(`  ${formatDuration(t).padStart(6)}  ${describe(state)}  ${secs.toFixed(0).padStart(4)} s/room  ${format(incomePerSecond(state), state.unit).padStart(8)} tokens/s`);
   }
 }
 

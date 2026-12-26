@@ -22,7 +22,7 @@ export function setUpSurprise(): void {
   $('surprise').addEventListener('click', () => {
     const got = openSurprise(game.state);
     if (!got) return;
-    renderer.announce(got.id === 'star' ? '★ You got a star' : `+${format(got.tokens)} tokens`);
+    renderer.announce(got.id === 'star' ? '★ You got a star' : `+${format(got.tokens, game.state.unit)} tokens`);
     hearTap('surprise');
     $('surprise').hidden = true; // the next one appears in another place
     persist();

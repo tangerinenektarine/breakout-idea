@@ -1,5 +1,5 @@
 /** Draws the room. Reads the game state but never changes it. */
-import { COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth } from '../game/balance.ts';
+import { COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth, wallUnit } from '../game/balance.ts';
 import { idOf, isHeavy, kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { type Ball, ballSpeed, type GameEvent, isSplit, sideLength } from '../game/sim.ts';
@@ -110,7 +110,7 @@ export class Renderer {
       if (e.type === 'hit') {
         const drained = drain(view.bricks, e.at / sideLength(e.side), e.share);
         if (!calm) for (const i of drained) view.flash[i] = 1;
-        if (e.special && e.paid > 0) this.popup(e.side, e.at, `+${format(e.paid)}`); // a Jackpot
+        if (e.special && e.paid > 0) this.popup(e.side, e.at, `+${format(e.paid, state.unit)}`); // a Jackpot
         if (!calm) {
           this.walls[e.bounced]!.kick = 1;
           if (helpsNow(state, idOf(e.kind))) Object.assign(view, { glow: 1, glowColor: isHeavy(e.kind) ? '#e3e9f3' : e.kind === COLLECTOR ? COIN : e.kind === SPLITTER ? SPLIT : BALL });
@@ -123,7 +123,7 @@ export class Renderer {
         view.bricks = fullWall();
         view.flash = [];
         if (e.start > 0) drain(view.bricks, e.at / sideLength(e.side), e.start);
-        this.popup(e.side, e.at, `+${format(e.reward)}`, e.golden ? 9 : undefined);
+        this.popup(e.side, e.at, `+${format(e.reward, state.unit)}`, e.golden ? 9 : undefined);
         if (!calm) {
           view.slide = SLIDE_TIME;
           this.shake = Math.max(this.shake, 0.6);
@@ -133,7 +133,7 @@ export class Renderer {
       }
       if (e.milestone > 0) {
         this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 4, size: 9 });
-        this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone)} bonus`, life: 4, size: 9 });
+        this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone, state.unit)} bonus`, life: 4, size: 9 });
       }
       // The last room of steel is never a milestone, so there is space.
       if (e.stars > 0) this.announce('★ You got a star');
@@ -370,7 +370,7 @@ export class Renderer {
     ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2) * (1 - view.dim * 2);
     ctx.translate(x, y);
     if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
-    this.label(format(Math.ceil(hp)), 0, 0.3, 4.6);
+    this.label(format(Math.ceil(hp), wallUnit(layer)), 0, 0.3, 4.6);
     ctx.restore();
   }
 

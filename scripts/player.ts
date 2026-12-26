@@ -1,5 +1,5 @@
 /** A simple pretend player, used by the pacing report and the tests. */
-import { ballCountAt, damageAt, lateAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, PAYOUT_JUMP_EVERY, payoutAt, speedAt, upgradeCost, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { ballCountAt, lateAt, lnDamageAt, lnPayoutAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, PAYOUT_JUMP_EVERY, speedAt, upgradeCost, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { canReplace, collectGoal, fillGoals, metricOf, sortOf, swapGoal } from '../src/game/goals.ts';
 import { watchPace } from '../src/game/guide.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
@@ -17,10 +17,10 @@ import { isSteel } from '../src/game/zones.ts';
 function value(state: GameState, id: UpgradeId): number {
   const n = state.levels[id];
   const gain = {
-    power: damageAt(n + 1) / damageAt(n),
+    power: Math.exp(lnDamageAt(n + 1) - lnDamageAt(n)),
     speed: speedAt(n + 1) / speedAt(n),
     balls: (n + 2) / (n + 1),
-    bounty: payoutAt(n + 1) / payoutAt(n),
+    bounty: Math.exp(lnPayoutAt(n + 1) - lnPayoutAt(n)),
     boostHits: lateAt('boostHits', n + 1) / lateAt('boostHits', n),
     nightPay: lateAt('nightPay', n + 1) / lateAt('nightPay', n),
   }[id];
@@ -29,8 +29,8 @@ function value(state: GameState, id: UpgradeId): number {
   // Or everything up to the next jump, as one deal.
   const jump = n - (n % PAYOUT_JUMP_EVERY) + PAYOUT_JUMP_EVERY;
   let cost = 0;
-  for (let level = n; level < jump; level++) cost += upgradeCost(id, level);
-  return Math.max(now, (payoutAt(jump) / payoutAt(n) - 1) / cost);
+  for (let level = n; level < jump; level++) cost += upgradeCost(id, level, state.unit);
+  return Math.max(now, (Math.exp(lnPayoutAt(jump) - lnPayoutAt(n)) - 1) / cost);
 }
 
 /** Smash only matters to who boosts, and Night to who leaves. */

@@ -9,6 +9,7 @@ import { expectedBallLevel, expectedLevels, wallHealth } from '../../src/game/ba
 import { KIND_IDS } from '../../src/game/kinds.ts';
 import { GAME_KEY, TEST_KEY } from '../../src/game/save.ts';
 import { type GameState, newGame } from '../../src/game/state.ts';
+import { keepInRange } from '../../src/game/tokens.ts';
 
 const built = readFileSync(new URL('../../docs/index.html', import.meta.url), 'utf8');
 /** WIDE=1 uses a wide font, like some phones and GitHub's computers, to find texts that only just fit. */
@@ -42,6 +43,7 @@ export function gameAt(room: number, change: Partial<GameState> = {}): GameState
   state.goals.seen = true;
   // Those have tests of their own.
   Object.assign(state, { awayMet: true, awaySeen: true, holdTold: true, boostHitsSeen: true, nightPaySeen: true, goldenSeen: true });
+  keepInRange(state);
   return Object.assign(state, change);
 }
 

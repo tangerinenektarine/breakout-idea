@@ -33,13 +33,13 @@ export function isOpen(state: GameState, id: UpgradeId): boolean {
 const discount = (state: GameState, cost: number): number => Math.round(cost * perkEffect(state, 'discount'));
 
 export function nextCost(state: GameState, id: UpgradeId): number {
-  return discount(state, upgradeCost(id, state.levels[id]));
+  return discount(state, upgradeCost(id, state.levels[id], state.unit));
 }
 
 /** Can this upgrade be bought so many times at once? */
 export function canBuyMany(state: GameState, id: UpgradeId, times: number): boolean {
   let cost = 0;
-  for (let n = 0; n < times; n++) cost += discount(state, upgradeCost(id, state.levels[id] + n));
+  for (let n = 0; n < times; n++) cost += discount(state, upgradeCost(id, state.levels[id] + n, state.unit));
   return isOpen(state, id) && state.levels[id] + times <= upgradeDef(id).maxLevel && cost <= state.tokens;
 }
 
@@ -63,7 +63,7 @@ export function bestBallLevel(state: GameState): number {
 }
 
 export function nextBallLevelCost(state: GameState, id: KindId): number {
-  return discount(state, ballLevelCost(state.ballLevels[id], bestBallLevel(state)));
+  return discount(state, ballLevelCost(state.ballLevels[id], bestBallLevel(state), state.unit));
 }
 
 export function canLevelBall(state: GameState, id: KindId): boolean {
@@ -126,7 +126,7 @@ export function hasBreaker(state: GameState): boolean {
 /** For the steel rooms that are left in this stretch, or for the whole next one. */
 export function currentBreakerCost(state: GameState): number {
   const room = roomOf(state);
-  return steelBreakerCost(nextSteel(room), steelEnd(room));
+  return steelBreakerCost(nextSteel(room), steelEnd(room), state.unit);
 }
 
 export function buyBreaker(state: GameState): boolean {
