@@ -36,7 +36,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents,#new-perk{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:94px 1fr 30px;gap:0 8px;align-items:center;margin-bottom:8px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span{grid-column:1/-1}.kind b:nth-of-type(2){grid-column:3;grid-row:1;text-align:right}.kind input{grid-column:2;grid-row:1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
-#mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix.away :is(th,td):nth-child(3){visibility:hidden}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
+#mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix.away :is(thead,th:nth-child(3),td:nth-child(3)){display:none}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
 .kind input{display:block;width:100%;height:40px;margin:0;accent-color:var(--can);touch-action:none}
 #level-note{display:none}.levels #level-note{display:block}
 .levels .kind{grid-template-columns:minmax(0,1fr) auto 84px;gap:0 10px;margin-bottom:10px}.levels .kind>b:first-child{grid-column:1;grid-row:1}.levels .kind>b:nth-of-type(2){grid-column:2;grid-row:1}.levels .kind input{grid-column:1/3;grid-row:2}.levels .kind>span{grid-column:1/3;grid-row:3}
@@ -113,6 +113,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="away-walls"></p>
 <p id="away-milestones"></p>
 <p id="away-stars" hidden></p>
+<p id="away-gifts" hidden></p>
 <p id="away-time"></p>
 <p id="away-tip" hidden></p>
 <button id="away-close" type="button">Keep going</button>
@@ -135,7 +136,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Triple speed costs more as you earn more. Buying it again and again also raises the price, until it has rested for 15 minutes. The button says so when it costs more than it earns.</p>
 <p>Power is how hard your balls hit. Payout is how many tokens walls pay, and every 25th level doubles it.</p>
 <p id="help-normal"><b>Normal balls</b> pay up to 40% more while you play, and only they can be tripled. You can choose one mix of balls for playing and one for when the game is closed.</p>
-<p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder.</p>
+<p id="help-heavy"><b>Heavy balls</b> are slow, but hit much harder. While you are away, they bring gifts for the rooms they clear.</p>
 <p id="help-collector"><b>Collectors</b> hit weakly, but get paid extra.</p>
 <p id="help-splitter"><b>Splitters</b> become two for 10 seconds after a wall breaks.</p>
 <p id="help-levels"><b>Levels</b> make one kind of ball stronger, and every 25th level doubles its damage. Levels are cheap until that kind has caught up with your best one.</p>
@@ -238,7 +239,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span id="heavy-about"></span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"><button class="level" id="heavy-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span id="collector-about"></span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"><button class="level" id="collector-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
 <div class="kind" id="splitter-row"><b>Splitter</b><b id="splitter-count"></b><span>Two for 10 s after a wall breaks.</span><input id="splitter" type="range" min="0" step="1" aria-label="How many balls are splitters"><button class="level" id="splitter-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
-<table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row">Tokens / sec</th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row">Time / room</th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr></tbody></table>
+<table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row" id="mix-income-name"></th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row" id="mix-room-name"></th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr><tr id="mix-gifts-row" hidden><th scope="row">Gifts from heavy balls</th><td id="mix-gifts"></td></tr></tbody></table>
 <p id="level-note">Levels add damage, and pay for collectors. Every 25th level is a jump: double damage.</p>
 <p id="mix-note"></p>
 <div class="pair"><button id="talents-open" type="button" class="outline">Talents</button><button id="balls-close" type="button">Done</button></div>
@@ -538,6 +539,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   var SURPRISE_AWAY = 1 / 8;
   var SURPRISE_MINUTES = 10;
   var SURPRISE_STAR_CHANCE = 0.05;
+  var NIGHT_GIFT_ROOMS = 16;
+  var NIGHT_GIFT_SECONDS = 4 * 3600;
+  var MAX_GIFTS = 12;
   var GOALS_ROOM = 2;
   var GOAL_BONUS = 0.01;
   var GOAL_STAR_EVERY = 10;
@@ -671,6 +675,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       longAway: false,
       surprise: null,
       surpriseIn: SURPRISE_FIRST_SECONDS,
+      gifts: [],
+      giftPart: 0,
       starsSeen: false,
       bonus: 1,
       carried: 1,
@@ -762,7 +768,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setTalents(s, r.talents);
     s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
     s.starsFound = int(r.starsFound, MAX_LAYER);
-    Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
+    Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
     s.longAway = r.longAway === true;
     s.goals = goalsFrom(r.goals);
     setPerks(s, r.perks);
@@ -1331,6 +1337,22 @@ dialog button.quiet{background:none;color:#ff8a80}
     };
   }
   var AWAY_NOTICED = 60;
+  function lookAhead(state, seconds) {
+    const start2 = roomOf(state);
+    const there = { ...state };
+    let [tokens, rooms, left] = [0, 0, seconds];
+    for (let layer = start2; left > 0 && layer < start2 + MOST_AHEAD; layer++) {
+      there.walls = SIDES.map(() => ({ layer, hp: wallHealth(layer) }));
+      const time = secondsPerRoom(there);
+      const part = Math.min(1, left / time);
+      tokens += incomePerSecond(there, false, false) * time * part;
+      if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * earnBonus(there);
+      rooms += part;
+      left -= time;
+    }
+    return { tokens: clamp(tokens), rooms: Math.floor(rooms) };
+  }
+  var MOST_AHEAD = 3e3;
   function catchUp(state, now) {
     const away = Math.max(0, (now - state.countedTo) / 1e3);
     const usual = awayCap(state);
@@ -1347,6 +1369,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const awayMix = isUnlocked(state, "heavy") && seconds > boosted;
     if (awayMix) useMix(state, "away");
     if (awayMix && seconds >= AWAY_NOTICED) state.awayMet = true;
+    const share = awayMix ? state.heavy / ballCountAt(state.levels.balls) : 0;
     const rest = fastForward(state, seconds - boosted);
     Object.assign(state, { mix, heavy, collector, splitter });
     return {
@@ -1359,6 +1382,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       capped: away > cap,
       longer,
       awayMix,
+      heavy: share,
+      heavyRooms: rest.rooms,
+      heavySeconds: rest.seconds,
       breakerUsed: hadBreaker && state.breaker <= roomOf(state),
       stars: steelCleared(furthestRoom(state)) - starsBefore
     };
@@ -1880,21 +1906,37 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/game/surprises.ts
+  var inside = (random) => random() < SURPRISE_STAR_CHANCE ? "star" : "tokens";
   function playOn(state, seconds, random) {
     if (state.surprise) return;
     state.surpriseIn -= seconds * (state.perks.includes("gifts") ? PERK_GIFT_OFTEN : 1);
     if (state.surpriseIn > 0) return;
-    state.surprise = random() < SURPRISE_STAR_CHANCE ? "star" : "tokens";
+    state.surprise = inside(random);
     const [from, to] = SURPRISE_EVERY_SECONDS;
     state.surpriseIn = from + (to - from) * random();
   }
   function wasAway(state, seconds, random) {
     playOn(state, seconds * SURPRISE_AWAY, random);
   }
+  function nightGifts(rooms, seconds, heavy) {
+    return heavy ** 2 * Math.min(rooms / NIGHT_GIFT_ROOMS, seconds / NIGHT_GIFT_SECONDS);
+  }
+  function bringGifts(state, rooms, seconds, heavy, random) {
+    state.giftPart += nightGifts(rooms, seconds, heavy);
+    let found2 = 0;
+    for (; state.giftPart >= 1; state.giftPart -= 1) {
+      if (state.gifts.length + (state.surprise ? 1 : 0) >= MAX_GIFTS) continue;
+      const gift = inside(random);
+      if (state.surprise) state.gifts.push(gift);
+      else state.surprise = gift;
+      found2 += 1;
+    }
+    return found2;
+  }
   function openSurprise(state) {
     const id = state.surprise;
     if (!id) return null;
-    state.surprise = null;
+    state.surprise = state.gifts.shift() ?? null;
     tally(state, "gift");
     if (id === "star") {
       addFoundStar(state);
@@ -1902,10 +1944,14 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
     return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60) * perkEffect(state, "gifts")), "surprise") };
   }
-  function surpriseFrom(surprise, wait) {
+  function surpriseFrom(surprise, wait, gifts, part) {
     const longest = SURPRISE_EVERY_SECONDS[1];
+    const known = (x) => x === "tokens" || x === "star";
+    const more = Array.isArray(gifts) ? gifts.filter(known).slice(0, MAX_GIFTS - 1) : [];
     return {
-      surprise: surprise === "tokens" || surprise === "star" ? surprise : null,
+      surprise: known(surprise) ? surprise : more.shift() ?? null,
+      gifts: more,
+      giftPart: typeof part === "number" && part >= 0 && part < 1 ? part : 0,
       surpriseIn: typeof wait === "number" && wait >= 0 && wait <= longest ? wait : SURPRISE_FIRST_SECONDS
     };
   }
@@ -1982,7 +2028,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function startNewRun(state) {
     if (!canStartNewRun(state)) return false;
     const collected = collectAllGoals(state);
-    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
+    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
     const breaker = breakerStretches(state);
     const kept = {
       wallsBroken: wallsBroken2,
@@ -1998,6 +2044,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       longAway,
       surprise,
       surpriseIn,
+      gifts,
+      giftPart,
       starsSeen,
       talents,
       talentsSeen,
@@ -2976,7 +3024,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     splitter: ["Harder splitters", (p) => `Splitters hit ${p} harder.`],
     steel: ["Soft steel", (_p, t) => `All balls hit steel ${t} as hard.`],
     milestones: ["Big milestones", (_p, t) => `The bonus for a milestone room is ${t} as large.`],
-    gifts: ["More gifts", (_p, t) => `Gifts come ${PERK_GIFT_OFTEN === 2 ? "twice" : `${PERK_GIFT_OFTEN} times`} as often, with ${t} as many tokens.`],
+    gifts: ["More gifts", (_p, t) => `Gifts appear ${PERK_GIFT_OFTEN === 2 ? "twice" : `${PERK_GIFT_OFTEN} times`} as often, and all gifts hold ${t} as many tokens.`],
     pay: ["Better pay", (p) => `You earn ${p} more tokens.`]
   };
   function effectText(id, n) {
@@ -3279,6 +3327,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (!got) return;
       renderer.announce(got.id === "star" ? "★ You got a star" : `+${format(got.tokens)} tokens`);
       hearTap("surprise");
+      $("surprise").hidden = true;
       persist();
       drawHud();
     });
@@ -3435,7 +3484,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/away.ts
-  function showAway(r) {
+  function showAway(r, gifts) {
     if (r.seconds < AWAY_NOTICED || r.walls === 0 && r.tokens <= 0) return;
     setText($("away-tokens"), `+${format(r.tokens)}`);
     const walls = `${formatCount(r.walls)} ${r.walls === 1 ? "wall" : "walls"} broken`;
@@ -3445,6 +3494,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("away-milestones"), passed.length > 4 ? `${passed.length} milestones cleared, up to room ${passed[passed.length - 1]}.` : `${passed.length === 1 ? "Milestone" : "Milestones"} cleared: ${passed.join(", ")}.`);
     $("away-stars").hidden = r.stars === 0;
     setText($("away-stars"), `★ You got ${starCount(r.stars)} for clearing steel.`);
+    $("away-gifts").hidden = gifts === 0;
+    setText($("away-gifts"), `Your heavy balls found ${gifts === 1 ? "a gift. It waits" : `${gifts} gifts. They wait`} in the room.`);
     const lost = r.away - r.seconds >= 60;
     setText($("away-time"), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ""}${r.awayMix && game.state.awaySeen ? ", with your away mix" : ""}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ""}${r.breakerUsed ? " Your steel breaker is used up." : ""}${r.longer ? " Your longer time away is used up." : ""}`);
     $("away-tip").hidden = !lost || r.longer || r.away < LONG_AWAY_FROM || starsEarned(game.state) === 0;
@@ -3568,13 +3619,25 @@ dialog button.quiet{background:none;color:#ff8a80}
       setText($(`${id}-count`), String(state[id]));
     }
     setText($("talents-open"), talentWaiting(state) ? `Talents (${pointsLeft(state)})` : "Talents");
-    setText($("heavy-about"), state.runs === 0 && firstHeavy(roomOf(state)) > 1 ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : "Slow, but hit much harder.");
+    setText($("heavy-about"), shown === "away" ? "Hit hard, and bring gifts for the rooms they clear." : state.runs === 0 && firstHeavy(roomOf(state)) > 1 ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : "Slow, but hit much harder.");
     setText($("collector-about"), state.runs === 0 && firstCollector(roomOf(state)) > 1 ? `Hit weakly, but get paid extra. Even more until room ${FIRST_COLLECTOR.until}.` : "Hit weakly, but get paid extra.");
     drawLevels();
+    const away = shown === "away";
+    const hours2 = awayCap(game.state) / 3600;
+    setText($("mix-income-name"), away ? `Tokens in ${hours2} h` : "Tokens / sec");
+    setText($("mix-room-name"), away ? `Rooms in ${hours2} h` : "Time / room");
+    $("mix-gifts-row").hidden = !away;
+    if (away) {
+      const ahead = lookAhead(state, hours2 * 3600);
+      setText($("mix-income"), format(ahead.tokens));
+      setText($("mix-room"), formatCount(ahead.rooms));
+      setText($("mix-gifts"), nightGifts(ahead.rooms, hours2 * 3600, state.heavy / ballCountAt(state.levels.balls)).toFixed(1).replace(".0", ""));
+      return;
+    }
     for (const boosted of [false, true]) {
       const end = boosted ? "-boosted" : "";
       const time = secondsPerRoom(state, boosted);
-      const income = incomePerSecond(state, boosted, shown === "playing");
+      const income = incomePerSecond(state, boosted);
       setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
       setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : "over a day");
     }
@@ -4039,11 +4102,12 @@ dialog button.quiet{background:none;color:#ff8a80}
   function comeBack() {
     const report = catchUp(game.state, Date.now());
     wasAway(game.state, report.seconds, Math.random);
+    const gifts = bringGifts(game.state, report.heavyRooms, report.heavySeconds, report.heavy, Math.random);
     placeBalls();
     renderer.reset(game.state);
     persist();
     drawHud();
-    showAway(report);
+    showAway(report, gifts);
   }
   function frame(time) {
     requestAnimationFrame(frame);

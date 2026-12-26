@@ -66,6 +66,9 @@ export interface GameState {
   /** The surprise that waits in the room, and after how many seconds of play the next one comes. */
   surprise: Surprise | null;
   surpriseIn: number;
+  /** What is in the gifts that come after that one, and the part of the next that heavy balls have already found. */
+  gifts: Surprise[];
+  giftPart: number;
   /** Has the player opened the stars since the first one? */
   starsSeen: boolean;
   /** All tokens earned are multiplied by this. 1 until the first new run. */
@@ -127,6 +130,8 @@ export function newGame(now: number): GameState {
     longAway: false,
     surprise: null,
     surpriseIn: SURPRISE_FIRST_SECONDS,
+    gifts: [],
+    giftPart: 0,
     starsSeen: false,
     bonus: 1,
     carried: 1,
@@ -238,7 +243,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   setTalents(s, r.talents); // needs the furthest room and the walls
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
   s.starsFound = int(r.starsFound, MAX_LAYER);
-  Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn));
+  Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
   s.longAway = r.longAway === true;
   s.goals = goalsFrom(r.goals);
   setPerks(s, r.perks); // needs the goals and the runs

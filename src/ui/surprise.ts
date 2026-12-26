@@ -24,6 +24,7 @@ export function setUpSurprise(): void {
     if (!got) return;
     renderer.announce(got.id === 'star' ? '★ You got a star' : `+${format(got.tokens)} tokens`);
     hearTap('surprise');
+    $('surprise').hidden = true; // the next one appears in another place
     persist();
     drawHud();
   });

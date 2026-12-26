@@ -1,5 +1,5 @@
 /** Starts the game and runs it frame by frame. */
-import { playOn, wasAway } from '../game/surprises.ts';
+import { bringGifts, playOn, wasAway } from '../game/surprises.ts';
 import { catchUp, step, syncBalls } from '../game/sim.ts';
 import { setUpAway, showAway } from './away.ts';
 import { setUpBreaker } from './breaker-window.ts';
@@ -100,11 +100,12 @@ let lastHud = 0;
 function comeBack(): void {
   const report = catchUp(game.state, Date.now());
   wasAway(game.state, report.seconds, Math.random);
+  const gifts = bringGifts(game.state, report.heavyRooms, report.heavySeconds, report.heavy, Math.random);
   placeBalls();
   renderer.reset(game.state);
   persist();
   drawHud();
-  showAway(report);
+  showAway(report, gifts);
 }
 
 function frame(time: number): void {

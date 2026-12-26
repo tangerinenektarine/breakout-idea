@@ -21,7 +21,7 @@ const about: Record<PerkId, [name: string, text: (percent: string, times: string
   splitter: ['Harder splitters', (p) => `Splitters hit ${p} harder.`],
   steel: ['Soft steel', (_p, t) => `All balls hit steel ${t} as hard.`],
   milestones: ['Big milestones', (_p, t) => `The bonus for a milestone room is ${t} as large.`],
-  gifts: ['More gifts', (_p, t) => `Gifts come ${PERK_GIFT_OFTEN === 2 ? 'twice' : `${PERK_GIFT_OFTEN} times`} as often, with ${t} as many tokens.`],
+  gifts: ['More gifts', (_p, t) => `Gifts appear ${PERK_GIFT_OFTEN === 2 ? 'twice' : `${PERK_GIFT_OFTEN} times`} as often, and all gifts hold ${t} as many tokens.`],
   pay: ['Better pay', (p) => `You earn ${p} more tokens.`],
 };
 /** What it does once it has been chosen this often. */

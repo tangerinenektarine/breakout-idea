@@ -522,6 +522,40 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
+  test('heavy balls bring gifts from a night away, and the away mix says so before', async () => {
+    const night = (away: number) => gameAt(230, {
+      heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true, awayMet: true, awaySeen: true,
+      surpriseIn: 5000, mixes: { playing: { heavy: 0, collector: 0, splitter: 0 }, away: { heavy: 1, collector: 0, splitter: 0 } }, countedTo: Date.now() - away,
+    });
+    const small = { width: 320, height: 568 };
+    await withPhone({ save: night(24 * HOUR), ...small }, async ({ page, text, saved }) => {
+      const gifts = Number(/^Your heavy balls found (\d) gifts\. They wait in the room\.$/.exec(await text('#away-gifts'))?.[1] ?? 1);
+      assert.deepEqual(await page.$eval('#away', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
+      await page.click('#away-close');
+      await page.waitForTimeout(500);
+      const waiting = async () => { const s = await saved(); return (s.surprise ? 1 : 0) + s.gifts.length; };
+      assert.ok(await waiting() >= gifts && gifts >= 1);
+      for (let left = await waiting(); left > 0; left--) {
+        await page.locator('#surprise').dispatchEvent('click');
+        assert.equal(await waiting(), left - 1);
+      }
+      await page.waitForSelector('#surprise', { state: 'hidden' });
+    });
+    await withPhone({ save: night(0), ...small }, async ({ page, text, tap }) => {
+      await tap('#balls-open');
+      assert.equal(await text('#mix-income-name'), 'Tokens / sec');
+      await tap('#use-away');
+      assert.deepEqual([await text('#mix-income-name'), await text('#mix-room-name')], ['Tokens in 8 h', 'Rooms in 8 h']);
+      const [rooms, many] = [Number(await text('#mix-room')), Number(await text('#mix-gifts'))];
+      assert.ok(rooms > 10 && many > 1 && many <= 2, `${rooms} rooms and ${many} gifts`);
+      await page.fill('#collector', await page.getAttribute('#collector', 'max') ?? '');
+      assert.equal(await text('#mix-gifts'), '0');
+      assert.ok(Number(await text('#mix-room')) < rooms);
+      await tap('#use-playing');
+      assert.ok(!(await page.isVisible('#mix-gifts')) && await page.isVisible('#mix-income-boosted'));
+    });
+  });
+
   test('tokens come in while a wall wears down', () => withPhone({
     save: gameAt(30, { tokens: 0, levels: { power: 20, balls: 5, speed: 5, bounty: 0 } }),
   }, async ({ until, text, saved, page }) => {

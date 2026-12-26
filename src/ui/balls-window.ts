@@ -1,10 +1,12 @@
 /** The window where you choose your kinds of balls. */
 import { ballCountAt, FIRST_COLLECTOR, FIRST_HEAVY, firstCollector, firstHeavy, JUMP_EVERY } from '../game/balance.ts';
 import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type Special, withMix } from '../game/kinds.ts';
-import { format, formatDuration } from '../game/numbers.ts';
+import { format, formatCount, formatDuration } from '../game/numbers.ts';
+import { awayCap } from '../game/perks.ts';
 import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLevelCost } from '../game/shop.ts';
-import { incomePerSecond, secondsPerRoom } from '../game/sim.ts';
+import { incomePerSecond, lookAhead, secondsPerRoom } from '../game/sim.ts';
 import { type MixId, roomOf } from '../game/state.ts';
+import { nightGifts } from '../game/surprises.ts';
 import { pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
 import { $, flash, onTapOrHold, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
@@ -55,16 +57,28 @@ const drawChoice = () => {
     setText($(`${id}-count`), String(state[id]));
   }
   setText($('talents-open'), talentWaiting(state) ? `Talents (${pointsLeft(state)})` : 'Talents');
-  setText($('heavy-about'), state.runs === 0 && firstHeavy(roomOf(state)) > 1
+  setText($('heavy-about'), shown === 'away' ? 'Hit hard, and bring gifts for the rooms they clear.' : state.runs === 0 && firstHeavy(roomOf(state)) > 1
     ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : 'Slow, but hit much harder.');
   setText($('collector-about'), state.runs === 0 && firstCollector(roomOf(state)) > 1
     ? `Hit weakly, but get paid extra. Even more until room ${FIRST_COLLECTOR.until}.` : 'Hit weakly, but get paid extra.');
   drawLevels();
+  // The away mix is for a whole night. What it earns in this room would flatter balls that soon meet walls too tough for them.
+  const away = shown === 'away';
+  const hours = awayCap(game.state) / 3600;
+  setText($('mix-income-name'), away ? `Tokens in ${hours} h` : 'Tokens / sec');
+  setText($('mix-room-name'), away ? `Rooms in ${hours} h` : 'Time / room');
+  $('mix-gifts-row').hidden = !away;
+  if (away) {
+    const ahead = lookAhead(state, hours * 3600);
+    setText($('mix-income'), format(ahead.tokens));
+    setText($('mix-room'), formatCount(ahead.rooms));
+    setText($('mix-gifts'), nightGifts(ahead.rooms, hours * 3600, state.heavy / ballCountAt(state.levels.balls)).toFixed(1).replace('.0', ''));
+    return;
+  }
   for (const boosted of [false, true]) {
     const end = boosted ? '-boosted' : '';
     const time = secondsPerRoom(state, boosted);
-    // The away mix is for when the game is closed, so without the bonus for playing.
-    const income = incomePerSecond(state, boosted, shown === 'playing');
+    const income = incomePerSecond(state, boosted);
     setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
     setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : 'over a day');
   }

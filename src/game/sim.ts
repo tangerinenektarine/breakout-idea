@@ -548,6 +548,27 @@ export function fastForward(state: GameState, seconds: number): Progress {
 /** Shorter times away are counted without telling. */
 export const AWAY_NOTICED = 60;
 
+/**
+ * About what a time away brings, room by room and much faster than counting it out: walls get tougher
+ * on the way, so what you earn in this room says little about a whole night.
+ */
+export function lookAhead(state: GameState, seconds: number): { tokens: number; rooms: number } {
+  const start = roomOf(state);
+  const there = { ...state };
+  let [tokens, rooms, left] = [0, 0, seconds];
+  for (let layer = start; left > 0 && layer < start + MOST_AHEAD; layer++) {
+    there.walls = SIDES.map(() => ({ layer, hp: wallHealth(layer) })) as GameState['walls'];
+    const time = secondsPerRoom(there);
+    const part = Math.min(1, left / time);
+    tokens += incomePerSecond(there, false, false) * time * part;
+    if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * earnBonus(there);
+    rooms += part;
+    left -= time;
+  }
+  return { tokens: clamp(tokens), rooms: Math.floor(rooms) };
+}
+const MOST_AHEAD = 3000;
+
 export interface AwayReport extends Progress {
   /** How long it really was, in seconds, also what did not count. */
   away: number;
@@ -556,6 +577,10 @@ export interface AwayReport extends Progress {
   longer: boolean;
   /** Did the away mix take over? */
   awayMix: boolean;
+  /** Which part of its balls was heavy, and the rooms and seconds that they brought gifts for. */
+  heavy: number;
+  heavyRooms: number;
+  heavySeconds: number;
   /** Was a steel breaker used up? */
   breakerUsed: boolean;
   /** Stars earned. */
@@ -582,6 +607,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
   const awayMix = isUnlocked(state, 'heavy') && seconds > boosted;
   if (awayMix) useMix(state, 'away');
   if (awayMix && seconds >= AWAY_NOTICED) state.awayMet = true;
+  const share = awayMix ? state.heavy / ballCountAt(state.levels.balls) : 0;
   const rest = fastForward(state, seconds - boosted);
   Object.assign(state, { mix, heavy, collector, splitter });
   return {
@@ -594,6 +620,9 @@ export function catchUp(state: GameState, now: number): AwayReport {
     capped: away > cap,
     longer,
     awayMix,
+    heavy: share,
+    heavyRooms: rest.rooms,
+    heavySeconds: rest.seconds,
     breakerUsed: hadBreaker && state.breaker <= roomOf(state),
     stars: steelCleared(furthestRoom(state)) - starsBefore,
   };
