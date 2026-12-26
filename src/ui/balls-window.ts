@@ -1,11 +1,11 @@
 /** The window where you choose your kinds of balls. */
 import { ballCountAt, COLLECTOR_LEVEL_CURVE, FIRST_COLLECTOR, FIRST_HEAVY, firstCollector, firstHeavy, JUMP, JUMP_EVERY } from '../game/balance.ts';
-import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type Special, useMix, withMix } from '../game/kinds.ts';
+import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type MixBefore, rememberMix, restoreMix, type Special, useMix, withMix, withMixBefore } from '../game/kinds.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { awayCap } from '../game/perks.ts';
 import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLevelCost } from '../game/shop.ts';
 import { incomePerSecond, lookAhead, secondsPerRoom } from '../game/sim.ts';
-import { type MixId, roomOf } from '../game/state.ts';
+import { type GameState, type MixId, roomOf } from '../game/state.ts';
 import { nightGifts } from '../game/surprises.ts';
 import { giftTeam } from '../game/workshop.ts';
 import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
@@ -32,12 +32,12 @@ const drawLevels = () => {
   const { state } = game;
   const open = ballLevelsUnlocked(state);
   const best = bestBallLevel(state);
-  $('balls').classList.toggle('levels', open);
+  $('balls-tabs').hidden = !open;
   for (const id of KIND_IDS) {
     const button = levelButton(id);
-    const [level, cost, cheap] = button.children as unknown as HTMLElement[];
+    const [level, cost, cheap] = ['b', '.price', 'small'].map((part) => button.querySelector<HTMLElement>(part));
     const now = state.ballLevels[id];
-    button.hidden = !open;
+    button.hidden = id !== 'normal' && !isUnlocked(state, id);
     setText(level!, `${now < 1000 ? 'Level' : 'Lv'} ${now}`);
     setText(cost!, format(nextBallLevelCost(state, id), state.unit));
     // A kind that is behind catches up for a lower price. The others show how far away their next jump is.
@@ -53,60 +53,109 @@ const drawLevels = () => {
     button.setAttribute('aria-disabled', String(!can));
   }
 };
+/** The mixes as they were when the window opened, to compare with and to go back to. */
+let before: Record<MixId, MixBefore> | null = null;
+/** Which of the two tabs is open. The game remembers it until it is closed. */
+let tab: 'mix' | 'levels' = 'mix';
+/** Is there a kind of ball that was not there the last time? */
+let fresh = false;
+
+interface Figure { id: string; value: number; text: string; /** Is a lower one better? */ low?: boolean }
+/** What this mix does, as shown in the table. */
+function figures(state: GameState, away: boolean): Figure[] {
+  if (away) {
+    // The away mix is for a whole night. What it earns in this room would flatter balls that soon meet walls too tough for them.
+    const seconds = awayCap(state);
+    const ahead = lookAhead(state, seconds);
+    const gifts = nightGifts(ahead.rooms, seconds, state.heavy / ballCountAt(state.levels.balls), giftTeam(state));
+    return [
+      { id: 'mix-income', value: ahead.tokens, text: format(ahead.tokens, state.unit) },
+      { id: 'mix-room', value: ahead.rooms, text: formatCount(ahead.rooms) },
+      { id: 'mix-gifts', value: gifts, text: gifts.toFixed(1).replace('.0', '') },
+    ];
+  }
+  return [false, true].flatMap((boosted) => {
+    const end = boosted ? '-boosted' : '';
+    const time = secondsPerRoom(state, boosted);
+    const income = incomePerSecond(state, boosted);
+    return [
+      { id: `mix-income${end}`, value: income, text: income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit) },
+      { id: `mix-room${end}`, value: time, text: time < 86400 ? formatDuration(Math.max(1, time)) : 'over a day', low: true },
+    ];
+  });
+}
+
+const same = (a: GameState, b: GameState): boolean => SPECIALS.every((id) => a[id] === b[id]);
+
 const drawChoice = () => {
   const state = withMix(game.state, shown);
+  const away = shown === 'away';
   for (const id of ['playing', 'away'] as const) $(`use-${id}`).setAttribute('aria-pressed', String(shown === id));
-  // The mixes and talents come one after another, after the first special balls.
-  for (const id of ['mix-tabs', 'mix-note']) $(id).hidden = !game.state.awaySeen;
-  setText($('mix-note'), shown === game.state.mix ? 'The away mix takes over when you leave.'
-    : shown === 'away' ? 'For when you leave. Your game keeps the playing mix until then.' : 'Your game is using the away mix now.');
+  if (!ballLevelsUnlocked(state)) tab = 'mix';
+  for (const id of ['mix', 'levels'] as const) {
+    $(`show-${id}`).setAttribute('aria-pressed', String(tab === id));
+    $(`${id}-panel`).hidden = tab !== id;
+  }
+  // The away mix comes after the first special balls.
+  $('mix-tabs').hidden = !game.state.awaySeen;
+  $('mix-note').hidden = !fresh && !game.state.awaySeen;
+  $('mix-panel').classList.toggle('many', isUnlocked(state, 'splitter') && ballLevelsUnlocked(state));
+  setText($('mix-note'), fresh ? 'New balls: try 2 of them and watch the numbers.'
+    : shown === game.state.mix ? 'The away mix takes over when you leave.'
+    : away ? 'For when you leave. Your game keeps the playing mix until then.' : 'Your game is using the away mix now.');
   $('mix-use').hidden = !game.state.awaySeen || shown === game.state.mix;
-  setText($('mix-use'), shown === 'away' ? 'Use the away mix now' : 'Use the playing mix again');
-  $('mix').classList.toggle('away', shown === 'away');
+  setText($('mix-use'), away ? 'Use it now' : 'Use it again');
+  $('mix').classList.toggle('away', away);
   setText($('normal-count'), String(normalBalls(state)));
+  setText($('normal-about'), away ? 'Fast' : 'Fast, can be tripled');
   for (const id of SPECIALS) {
     $(`${id}-row`).hidden = !isUnlocked(state, id);
     slider(id).max = String(ballCountAt(state.levels.balls));
     slider(id).value = String(state[id]);
     setText($(`${id}-count`), String(state[id]));
   }
-  setText($('heavy-about'), shown === 'away' ? 'Hit hard, and bring gifts for the rooms they clear.' : state.runs === 0 && firstHeavy(roomOf(state)) > 1
-    ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : 'Slow, but hit much harder.');
-  setText($('collector-about'), state.runs === 0 && firstCollector(roomOf(state)) > 1
-    ? `Hit weakly, but get paid extra. Even more until room ${FIRST_COLLECTOR.until}.` : 'Hit weakly, but get paid extra.');
+  setText($('heavy-about'), away ? 'Slow, bring gifts' : state.runs === 0 && firstHeavy(roomOf(state)) > 1 ? `Extra strong to room ${FIRST_HEAVY.until}` : 'Slow, hits hard');
+  setText($('collector-about'), state.runs === 0 && firstCollector(roomOf(state)) > 1 ? `Extra pay to room ${FIRST_COLLECTOR.until}` : 'Weak, extra pay');
   drawLevels();
-  // The away mix is for a whole night. What it earns in this room would flatter balls that soon meet walls too tough for them.
-  const away = shown === 'away';
   const hours = awayCap(game.state) / 3600;
   setText($('mix-income-name'), away ? `Tokens in ${hours} h` : 'Tokens / sec');
   setText($('mix-room-name'), away ? `Rooms in ${hours} h` : 'Time / room');
   $('mix-gifts-row').hidden = !away;
-  if (away) {
-    const ahead = lookAhead(state, hours * 3600);
-    setText($('mix-income'), format(ahead.tokens, state.unit));
-    setText($('mix-room'), formatCount(ahead.rooms));
-    setText($('mix-gifts'), nightGifts(ahead.rooms, hours * 3600, state.heavy / ballCountAt(state.levels.balls), giftTeam(state)).toFixed(1).replace('.0', ''));
-    return;
-  }
-  for (const boosted of [false, true]) {
-    const end = boosted ? '-boosted' : '';
-    const time = secondsPerRoom(state, boosted);
-    const income = incomePerSecond(state, boosted);
-    setText($(`mix-income${end}`), income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit));
-    setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : 'over a day');
-  }
+  // Compared with the mix from when the window opened, in the room and with the levels of now.
+  const old = before && withMixBefore(game.state, shown, before[shown]);
+  const changed = !!old && !same(old, state);
+  const were = changed ? figures(old, away) : null;
+  figures(state, away).forEach(({ id, value, text, low }, i) => {
+    const was = were?.[i]!.value ?? value;
+    const up = value > was * 1.005 ? 1 : value < was * 0.995 ? -1 : 0;
+    const good = low ? -up : up;
+    const cell = $(id);
+    setText(cell, text);
+    cell.classList.toggle('better', good > 0);
+    cell.classList.toggle('worse', good < 0);
+    cell.title = good > 0 ? 'Better than before' : good < 0 ? 'Worse than before' : '';
+  });
+  setText($('mix-legend'), changed ? '▲ = better' : '');
+  $('mix-undo').setAttribute('aria-disabled', String(!changed));
 };
 const openBalls = () => {
   const { state } = game;
   // New balls first. The away mix has an announcement of its own after that.
   const newBalls = SPECIALS.some((id) => isUnlocked(state, id) && !state[`${id}Seen`]);
+  fresh = newBalls;
+  before = { playing: rememberMix(state, 'playing'), away: rememberMix(state, 'away') };
+  if (newBalls) tab = 'mix';
+  else if (ballLevelsUnlocked(state) && !state.ballLevelsSeen) tab = 'levels';
   if (isUnlocked(state, 'heavy')) state.heavySeen = true;
   if (isUnlocked(state, 'collector')) state.collectorSeen = true;
   if (isUnlocked(state, 'splitter')) state.splitterSeen = true;
   if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
   const explainAway = state.awayMet && !state.awaySeen && !newBalls;
   shown = explainAway ? 'away' : state.mix;
-  if (explainAway) state.awaySeen = true;
+  if (explainAway) {
+    state.awaySeen = true;
+    tab = 'mix';
+  }
   for (const id of KIND_IDS) levelButton(id).classList.remove('jumped'); // closing the window may have cut a flash short
   drawChoice();
   drawHud();
@@ -153,6 +202,19 @@ export function setUpBalls(): void {
       drawChoice();
     });
   }
+  for (const id of ['mix', 'levels'] as const) {
+    $(`show-${id}`).addEventListener('click', () => {
+      tab = id;
+      drawChoice();
+    });
+  }
+  $('mix-undo').addEventListener('click', () => {
+    if (!before) return;
+    restoreMix(game.state, shown, before[shown]);
+    persist();
+    drawChoice();
+    drawHud();
+  });
   $('mix-use').addEventListener('click', () => {
     useMix(game.state, shown);
     persist();

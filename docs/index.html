@@ -43,18 +43,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #back,#new-goals,#new-balls,#new-steel,#new-breaker,#new-late,#new-workshop,#new-stars,#new-run,#new-talents,#new-perk{position:absolute;left:50%;bottom:calc(var(--floor,0px) + 10px);transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 #new-run{padding-block:8px;white-space:pre;line-height:1.25}#menu-open{position:relative}
 #new-stars,#new-perk{background:var(--reward);color:var(--reward-text)}
-.kind{display:grid;grid-template-columns:94px 1fr 30px;gap:0 8px;align-items:center;margin-bottom:8px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span{grid-column:1/-1}.kind b:nth-of-type(2){grid-column:3;grid-row:1;text-align:right}.kind input{grid-column:2;grid-row:1}
-.tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--chosen);color:var(--chosen-text)}
-#mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix th[scope=row]{text-align:left}#mix.away :is(thead,th:nth-child(3),td:nth-child(3)){display:none}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 8px}
+.ball{display:block;flex:none;width:28px;height:28px}
+.kind{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 10px;align-items:center;margin-bottom:6px}.kind .about{white-space:nowrap}.kind b{font-size:16px;font-variant-numeric:tabular-nums}.kind .about span{margin-left:4px;color:var(--card-text);font-size:13px}.kind .count{min-width:26px;font-size:18px;text-align:right}.kind input{grid-column:2/4}#normal-row{min-height:34px}
+.tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.switch{padding:3px}.switch button{min-height:40px!important;font-size:15px}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--chosen);color:var(--chosen-text)}
+#mix{width:100%;margin-bottom:12px;padding:8px 12px;border-radius:14px;background:var(--ground);border-spacing:0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#mix th{color:var(--card-text);font-size:14px;font-weight:500}#mix :is(th[scope=row],#mix-legend){text-align:left}#mix.away :is(thead,th:nth-child(3),td:nth-child(3)){display:none}#mix td{font-size:16px;font-weight:800;padding:1px 0 1px 6px}#mix td::before{content:"";display:inline-block;width:0;height:0;margin-right:5px;border:5px solid transparent;border-width:0 5px;vertical-align:1px}#mix td.better::before{border-bottom:8px solid #6fe3b0}#mix td.worse::before{border-top:8px solid #ff8a80}#mix td.better{color:#a6f0cf}#mix td.worse{color:#ffb4ad}
+#mix-panel .pair button{margin-top:0}#mix-undo[aria-disabled=true]{opacity:.45}
 .kind input{display:block;width:100%;height:40px;margin:0;accent-color:var(--chosen);touch-action:none}
-#level-note{display:none}.levels #level-note{display:block}
-.levels .kind{grid-template-columns:minmax(0,1fr) auto 84px;gap:0 10px;margin-bottom:10px}.levels .kind>b:first-child{grid-column:1;grid-row:1}.levels .kind>b:nth-of-type(2){grid-column:2;grid-row:1}.levels .kind input{grid-column:1/3;grid-row:2}.levels .kind>span{grid-column:1/3;grid-row:3}
-.kind .level{grid-column:3;grid-row:1/4;align-self:center;margin:0;min-height:58px;padding:4px 2px;border-radius:12px;background:var(--fill);color:var(--card-text);font-size:14px;line-height:1.25;touch-action:manipulation;user-select:none;-webkit-user-select:none}.kind .level.can{background:var(--can);color:var(--can-text)}.kind .level b,.kind .level .price{color:inherit;font-size:14px}.level>*{display:block;white-space:nowrap}.level small{font-size:12px}.level .price::before{content:"";display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:50%;background:var(--coin);vertical-align:-1px}:is(.level,.buy).jumped{animation:jumped 1.1s ease-out}
-.next{display:flex;align-items:center;gap:4px;font-weight:800;line-height:1}.next[hidden]{display:none}.next>:first-child{flex:1;height:7px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.35)}.next i{display:block;height:100%;border-radius:4px;background:#fff;transform-origin:left}.next>:last-child{padding:2px 5px;border-radius:7px;background:#fff;color:#121316;font-size:12px}.buy .next{position:absolute;right:10px;bottom:9px;width:74px}.level .next{margin:3px 5px 0}.level .next>:last-child{padding:2px 3px;font-size:11px}
+button.level{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:3px 10px;align-items:center;margin:0 0 8px;min-height:64px;padding:8px 12px;background:var(--ground);color:var(--card-text);font-weight:500;text-align:left;touch-action:manipulation}.level.can{background:var(--can);color:var(--can-text)}.level .ball{grid-row:1/3}.level .who{color:inherit;font-weight:800}.level:not(.can) .who{color:var(--text)}.level .price{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.level b{grid-row:2;font-size:14px;font-weight:500;white-space:nowrap}.level small{grid-row:2;grid-column:3;font-size:13px}.level .next{grid-row:2;grid-column:3;width:min(120px,30vw)}.level .price::before{content:"";display:inline-block;width:12px;height:12px;margin-right:5px;border-radius:50%;background:var(--coin);vertical-align:-1px}:is(.level,.buy).jumped{animation:jumped 1.1s ease-out}#levels-panel p{font-size:14px}
+.next{display:flex;align-items:center;gap:4px;font-weight:800;line-height:1}.next[hidden]{display:none}.next>:first-child{flex:1;height:7px;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.35)}.next i{display:block;height:100%;border-radius:4px;background:#fff;transform-origin:left}.next>:last-child{padding:2px 5px;border-radius:7px;background:#fff;color:#121316;font-size:12px}.buy .next{position:absolute;right:10px;bottom:9px;width:74px}
 @keyframes jumped{0%,55%{background:#fff;color:#121316;transform:scale(1.08)}}
-@media (max-height:859px){.levels #level-note~p{display:none}}@media (max-height:799px){.levels .kind>span{display:none}}
-@media (max-height:700px){#run p{margin-bottom:8px;font-size:15px}#balls{--py:10px;--px:18px}#balls .top{margin-bottom:2px;padding-top:6px}#mix-use{min-height:44px;margin-top:4px}#balls .tabs,#mix{margin-bottom:8px}.kind{margin-bottom:2px}#balls p{margin-bottom:4px}}
-@media (max-height:660px){#balls p{display:none!important}.levels .kind{margin-bottom:4px}}
+@media (max-height:700px){#run p{margin-bottom:8px;font-size:15px}#balls{--py:10px;--px:18px}#balls .top{margin-bottom:2px;padding-top:6px}#mix-panel .pair button{min-height:44px}#balls .tabs,#mix{margin-bottom:6px}#mix{padding-block:5px}.kind{margin-bottom:0}#mix-panel p{margin-bottom:6px;font-size:14px}}
+@media (max-height:660px){.many #mix-note{display:none}}
 #goals-open{position:relative;overflow:hidden;flex:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:14px;background:var(--card);color:var(--card-text);font-size:14px;text-align:left}#goals-open>*{position:relative}#goals-open svg{flex:none}#goals-open .fill{position:absolute;inset:0;background:var(--fill);transform:scaleX(0);transform-origin:left}#goals-open .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#goals-open .count{white-space:nowrap;font-variant-numeric:tabular-nums}#goals-open .waiting{display:none}
 #goals-open.can{background:var(--reward);color:var(--reward-text);font-weight:800}#goals-open.can .fill{display:none}#goals-open .label{display:none}
 /* The buttons between the room and the shop. A lone goals button uses the whole row. */
@@ -107,13 +106,18 @@ dialog button.quiet{background:none;color:#ff8a80}
 .pair{display:flex;gap:8px}
 @media (max-width:374px),(orientation:landscape) and (max-width:700px){
 #workshop .tabs{padding:3px}#workshop .tabs button{font-size:13px;padding:0}#talents{--py:14px;--px:14px}#talents .tabs button{font-size:13px;padding:0 1px}
-#talents .tabs{gap:0;padding:3px}#talents .tabs button{font-size:14px}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .next{right:6px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
+#talents .tabs{gap:0;padding:3px}#talents .tabs button{font-size:14px}.kind{gap:0 7px}.kind .about b{font-size:15px}.kind .about span{margin-left:1px;font-size:12px}#normal-row{min-height:29px}.kind .count{min-width:22px}#mix{padding-inline:8px}#mix th{font-size:12.5px}#mix td{font-size:13px;padding-left:2px}#mix td::before{margin-right:3px;border-width:0 4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .next{right:6px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/6/2}#bar{grid-column:2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="shine" cx=".3" cy=".28" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#d3d9e3"/><stop offset=".7" stop-color="#8791a1"/><stop offset="1" stop-color="#59616f"/></radialGradient></defs>
+<symbol id="ball-normal" viewBox="0 0 28 28"><circle cx="14" cy="14" r="8" fill="#fff"/></symbol>
+<symbol id="ball-heavy" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" fill="url(#shine)"/></symbol>
+<symbol id="ball-collector" viewBox="0 0 28 28"><circle cx="14" cy="14" r="8" fill="#f5c542"/><path d="M12.4 9.5h3.2v9h-3.2z" fill="#7a5406"/></symbol>
+<symbol id="ball-splitter" viewBox="0 0 28 28"><path d="M13 5.5a8.5 8.5 0 0 0 0 17zM15 5.5a8.5 8.5 0 0 1 0 17z" fill="#6fe3b0"/></symbol></svg>
 <main id="app">
 <button id="test-open" type="button" hidden>Test mode</button>
 <header>
@@ -264,15 +268,24 @@ dialog button.quiet{background:none;color:#ff8a80}
 </dialog>
 <dialog id="balls" aria-labelledby="balls-title">
 <div class="top"><h2 id="balls-title" tabindex="-1" autofocus>Your balls</h2><button id="balls-close" type="button" class="cross" aria-label="Close"></button></div>
-<div id="mix-tabs" class="tabs"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
-<div class="kind"><b>Normal</b><b id="normal-count"></b><span>Pay up to 40% more while you play. Only these can be tripled.</span><button class="level" id="normal-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
-<div class="kind" id="heavy-row"><b>Heavy</b><b id="heavy-count"></b><span id="heavy-about"></span><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"><button class="level" id="heavy-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
-<div class="kind" id="collector-row"><b>Collector</b><b id="collector-count"></b><span id="collector-about"></span><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"><button class="level" id="collector-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
-<div class="kind" id="splitter-row"><b>Splitter</b><b id="splitter-count"></b><span>Two for 10 s after a wall breaks.</span><input id="splitter" type="range" min="0" step="1" aria-label="How many balls are splitters"><button class="level" id="splitter-level" type="button" hidden><b></b><span class="price"></span><small></small></button></div>
-<table id="mix"><thead><tr><td></td><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row" id="mix-income-name"></th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row" id="mix-room-name"></th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr><tr id="mix-gifts-row" hidden><th scope="row">Gifts from heavy balls</th><td id="mix-gifts"></td></tr></tbody></table>
-<p id="level-note">Levels add damage, and pay for collectors. A full bar gives the extra at its end: ×2 is double damage.</p>
+<div id="balls-tabs" class="tabs"><button id="show-mix" type="button">Mix</button><button id="show-levels" type="button">Levels</button></div>
+<div id="mix-panel">
+<div id="mix-tabs" class="tabs switch"><button id="use-playing" type="button">Playing</button><button id="use-away" type="button">Away</button></div>
+<div class="kind" id="normal-row"><svg class="ball" aria-hidden="true"><use href="#ball-normal"/></svg><div class="about"><b>Normal</b> <span id="normal-about"></span></div><b class="count" id="normal-count"></b></div>
+<div class="kind" id="heavy-row"><svg class="ball" aria-hidden="true"><use href="#ball-heavy"/></svg><div class="about"><b>Heavy</b> <span id="heavy-about"></span></div><b class="count" id="heavy-count"></b><input id="heavy" type="range" min="0" step="1" aria-label="How many balls are heavy"></div>
+<div class="kind" id="collector-row"><svg class="ball" aria-hidden="true"><use href="#ball-collector"/></svg><div class="about"><b>Collector</b> <span id="collector-about"></span></div><b class="count" id="collector-count"></b><input id="collector" type="range" min="0" step="1" aria-label="How many balls are collectors"></div>
+<div class="kind" id="splitter-row"><svg class="ball" aria-hidden="true"><use href="#ball-splitter"/></svg><div class="about"><b>Splitter</b> <span id="splitter-about">Splits in two</span></div><b class="count" id="splitter-count"></b><input id="splitter" type="range" min="0" step="1" aria-label="How many balls are splitters"></div>
+<table id="mix"><thead><tr><th id="mix-legend"></th><th scope="col">Normally</th><th scope="col">Tripled</th></tr></thead><tbody><tr><th scope="row" id="mix-income-name"></th><td id="mix-income"></td><td id="mix-income-boosted"></td></tr><tr><th scope="row" id="mix-room-name"></th><td id="mix-room"></td><td id="mix-room-boosted"></td></tr><tr id="mix-gifts-row" hidden><th scope="row">Gifts from heavy balls</th><td id="mix-gifts"></td></tr></tbody></table>
 <p id="mix-note"></p>
-<button id="mix-use" type="button" class="outline" hidden></button>
+<div class="pair"><button id="mix-undo" type="button" class="outline">Undo</button><button id="mix-use" type="button" class="outline" hidden></button></div>
+</div>
+<div id="levels-panel">
+<p id="level-note">Levels add damage, and pay for collectors. A full bar gives what stands at its end: ×2 is double damage.</p>
+<button class="level" id="normal-level" type="button"><svg class="ball" aria-hidden="true"><use href="#ball-normal"/></svg><span class="who">Normal</span><b></b><span class="price"></span><small></small></button>
+<button class="level" id="heavy-level" type="button"><svg class="ball" aria-hidden="true"><use href="#ball-heavy"/></svg><span class="who">Heavy</span><b></b><span class="price"></span><small></small></button>
+<button class="level" id="collector-level" type="button"><svg class="ball" aria-hidden="true"><use href="#ball-collector"/></svg><span class="who">Collector</span><b></b><span class="price"></span><small></small></button>
+<button class="level" id="splitter-level" type="button"><svg class="ball" aria-hidden="true"><use href="#ball-splitter"/></svg><span class="who">Splitter</span><b></b><span class="price"></span><small></small></button>
+</div>
 </dialog>
 <dialog id="test" aria-labelledby="test-title">
 <div class="top"><h2 id="test-title" tabindex="-1" autofocus>Test mode</h2><button id="test-close" type="button" class="cross" aria-label="Close"></button></div>
@@ -1018,10 +1031,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   var headStart = (state, kind) => kind === NORMAL && hasTalent(state, "breakthrough") ? BREAKTHROUGH : 0;
   var isJackpot = (state, kind, hit) => kind === COLLECTOR && hit % JACKPOT_EVERY === 0 && hasTalent(state, "jackpot");
   var breakPay = (state, kind) => kind === COLLECTOR && hasTalent(state, "findersFee") ? FINDERS_FEE : 1;
-  function wearPay(state, side, layer, before2, after, extra) {
+  function wearPay(state, side, layer, before3, after, extra) {
     const total = Math.round(wallReward(layer, state.levels.bounty, state.unit) * goldenPay(state, side, layer) * extra);
     const health = wallHealth(layer);
-    return paidByWear(total, after / health) - paidByWear(total, before2 / health);
+    return paidByWear(total, after / health) - paidByWear(total, before3 / health);
   }
   function restPay(state, side, kind, layer, extra) {
     const total = wallReward(layer, state.levels.bounty, state.unit) * goldenPay(state, side, layer) * extra;
@@ -1068,9 +1081,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     const health = wallHealth(wall.layer);
     const damage = full * (wall.hp > health * FRESH && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
     const extra = openPay(state, open);
-    const before2 = wall.hp;
+    const before3 = wall.hp;
     wall.hp -= damage;
-    let worn = grantTokens(state, wearPay(state, side, wall.layer, before2, wall.hp, extra), "wall");
+    let worn = grantTokens(state, wearPay(state, side, wall.layer, before3, wall.hp, extra), "wall");
     if (wall.hp > 0) {
       events.push({ type: "hit", side, at, share: damage / health, kind, worn, ...hit });
       return;
@@ -1109,13 +1122,13 @@ dialog button.quiet{background:none;color:#ff8a80}
       const { split, wallsBroken: wallsBroken2 } = state;
       let dt = Math.min(left, boosted ? boostTimeLeft(state) : left, split > 0 ? split : left);
       const timed = state.splitter > 0 ? balls.filter((b) => b.splitFor > 0).map((ball) => ({ ball, before: ball.splitFor })) : [];
-      for (const { before: before2 } of timed) dt = Math.min(dt, before2);
+      for (const { before: before3 } of timed) dt = Math.min(dt, before3);
       balls.forEach((ball, i) => {
         const kind = kindOfBall(state, i);
         moveBall(state, open, kind, ball, ballSpeed(state, kind, boosted) * dt, events);
       });
       if (boosted) state.boostSeconds = Math.max(0, state.boostSeconds - dt * boostDrain(state));
-      for (const { ball, before: before2 } of timed) if (ball.splitFor === before2) ball.splitFor = Math.max(0, before2 - dt);
+      for (const { ball, before: before3 } of timed) if (ball.splitFor === before3) ball.splitFor = Math.max(0, before3 - dt);
       if (state.wallsBroken === wallsBroken2) state.split = Math.max(0, split - dt);
       left -= dt;
     }
@@ -1175,13 +1188,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     return across / all;
   }
   var sum = (list) => list.reduce((a, b) => a + b, 0);
-  function damageRates(state, rates, fresh2) {
+  function damageRates(state, rates, fresh3) {
     const room = roomOf(state);
     return rates.map((rate, i) => {
       const kind = KIND_LIST[i];
       const strong = kind === NORMAL && hasTalent(state, "powerHit") ? 1 + (POWER_HIT - 1) / POWER_HIT_EVERY : 1;
       const shock = isHeavy(kind) && hasTalent(state, "shockwave") ? 1 + SHOCKWAVE : 1;
-      return rate * hitDamage(state, kind, room) * strong * shock * (fresh2 && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
+      return rate * hitDamage(state, kind, room) * strong * shock * (fresh3 && strikesFirst(state, kind) ? FIRST_STRIKE : 1);
     });
   }
   function breakShares(state, rates) {
@@ -1250,9 +1263,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     const hurt = (side, k, full) => {
       const wall = state.walls[side];
       const kind = KIND_LIST[k];
-      const before2 = wall.hp;
+      const before3 = wall.hp;
       wall.hp -= first[k] > 1 && wall.hp > wallHealth(wall.layer) * FRESH ? full * first[k] : full;
-      tokens += grantTokens(state, wearPay(state, side, wall.layer, before2, wall.hp, night), "wall");
+      tokens += grantTokens(state, wearPay(state, side, wall.layer, before3, wall.hp, night), "wall");
       if (wall.hp > 0) return;
       tokens += grantTokens(state, restPay(state, side, kind, wall.layer, night), "wall");
       if (isGolden(state, side, wall.layer)) golden += 1;
@@ -1348,10 +1361,10 @@ dialog button.quiet{background:none;color:#ff8a80}
         cleared = 0;
       }
       if (passed >= nextVisit(bought)) {
-        const before2 = state.tokens + tokens - spent;
-        there.tokens = before2;
+        const before3 = state.tokens + tokens - spent;
+        there.tokens = before3;
         buyAtNight(there);
-        spent += before2 - there.tokens;
+        spent += before3 - there.tokens;
         bought += 1;
       }
     }
@@ -1943,6 +1956,21 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (index < state.heavy + state.splitter || index >= balls) return SPLITTER;
     return index >= balls - state.collector ? COLLECTOR : NORMAL;
   }
+  var rememberMix = (state, id) => ({ mix: state.mixes[id] && { ...state.mixes[id] }, refill: state.refill });
+  function restoreMix(state, id, { mix, refill }) {
+    if (id === "away") state.mixes.away = mix && { ...mix };
+    else {
+      state.mixes.playing = { ...mix };
+      state.refill = refill;
+    }
+    if (state.mix === id) applyMix(state);
+  }
+  function withMixBefore(state, id, before3) {
+    const other = { ...state, mixes: { ...state.mixes } };
+    restoreMix(other, id, before3);
+    useMix(other, id);
+    return other;
+  }
 
   // src/game/goals.ts
   var goal = (sort, metric, n, from = 0) => ({ id: `${metric}${n}`, sort, metric, goal: n, from });
@@ -2083,8 +2111,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     const metrics = [...others, ...aside ? [aside] : []].map(metricOf);
     const pick = (list) => {
       const can = list.filter((g) => fits(state, g) && !metrics.some((m) => m === g.metric || opposite(m, g.metric)) && (sorts.has("itself") || g.sort === "itself"));
-      const fresh2 = can.filter((g) => !skipped.includes(g.id));
-      const from = fresh2.length > 0 ? fresh2 : can.sort((a, b) => skipped.indexOf(a.id) - skipped.indexOf(b.id));
+      const fresh3 = can.filter((g) => !skipped.includes(g.id));
+      const from = fresh3.length > 0 ? fresh3 : can.sort((a, b) => skipped.indexOf(a.id) - skipped.indexOf(b.id));
       return from.find((g) => !sorts.has(g.sort)) ?? from[0];
     };
     const first = pick(GOALS.filter((g) => !done.includes(g.id) && !not.includes(g.id)));
@@ -2100,12 +2128,12 @@ dialog button.quiet{background:none;color:#ff8a80}
   var tens = (n) => Math.ceil(n / 10 - 1e-9) * 10;
   var recordRoom = (furthest) => tens((furthest + 1) * RUN_RECORD);
   function runGoal(state, done) {
-    const before2 = state.furthest + 1;
+    const before3 = state.furthest + 1;
     const choices = [{ id: "runTry", goal: 5 }, { id: "runKinds", goal: 20 }];
     if (state.runs % 2 === 0) choices.reverse();
     const others = state.goals.open.filter((g) => !g.run).map(metricOf);
     const second5 = choices.find((c) => !others.some((m) => m === byId.get(c.id).metric || opposite(m, byId.get(c.id).metric))) ?? choices[0];
-    const { id, goal: goal2 } = [{ id: "runStart", goal: tens(before2 * 0.2) }, second5, { id: "runHalf", goal: tens(before2 * 0.6) }, { id: "runRecord", goal: recordRoom(state.furthest) }][done];
+    const { id, goal: goal2 } = [{ id: "runStart", goal: tens(before3 * 0.2) }, second5, { id: "runHalf", goal: tens(before3 * 0.6) }, { id: "runRecord", goal: recordRoom(state.furthest) }][done];
     return { id, goal: goal2, have: 0, again: false, run: true };
   }
   var runGoalsLeft = (state) => state.runs > 0 && state.goals.runDone < RUN_GOAL_COUNT;
@@ -2272,8 +2300,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       const goal2 = nextGoal(state, next, not);
       next.push(old.find((g) => g.id === goal2.id && g.again === goal2.again) ?? goal2);
     }
-    const fresh2 = next.filter(canReplace).map((g) => ({ ...g, double: true }));
-    goals.open = Array.from({ length: slotsOf(goals) }, (_, i) => goals.open[i] && !canReplace(goals.open[i]) ? goals.open[i] : fresh2.shift());
+    const fresh3 = next.filter(canReplace).map((g) => ({ ...g, double: true }));
+    goals.open = Array.from({ length: slotsOf(goals) }, (_, i) => goals.open[i] && !canReplace(goals.open[i]) ? goals.open[i] : fresh3.shift());
   }
   function replace(state, slot, last) {
     const { open } = state.goals;
@@ -2403,8 +2431,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (hasSpent(state)) {
       const now = secondsPerRoom({ ...plainly(state), workshop: { ...state.workshop, fastTrack: 0 } });
       state.paces[part] = Math.min(state.paces[part] ?? Infinity, now);
-      const before2 = state.paces.slice(0, Math.max(0, part - GUIDE.rooms / GUIDE.every) + 1).reverse().find((pace) => pace > 0);
-      slower = before2 !== void 0 && state.paces[part] >= GUIDE.slower * before2;
+      const before3 = state.paces.slice(0, Math.max(0, part - GUIDE.rooms / GUIDE.every) + 1).reverse().find((pace) => pace > 0);
+      slower = before3 !== void 0 && state.paces[part] >= GUIDE.slower * before3;
     }
     const late = state.runs === 0 ? state.thinWalls || room >= GUIDE.latest : state.thinWalls || nextBonus(state) >= GUIDE.surely * state.bonus;
     if (!isRealStep(state) || !(slower || late)) return;
@@ -2537,18 +2565,18 @@ dialog button.quiet{background:none;color:#ff8a80}
     return spare ? { state: spare.state, isNew: false } : { state: newGame(now), isNew: true };
   }
   var tabKey = (key) => `${key}/tab`;
-  function claim(store3, tab2, key = GAME_KEY) {
+  function claim(store3, tab3, key = GAME_KEY) {
     try {
-      store3?.setItem(tabKey(key), tab2);
-      return store3?.getItem(tabKey(key)) === tab2;
+      store3?.setItem(tabKey(key), tab3);
+      return store3?.getItem(tabKey(key)) === tab3;
     } catch {
       return false;
     }
   }
-  function takenOver(store3, tab2, key = GAME_KEY) {
+  function takenOver(store3, tab3, key = GAME_KEY) {
     try {
       const owner = store3?.getItem(tabKey(key));
-      return !!owner && owner !== tab2;
+      return !!owner && owner !== tab3;
     } catch {
       return false;
     }
@@ -4209,12 +4237,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     const { state } = game;
     const open = ballLevelsUnlocked(state);
     const best = bestBallLevel(state);
-    $("balls").classList.toggle("levels", open);
+    $("balls-tabs").hidden = !open;
     for (const id of KIND_IDS) {
       const button2 = levelButton(id);
-      const [level, cost, cheap] = button2.children;
+      const [level, cost, cheap] = ["b", ".price", "small"].map((part) => button2.querySelector(part));
       const now = state.ballLevels[id];
-      button2.hidden = !open;
+      button2.hidden = id !== "normal" && !isUnlocked(state, id);
       setText(level, `${now < 1e3 ? "Level" : "Lv"} ${now}`);
       setText(cost, format(nextBallLevelCost(state, id), state.unit));
       const behind = now < best;
@@ -4229,54 +4257,95 @@ dialog button.quiet{background:none;color:#ff8a80}
       button2.setAttribute("aria-disabled", String(!can));
     }
   };
+  var before = null;
+  var tab2 = "mix";
+  var fresh2 = false;
+  function figures(state, away) {
+    if (away) {
+      const seconds = awayCap(state);
+      const ahead = lookAhead(state, seconds);
+      const gifts = nightGifts(ahead.rooms, seconds, state.heavy / ballCountAt(state.levels.balls), giftTeam(state));
+      return [
+        { id: "mix-income", value: ahead.tokens, text: format(ahead.tokens, state.unit) },
+        { id: "mix-room", value: ahead.rooms, text: formatCount(ahead.rooms) },
+        { id: "mix-gifts", value: gifts, text: gifts.toFixed(1).replace(".0", "") }
+      ];
+    }
+    return [false, true].flatMap((boosted) => {
+      const end = boosted ? "-boosted" : "";
+      const time = secondsPerRoom(state, boosted);
+      const income = incomePerSecond(state, boosted);
+      return [
+        { id: `mix-income${end}`, value: income, text: income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit) },
+        { id: `mix-room${end}`, value: time, text: time < 86400 ? formatDuration(Math.max(1, time)) : "over a day", low: true }
+      ];
+    });
+  }
+  var same = (a, b) => SPECIALS.every((id) => a[id] === b[id]);
   var drawChoice = () => {
     const state = withMix(game.state, shown);
+    const away = shown === "away";
     for (const id of ["playing", "away"]) $(`use-${id}`).setAttribute("aria-pressed", String(shown === id));
-    for (const id of ["mix-tabs", "mix-note"]) $(id).hidden = !game.state.awaySeen;
-    setText($("mix-note"), shown === game.state.mix ? "The away mix takes over when you leave." : shown === "away" ? "For when you leave. Your game keeps the playing mix until then." : "Your game is using the away mix now.");
+    if (!ballLevelsUnlocked(state)) tab2 = "mix";
+    for (const id of ["mix", "levels"]) {
+      $(`show-${id}`).setAttribute("aria-pressed", String(tab2 === id));
+      $(`${id}-panel`).hidden = tab2 !== id;
+    }
+    $("mix-tabs").hidden = !game.state.awaySeen;
+    $("mix-note").hidden = !fresh2 && !game.state.awaySeen;
+    $("mix-panel").classList.toggle("many", isUnlocked(state, "splitter") && ballLevelsUnlocked(state));
+    setText($("mix-note"), fresh2 ? "New balls: try 2 of them and watch the numbers." : shown === game.state.mix ? "The away mix takes over when you leave." : away ? "For when you leave. Your game keeps the playing mix until then." : "Your game is using the away mix now.");
     $("mix-use").hidden = !game.state.awaySeen || shown === game.state.mix;
-    setText($("mix-use"), shown === "away" ? "Use the away mix now" : "Use the playing mix again");
-    $("mix").classList.toggle("away", shown === "away");
+    setText($("mix-use"), away ? "Use it now" : "Use it again");
+    $("mix").classList.toggle("away", away);
     setText($("normal-count"), String(normalBalls(state)));
+    setText($("normal-about"), away ? "Fast" : "Fast, can be tripled");
     for (const id of SPECIALS) {
       $(`${id}-row`).hidden = !isUnlocked(state, id);
       slider(id).max = String(ballCountAt(state.levels.balls));
       slider(id).value = String(state[id]);
       setText($(`${id}-count`), String(state[id]));
     }
-    setText($("heavy-about"), shown === "away" ? "Hit hard, and bring gifts for the rooms they clear." : state.runs === 0 && firstHeavy(roomOf(state)) > 1 ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : "Slow, but hit much harder.");
-    setText($("collector-about"), state.runs === 0 && firstCollector(roomOf(state)) > 1 ? `Hit weakly, but get paid extra. Even more until room ${FIRST_COLLECTOR.until}.` : "Hit weakly, but get paid extra.");
+    setText($("heavy-about"), away ? "Slow, bring gifts" : state.runs === 0 && firstHeavy(roomOf(state)) > 1 ? `Extra strong to room ${FIRST_HEAVY.until}` : "Slow, hits hard");
+    setText($("collector-about"), state.runs === 0 && firstCollector(roomOf(state)) > 1 ? `Extra pay to room ${FIRST_COLLECTOR.until}` : "Weak, extra pay");
     drawLevels();
-    const away = shown === "away";
     const hours2 = awayCap(game.state) / 3600;
     setText($("mix-income-name"), away ? `Tokens in ${hours2} h` : "Tokens / sec");
     setText($("mix-room-name"), away ? `Rooms in ${hours2} h` : "Time / room");
     $("mix-gifts-row").hidden = !away;
-    if (away) {
-      const ahead = lookAhead(state, hours2 * 3600);
-      setText($("mix-income"), format(ahead.tokens, state.unit));
-      setText($("mix-room"), formatCount(ahead.rooms));
-      setText($("mix-gifts"), nightGifts(ahead.rooms, hours2 * 3600, state.heavy / ballCountAt(state.levels.balls), giftTeam(state)).toFixed(1).replace(".0", ""));
-      return;
-    }
-    for (const boosted of [false, true]) {
-      const end = boosted ? "-boosted" : "";
-      const time = secondsPerRoom(state, boosted);
-      const income = incomePerSecond(state, boosted);
-      setText($(`mix-income${end}`), income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit));
-      setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : "over a day");
-    }
+    const old = before && withMixBefore(game.state, shown, before[shown]);
+    const changed2 = !!old && !same(old, state);
+    const were = changed2 ? figures(old, away) : null;
+    figures(state, away).forEach(({ id, value, text: text2, low }, i) => {
+      const was = were?.[i].value ?? value;
+      const up = value > was * 1.005 ? 1 : value < was * 0.995 ? -1 : 0;
+      const good = low ? -up : up;
+      const cell = $(id);
+      setText(cell, text2);
+      cell.classList.toggle("better", good > 0);
+      cell.classList.toggle("worse", good < 0);
+      cell.title = good > 0 ? "Better than before" : good < 0 ? "Worse than before" : "";
+    });
+    setText($("mix-legend"), changed2 ? "▲ = better" : "");
+    $("mix-undo").setAttribute("aria-disabled", String(!changed2));
   };
   var openBalls = () => {
     const { state } = game;
     const newBalls = SPECIALS.some((id) => isUnlocked(state, id) && !state[`${id}Seen`]);
+    fresh2 = newBalls;
+    before = { playing: rememberMix(state, "playing"), away: rememberMix(state, "away") };
+    if (newBalls) tab2 = "mix";
+    else if (ballLevelsUnlocked(state) && !state.ballLevelsSeen) tab2 = "levels";
     if (isUnlocked(state, "heavy")) state.heavySeen = true;
     if (isUnlocked(state, "collector")) state.collectorSeen = true;
     if (isUnlocked(state, "splitter")) state.splitterSeen = true;
     if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
     const explainAway = state.awayMet && !state.awaySeen && !newBalls;
     shown = explainAway ? "away" : state.mix;
-    if (explainAway) state.awaySeen = true;
+    if (explainAway) {
+      state.awaySeen = true;
+      tab2 = "mix";
+    }
     for (const id of KIND_IDS) levelButton(id).classList.remove("jumped");
     drawChoice();
     drawHud();
@@ -4298,10 +4367,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (const id of KIND_IDS) {
       const button2 = levelButton(id);
       onTapOrHold(button2, (times2) => {
-        const before2 = game.state.ballLevels[id];
+        const before3 = game.state.ballLevels[id];
         for (let n = times2 < 10 ? 1 : 3; n > 0 && levelBall(game.state, id); n--) if (game.state.ballLevels[id] % JUMP_EVERY === 0) break;
         const now = game.state.ballLevels[id];
-        if (now === before2) return true;
+        if (now === before3) return true;
         const jumped = now % JUMP_EVERY === 0;
         hearTap(jumped ? "milestone" : "buy");
         persist();
@@ -4320,6 +4389,19 @@ dialog button.quiet{background:none;color:#ff8a80}
         drawChoice();
       });
     }
+    for (const id of ["mix", "levels"]) {
+      $(`show-${id}`).addEventListener("click", () => {
+        tab2 = id;
+        drawChoice();
+      });
+    }
+    $("mix-undo").addEventListener("click", () => {
+      if (!before) return;
+      restoreMix(game.state, shown, before[shown]);
+      persist();
+      drawChoice();
+      drawHud();
+    });
     $("mix-use").addEventListener("click", () => {
       useMix(game.state, shown);
       persist();
@@ -4342,10 +4424,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     window.addEventListener("pointermove", (e) => {
       if (!fingers.has(e.pointerId)) return;
-      const before2 = spread();
+      const before3 = spread();
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const after = spread();
-      if (before2 > 10 && after > 10) zoomBy((after / before2) ** 2);
+      if (before3 > 10 && after > 10) zoomBy((after / before3) ** 2);
     });
     for (const type of ["pointerup", "pointercancel"]) {
       window.addEventListener(type, (e) => fingers.delete(e.pointerId));
@@ -4420,8 +4502,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     },
     thirdBoost: (_s, _n, more2) => more2 ? "Choose each boost of a run out of three instead of two." : "You choose each boost of a run out of three."
   };
-  var before = null;
-  var changed = () => before !== null && TOOLS.some((id) => game.state.workshop[id] !== before[id]);
+  var before2 = null;
+  var changed = () => before2 !== null && TOOLS.some((id) => game.state.workshop[id] !== before2[id]);
   var shelves = Object.keys(SHELVES);
   var shelf = "start";
   var NAMES2 = {
@@ -4452,8 +4534,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("workshop-left"), formatCount(keystonesLeft(state)));
     $("workshop-have").setAttribute("aria-label", `You have ${stoneCount(keystonesLeft(state))}`);
     for (const each of shelves) {
-      const tab2 = $(`shelf-${each}`);
-      tab2.setAttribute("aria-pressed", String(each === shelf));
+      const tab3 = $(`shelf-${each}`);
+      tab3.setAttribute("aria-pressed", String(each === shelf));
     }
     for (const id of TOOLS) {
       const button2 = $(`tool-${id}`);
@@ -4479,7 +4561,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function openWorkshop() {
     if (!workshopOpen(game.state)) return;
     game.state.workshopSeen = true;
-    before = { ...game.state.workshop };
+    before2 = { ...game.state.workshop };
     persist();
     draw2();
     drawHud();
@@ -4503,7 +4585,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       });
     }
     change("workshop-undo", () => {
-      if (before) game.state.workshop = { ...before };
+      if (before2) game.state.workshop = { ...before2 };
     });
     change("workshop-buying", () => {
       game.state.buying = !game.state.buying;
@@ -4518,7 +4600,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     stayWhile("workshop", changed);
     dialog5.addEventListener("close", () => {
-      before = null;
+      before2 = null;
       if (takeShortcut(game.state)) replaceGame(game.state);
       refresh();
     });
@@ -4660,10 +4742,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("talent-next"), `Clear room ${formatCount(next)} for the next point.`);
     if (!branchOpen(state, branch)) branch = "normal";
     for (const id of BRANCHES) {
-      const tab2 = $(`branch-${id}`);
-      tab2.hidden = !branchOpen(state, id);
-      tab2.setAttribute("aria-pressed", String(id === branch));
-      tab2.classList.toggle("dot", talentWaiting(state, [id]));
+      const tab3 = $(`branch-${id}`);
+      tab3.hidden = !branchOpen(state, id);
+      tab3.setAttribute("aria-pressed", String(id === branch));
+      tab3.classList.toggle("dot", talentWaiting(state, [id]));
       $(`tree-${id}`).hidden = id !== branch;
     }
     for (const { talent, root, cost, text: text2 } of cards3) {
