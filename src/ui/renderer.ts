@@ -153,9 +153,9 @@ export class Renderer {
     }
   }
 
-  /** A large line in the room for a moment. */
-  announce(text: string): void {
-    this.popups.push({ x: ROOM_W / 2, y: 28, text, life: 2.6, size: 9 });
+  /** Large lines in the room for a moment. */
+  announce(...lines: string[]): void {
+    lines.forEach((text, i) => this.popups.push({ x: ROOM_W / 2, y: 28 + 11 * i, text, life: 2.6, size: Math.min(9, 155 / text.length) }));
   }
 
   private burst(side: Side, at: number, count: number, color: string, spread: number): void {

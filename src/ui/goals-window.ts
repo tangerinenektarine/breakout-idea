@@ -73,7 +73,7 @@ function paused(open: OpenGoal): string {
 const cards = Array.from({ length: MOST_OPEN_GOALS }, (_, slot) => {
   const root = document.createElement('div');
   root.className = 'goal';
-  root.innerHTML = '<b></b><span class="bar"><span></span></span><small></small><button type="button"></button>';
+  root.innerHTML = '<b></b><span class="bar"><span></span></span><small></small><button type="button" class="act"></button>';
   const [name, bar, about, act] = root.children as unknown as [HTMLElement, HTMLElement, HTMLElement, HTMLButtonElement];
   act.addEventListener('click', () => {
     sure = false;
@@ -90,9 +90,50 @@ const cards = Array.from({ length: MOST_OPEN_GOALS }, (_, slot) => {
     drawHud();
     if (open.run && perkOffer(game.state)) openPerks();
   });
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.click(); });
+  root.addEventListener('click', (e) => {
+    if (e.target === act) return;
+    const open = game.state.goals.open[slot];
+    const to = open && goesTo(open);
+    if (!to) return;
+    dialog.close();
+    $(to).click();
+  });
   $('goal-list').append(root);
   return { root, name, fill: bar.firstElementChild as HTMLElement, about, act };
 });
+
+/** A second tap this soon after collecting is a double tap, and opens nothing. */
+const NO_OPEN_MS = 700;
+
+/** Collects all that are done and shows in the room what they gave. A boost still has to be chosen, so that opens its window. */
+function collectAll(): void {
+  const { state } = game;
+  const done = state.goals.open.flatMap((open, slot) => (isDone(open) ? [slot] : []));
+  const got = { bonus: 0, tokens: 0, stars: 0 };
+  let boost = false;
+  for (const slot of done) {
+    boost ||= !!state.goals.open[slot]!.run;
+    const reward = collectGoal(state, slot)!;
+    got.bonus += reward.bonus;
+    got.tokens += reward.tokens;
+    if (reward.star) got.stars += 1;
+  }
+  collectedAt = performance.now();
+  renderer.announce(...[
+    got.bonus > 0 && `+${percent(got.bonus)} tokens for good`,
+    got.tokens > 0 && `+${format(got.tokens, state.unit)} tokens`,
+    got.stars > 0 && `★ You got ${got.stars === 1 ? 'a star' : starCount(got.stars)}`,
+  ].filter((line) => line !== false));
+  hearTap('milestone');
+  persist();
+  drawHud();
+  if (boost && perkOffer(state)) openPerks();
+}
+
+/** Some goals are done in another window. A tap on them opens it. */
+const ELSEWHERE: Partial<Record<Metric, string>> = { star: 'stars-open', talent: 'talents-open', breaker: 'where' };
+const goesTo = (open: OpenGoal): string | undefined => (isDone(open) ? undefined : ELSEWHERE[metricOf(open)]);
 
 /** The one to show in the room: a finished one, or else the one that is furthest. */
 const nearest = (list: readonly OpenGoal[]): OpenGoal | undefined =>
@@ -112,7 +153,7 @@ export function drawGoals(): void {
   setText(button.querySelector('.count')!, waiting > 0 ? 'Collect' : progress(shown));
   setText(button.querySelector('.waiting')!, waiting > 0 ? String(waiting) : '');
   button.querySelector<HTMLElement>('.fill')!.style.transform = `scaleX(${shown.have / shown.goal})`;
-  button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done` : `Goals. ${text(shown)}: ${progress(shown)}`;
+  button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done. Collect` : `Goals. ${text(shown)}: ${progress(shown)}`;
 
   if (!dialog.open) return;
   setText($('goals-bonus'), `+${percent(goalBonus(state) - 1)} tokens`);
@@ -123,6 +164,10 @@ export function drawGoals(): void {
     const done = isDone(open);
     root.classList.toggle('done', done);
     root.classList.toggle('run', !!open.run);
+    const to = goesTo(open);
+    root.classList.toggle('go', !!to);
+    name.role = to ? 'link' : null;
+    name.tabIndex = to ? 0 : -1;
     setText(name, text(open));
     fill.style.transform = `scaleX(${open.have / open.goal})`;
     setText(about, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ''}${progress(open)} · ${open.double ? 'double: ' : ''}${(!done && paused(open)) || rewardText(open)}`);
@@ -141,7 +186,7 @@ export function drawGoals(): void {
   const count = unfinished(state);
   const boostRoom = nextPerkRoom(state);
   setText($('goals-swap'), sure ? `${count === 1 ? 'Another goal that gives' : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.`
-    : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : boostRoom !== null ? `Next boost to choose in room ${formatCount(boostRoom)}. ` : goals.aside ? 'One goal waits until the four of this run are done. ' : ''}${goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.'}`);
+    : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : boostRoom !== null ? `Next boost to choose in room ${formatCount(boostRoom)}. ` : ''}${goals.swap ? 'You can swap one goal for free.' : 'Collect a goal, and you can swap one again.'}`);
 }
 
 export function setUpGoals(): void {
@@ -152,7 +197,12 @@ export function setUpGoals(): void {
     dialog.showModal();
     drawHud();
   };
-  button.addEventListener('click', open);
+  button.addEventListener('click', () => {
+    const { goals } = game.state;
+    // The first time, the window explains what goals are.
+    if (goals.seen && goals.open.some(isDone)) collectAll();
+    else if (performance.now() - collectedAt > NO_OPEN_MS) open();
+  });
   $('new-goals').addEventListener('click', open);
   fresh.addEventListener('click', () => {
     if (!canUseStars(game.state, 'newGoals')) return;
