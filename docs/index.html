@@ -153,12 +153,12 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="run-title">New run</h2>
 <div class="big"><span class="coin"></span><span id="run-bonus"></span></div>
 <p id="run-what"></p>
+<p id="run-goals"><b>You get</b> up to <span id="run-most"></span> boosts, such as harder hits or cheaper upgrades: each time you choose one of two. And four new goals, with a star for room <span id="run-record"></span>.</p>
 <div id="run-terms">
-<p><b>You lose</b> your tokens, upgrades, ball levels<span id="run-boosts">, boosts of this run</span> and the rooms you cleared.</p>
-<p><b>You keep</b> your stars, goals, talents, mixes, kinds of balls and furthest room (<span id="run-furthest"></span>).<span id="run-breaker"> Your steel breaker waits for the first steel walls.</span></p>
+<p><b>You go back</b> to room 1, and lose your tokens, upgrades<span id="run-boosts">, boosts of this run</span> and ball levels.</p>
+<p><b>You keep</b> your stars, goals, talents, mixes, kinds of balls and record.<span id="run-breaker"> Your steel breaker waits for the first steel walls.</span></p>
 </div>
-<p id="run-goals"><b>You get</b> four goals for this run, each with a boost to choose, and a star for reaching room <span id="run-record"></span>.</p>
-<p id="run-hint">This is only a small step up. Play further first, and a new run gives you much more.</p>
+<p id="run-hint">This is only a small step up. Play further first to get much more.</p>
 <button id="run-start" type="button">Start a new run</button>
 <button id="run-close" type="button" class="plain">Not now</button>
 </dialog>
@@ -3338,6 +3338,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawSurprise();
     const balls = isUnlocked(state, "collector") && !state.collectorSeen && !state.heavySeen ? "New: two kinds of balls" : isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : isUnlocked(state, "splitter") && !state.splitterSeen ? "New: splitters" : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? "New: ball levels" : mixes && !state.awaySeen ? "New: away mix" : "";
     if (balls) setText($("new-balls"), balls);
+    setText($("new-run"), `New run: ×${nextBonus(state)} tokens`);
     setText($("new-goals"), state.runs > 0 ? "New: goals for this run" : "New: goals");
     const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : canStartNewRun(state) && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
     for (const id of ["new-perk", "new-goals", "new-balls", "new-steel", "new-breaker", "new-stars", "new-run", "new-talents"]) $(id).hidden = id !== news || renderer.zoomedOut;
@@ -3658,10 +3659,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     const { state } = game;
     const can = canStartNewRun(state);
     const bonus = nextBonus(state);
+    const record = formatCount(furthestRoom(state) + 1);
     setText($("run-bonus"), `×${bonus} tokens`);
-    setText($("run-what"), !can ? `This is your bonus on all tokens you earn. Clear room ${formatCount(roomForMoreThan(state.bonus))} to make it bigger with a new run.` : state.runs === 0 ? `Go back to room 1, and earn ${bonus} times the tokens from then on. For good.` : `Go back to room 1, and earn ×${bonus} from then on instead of ×${state.bonus}. For good.`);
+    setText($("run-what"), !can ? `This is your bonus on all tokens you earn. Clear room ${formatCount(roomForMoreThan(state.bonus))} to make it bigger with a new run.` : state.runs === 0 ? `Race back to room ${record}, and go further than ever: you earn ${bonus} times the tokens, for good.` : `Get back to room ${record} faster, and go further than ever: you earn ×${bonus} instead of ×${state.bonus}, for good.`);
+    setText($("run-most"), String(MAX_PERKS));
     $("run-terms").hidden = !can;
-    setText($("run-furthest"), formatCount(furthestRoom(state) + 1));
     setText($("run-record"), formatCount(recordRoom(furthestRoom(state))));
     const notChosen = perksWaiting(state) + state.goals.open.filter((g) => g.run && isDone(g)).length;
     $("run-boosts").hidden = state.perks.length + notChosen === 0;

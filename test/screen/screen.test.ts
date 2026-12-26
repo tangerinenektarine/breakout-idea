@@ -721,7 +721,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }, async ({ page, text, tap }) => {
     await tap('#menu-open');
     await tap('#run-open');
-    assert.match(await text('#run-terms'), /ball levels, boosts of this run \(3 not chosen yet\) and the rooms/, 'two that wait, and one of a goal that is done');
+    assert.match(await text('#run-terms'), /upgrades, boosts of this run \(3 not chosen yet\) and ball levels\./, 'two that wait, and one of a goal that is done');
     assert.ok(await page.isVisible('#run-start'));
   }));
 
@@ -874,10 +874,12 @@ describe('on a phone', { concurrency: 3 }, () => {
   test('a new run is announced, explained and takes two taps', () => withPhone({
     save: gameAt(312, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, tokens: 1e15 }),
   }, async ({ page, text, tap, tapAgain, saved }) => {
-    assert.equal(await text('#new-run'), 'New: start a new run');
+    assert.equal(await text('#new-run'), 'New run: ×3 tokens');
     await tap('#new-run');
     assert.equal(await text('#run-bonus'), '×3 tokens');
-    assert.match(await text('#run-terms'), /You lose your tokens, upgrades.*You keep your stars.*furthest room \(31\d\)/s);
+    assert.match(await text('#run-what'), /^Race back to room 31\d, and go further than ever: you earn 3 times the tokens, for good\.$/, 'first why, then what it costs');
+    assert.match(await text('#run-goals'), /^You get up to 12 boosts, .* with a star for room 3\d\d\.$/);
+    assert.match(await text('#run-terms'), /You go back to room 1, and lose your tokens, upgrades and ball levels.*You keep your stars.* and record\./s);
     assert.ok(!(await page.isVisible('#run-hint')));
     await tap('#run-start');
     assert.match(await text('#run-start'), /^Tap again/);
@@ -916,7 +918,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }, async ({ page, text, tap }) => {
     await tap('#menu-open');
     await tap('#run-open');
-    assert.match(await text('#run-what'), /earn ×3\.4 from then on instead of ×3\./);
+    assert.match(await text('#run-what'), /you earn ×3\.4 instead of ×3, for good\./);
     assert.ok(await page.isVisible('#run-hint'));
   }));
 

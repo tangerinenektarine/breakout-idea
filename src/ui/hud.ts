@@ -6,7 +6,7 @@ import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
-import { canStartNewRun } from '../game/runs.ts';
+import { canStartNewRun, nextBonus } from '../game/runs.ts';
 import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
@@ -160,6 +160,7 @@ export function drawHud(): void {
     : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? 'New: ball levels'
     : mixes && !state.awaySeen ? 'New: away mix' : '';
   if (balls) setText($('new-balls'), balls);
+  setText($('new-run'), `New run: ×${nextBonus(state)} tokens`);
   setText($('new-goals'), state.runs > 0 ? 'New: goals for this run' : 'New: goals');
   const news = perkOffer(state) ? 'new-perk' : goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
