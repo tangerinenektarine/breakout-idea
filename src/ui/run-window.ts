@@ -1,14 +1,24 @@
 /** The window for starting a new run. */
 import { MAX_PERKS } from '../game/balance.ts';
 import { isDone, recordRoom } from '../game/goals.ts';
+import { isRealStep, wayBack } from '../game/guide.ts';
 import { formatCount } from '../game/numbers.ts';
 import { perksWaiting } from '../game/perks.ts';
-import { canStartNewRun, isRealStep, nextBonus, nextPower, roomForMoreThan, startNewRun } from '../game/runs.ts';
+import { canStartNewRun, nextBonus, nextPower, roomForMoreThan, startNewRun } from '../game/runs.ts';
 import { hasBreaker } from '../game/shop.ts';
 import { furthestRoom } from '../game/state.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, replaceGame } from './session.ts';
+
+/** The way back, worked out when the window opens. */
+let back = '';
+/** In steps that are easy to read, and rather too long than too short: nobody buys everything at once. */
+function about(seconds: number | null): string {
+  if (seconds === null) return '';
+  const minutes = Math.max(5, 5 * Math.ceil(seconds / 300));
+  return minutes < 60 ? ` in about ${minutes} minutes of play` : ` in about ${Math.ceil(minutes / 60)} ${minutes === 60 ? 'hour' : 'hours'} of play`;
+}
 
 let sure = false; // tapped once already
 const second = secondTap();
@@ -20,8 +30,8 @@ function draw(): void {
   const record = formatCount(furthestRoom(state) + 1);
   setText($('run-bonus'), `×${bonus} tokens`);
   setText($('run-what'), !can ? `This is your bonus on all tokens you earn${state.carried > 1 ? `, and your balls hit ×${state.carried} as hard` : ''}. Clear room ${formatCount(roomForMoreThan(state.bonus))} to get more with a new run.`
-    : state.runs === 0 ? `Race back to room ${record}, and go further than ever: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.`
-    : `Get back to room ${record} faster, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}, for good.`);
+    : state.runs === 0 ? `Race back to room ${record}${back}, and go further: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.`
+    : `Get back to room ${record}${back}, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}.`);
   setText($('run-most'), String(MAX_PERKS));
   $('run-terms').hidden = !can;
   setText($('run-record'), formatCount(recordRoom(furthestRoom(state))));
@@ -42,7 +52,8 @@ export function setUpRun(): void {
   const open = () => {
     $<HTMLDialogElement>('menu').close();
     sure = false;
-    if (isRealStep(game.state)) game.state.newRunSeen = true;
+    back = about(wayBack(game.state));
+    if (game.state.guided) game.state.newRunSeen = true;
     draw();
     drawHud();
     dialog.showModal();

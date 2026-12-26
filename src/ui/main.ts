@@ -1,4 +1,5 @@
 /** Starts the game and runs it frame by frame. */
+import { watchPace } from '../game/guide.ts';
 import { bringGifts, playOn, wasAway } from '../game/surprises.ts';
 import { catchUp, step, syncBalls } from '../game/sim.ts';
 import { setUpAway, showAway } from './away.ts';
@@ -127,6 +128,7 @@ function frame(time: number): void {
   renderer.draw(game.state, game.balls, dt);
   if (time - lastHud >= HUD_EVERY_MS) {
     lastHud = time;
+    watchPace(game.state);
     drawHud();
   }
 }

@@ -942,12 +942,14 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('a new run is announced, explained and takes two taps', () => withPhone({
-    save: gameAt(312, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, tokens: 1e15 }),
-  }, async ({ page, text, tap, tapAgain, saved }) => {
-    assert.equal(await text('#new-run'), 'New run: ×3 tokens');
+    save: gameAt(312, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, tokens: 1e13, paces: Array(11).fill(1) }),
+  }, async ({ page, text, tap, tapAgain, saved, until }) => {
+    await until('the guide', () => page.isVisible('#new-run'));
+    assert.equal((await text('#new-run')).replace(/\s+/g, ' '), 'Rooms are getting slow. Time for a new run?');
+    assert.ok(!(await page.$eval('#menu-open', (e) => e.classList.contains('dot'))));
     await tap('#new-run');
     assert.equal(await text('#run-bonus'), '×3 tokens');
-    assert.match(await text('#run-what'), /^Race back to room 31\d, and go further than ever: you earn 3 times the tokens and hit 5 times as hard, for good\.$/, 'first why, then what it costs');
+    assert.match(await text('#run-what'), /^Race back to room 31\d in about \d+ minutes of play, and go further: you earn 3 times the tokens and hit 5 times as hard, for good\.$/, 'first why, then what it costs');
     assert.match(await text('#run-goals'), /^You get up to 12 boosts, .* with a star for room 3\d\d\.$/);
     assert.match(await text('#run-terms'), /You go back to room 1, and lose your tokens, upgrades and ball levels.*You keep your stars.* and record\./s);
     assert.match(await text('#run-hint'), /rooms take longer/);
@@ -956,6 +958,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.match(await text('#room'), /^Room 31\d$/, 'nothing changes before the second tap');
     await tap('#run-close');
     assert.ok(!(await page.isVisible('#new-run')), 'announced only once');
+    assert.ok(await page.$eval('#menu-open', (e) => e.classList.contains('dot')), 'and then a dot');
 
     await tap('#menu-open');
     await tap('#run-open');
@@ -989,7 +992,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }, async ({ page, text, tap }) => {
     await tap('#menu-open');
     await tap('#run-open');
-    assert.match(await text('#run-what'), /Tokens go from ×3 to ×3\.4, and power from ×5 to ×5\.\d, for good\./);
+    assert.match(await text('#run-what'), /Tokens go from ×3 to ×3\.4, and power from ×5 to ×5\.\d\./);
     assert.ok(await page.isVisible('#run-hint'));
   }));
 

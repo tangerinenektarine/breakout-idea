@@ -6,7 +6,7 @@ import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
-import { isRealStep, nextBonus } from '../game/runs.ts';
+import { nextBonus } from '../game/runs.ts';
 import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
@@ -153,6 +153,10 @@ export function drawHud(): void {
   payoutJump.root.ariaLabel = `${PAYOUT_JUMP} times as much in ${levels} ${levels === 1 ? 'level' : 'levels'}`;
   const unlocked = isUnlocked(state, 'heavy');
   $('balls-open').hidden = !unlocked;
+  // The guide was tapped away: it stays as a dot until the next new run.
+  const remind = state.guided !== null && state.newRunSeen;
+  $('menu-open').classList.toggle('dot', remind);
+  $('run-open').classList.toggle('now', remind);
   // A dot when there is a talent to choose; the tree opens from the window with the balls.
   $('balls-open').classList.toggle('dot', talentWaiting(state));
   // Blue, like the shop, when there is a level to buy for a kind in use.
@@ -176,13 +180,13 @@ export function drawHud(): void {
     : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? 'New: ball levels'
     : mixes && !state.awaySeen ? 'New: away mix' : '';
   if (balls) setText($('new-balls'), balls);
-  setText($('new-run'), `New run: ×${nextBonus(state)} tokens`);
+  setText($('new-run'), state.guided === 'slower' ? 'Rooms are getting slow.\nTime for a new run?' : `New run: ×${nextBonus(state)} tokens`);
   setText($('new-goals'), state.runs > 0 ? 'New: goals for this run' : 'New: goals');
   const news = perkOffer(state) ? 'new-perk' : goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
     : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
-    : isRealStep(state) && !state.newRunSeen ? 'new-run'
+    : state.guided && !state.newRunSeen ? 'new-run'
     : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
   for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
 

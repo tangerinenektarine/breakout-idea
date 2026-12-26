@@ -339,6 +339,14 @@ export function runPower(rooms: number): number {
   return Math.floor(10 * RUN_POWER.start * (rooms / NEW_RUN_ROOM) ** RUN_POWER.curve + 1e-9) / 10;
 }
 
+/**
+ * When the game says that it is time for a new run: when rooms take `slower` times as long as about `rooms` rooms
+ * earlier, and the bonus grows by at least `bonus` times. In any case at room `latest` of the first run, and later once
+ * the bonus grows by `surely` times. The pace is kept for `every` so many rooms, once at most `unspent` levels of Power
+ * can be bought.
+ */
+export const GUIDE = { slower: 2, rooms: 100, every: 20, bonus: 1.5, latest: 390, surely: 2, unspent: 3 };
+
 export function boostCost(incomePerSecond: number, recent = 0): number {
   const raw = Math.max(10, incomePerSecond * BOOST_PRICE_SECONDS) * boostPriceFactor(recent);
   // Two significant figures, so the price does not flicker.

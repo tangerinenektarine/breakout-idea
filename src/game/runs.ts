@@ -21,13 +21,6 @@ export function canStartNewRun(state: GameState): boolean {
   return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
 }
 
-/** From this many times the bonus on, another new run is a real step. Before that, the game suggests to wait. */
-const REAL_STEP = 2;
-
-export function isRealStep(state: GameState): boolean {
-  return canStartNewRun(state) && (state.runs === 0 || nextBonus(state) >= REAL_STEP * state.bonus);
-}
-
 /** Which room to clear, as the player counts them, before a new run gives a bigger bonus than `bonus`. */
 export function roomForMoreThan(bonus: number): number {
   let room = NEW_RUN_ROOM;

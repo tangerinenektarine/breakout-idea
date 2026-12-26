@@ -33,6 +33,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #sound{position:absolute;left:0;bottom:0;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=false]{color:var(--soft)}
 #hint{position:absolute;left:50%;bottom:max(16%,62px);transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
 #back,#new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents,#new-perk{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#new-run{padding-block:8px;white-space:pre;line-height:1.25}#run-open.now{color:var(--boost)}#menu-open{position:relative}
 #new-goals,#new-balls,#new-steel,#new-breaker,#new-stars,#new-run,#new-talents,#new-perk{background:var(--boost);color:var(--boost-text)}
 .kind{display:grid;grid-template-columns:94px 1fr 30px;gap:0 8px;align-items:center;margin-bottom:8px}.kind b{font-size:18px;font-variant-numeric:tabular-nums}.kind span{color:var(--card-text);font-size:14px}.kind>span{grid-column:1/-1}.kind b:nth-of-type(2){grid-column:3;grid-row:1;text-align:right}.kind input{grid-column:2;grid-row:1}
 .tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--ground)}.tabs button{margin:0;min-height:44px;border-radius:10px;background:none;color:var(--card-text)}.tabs button[aria-pressed=true]{background:var(--can);color:var(--can-text)}
@@ -501,6 +502,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function runPower(rooms) {
     return Math.floor(10 * RUN_POWER.start * (rooms / NEW_RUN_ROOM) ** RUN_POWER.curve + 1e-9) / 10;
   }
+  var GUIDE = { slower: 2, rooms: 100, every: 20, bonus: 1.5, latest: 390, surely: 2, unspent: 3 };
   function boostCost(incomePerSecond2, recent = 0) {
     const raw = Math.max(10, incomePerSecond2 * BOOST_PRICE_SECONDS) * boostPriceFactor(recent);
     return clamp(Number(raw.toPrecision(2)));
@@ -645,314 +647,6 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function splitParts(state) {
     return hasTalent(state, "triplets") ? TRIPLETS : 2;
-  }
-
-  // src/game/state.ts
-  var SIDES = [0, 1, 2, 3];
-  function newGame(now) {
-    const wall = () => ({ layer: 0, hp: wallHealth(0) });
-    return {
-      version: 1,
-      tokens: 0,
-      wallsBroken: 0,
-      levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
-      payoutJumps: true,
-      ballLevels: { normal: 0, heavy: 0, collector: 0, splitter: 0 },
-      ballLevelsSeen: false,
-      heavy: 0,
-      collector: 0,
-      splitter: 0,
-      split: 0,
-      mixes: { playing: { heavy: 0, collector: 0, splitter: 0 }, away: null },
-      mix: "playing",
-      heavySeen: false,
-      collectorSeen: false,
-      splitterSeen: false,
-      steelSeen: false,
-      breaker: 0,
-      breakerSeen: false,
-      starsSpent: 0,
-      starsFound: 0,
-      longAway: false,
-      surprise: null,
-      surpriseIn: SURPRISE_FIRST_SECONDS,
-      gifts: [],
-      giftPart: 0,
-      starsSeen: false,
-      bonus: 1,
-      carried: 1,
-      thinWalls: false,
-      runs: 0,
-      furthest: 0,
-      newRunSeen: false,
-      refill: 0,
-      talents: [],
-      talentsSeen: false,
-      goals: newGoals(),
-      perks: [],
-      awayMet: false,
-      awaySeen: false,
-      holdTold: false,
-      walls: [wall(), wall(), wall(), wall()],
-      boostSeconds: 0,
-      recentBoosts: 0,
-      countedTo: now
-    };
-  }
-  function roomOf(state) {
-    return Math.min(...state.walls.map((w) => w.layer));
-  }
-  function furthestRoom(state) {
-    return Math.max(state.furthest, roomOf(state));
-  }
-  function isWaiting(state, side) {
-    return state.walls[side].layer > roomOf(state);
-  }
-  var MAX_LAYER = 1e6;
-  var num = (x, fallback) => typeof x === "number" && Number.isFinite(x) ? x : fallback;
-  var int = (x, max) => Math.min(max, Math.max(0, Math.floor(num(x, 0))));
-  function mixFrom(raw) {
-    if (typeof raw !== "object" || raw === null) return null;
-    const m = raw;
-    const heavy = Math.min(1, Math.max(0, num(m.heavy, 0)));
-    const collector = Math.min(1 - heavy, Math.max(0, num(m.collector, 0)));
-    return { heavy, collector, splitter: Math.min(1 - heavy - collector, Math.max(0, num(m.splitter, 0))) };
-  }
-  function restore(raw, now, boostMax) {
-    if (typeof raw !== "object" || raw === null) return null;
-    const r = raw;
-    if (r.version !== 1 || !Array.isArray(r.walls) || r.walls.length !== 4) return null;
-    const s = newGame(now);
-    s.tokens = clamp(num(r.tokens, 0));
-    s.wallsBroken = clamp(Math.floor(num(r.wallsBroken, 0)));
-    const levels = r.levels ?? {};
-    for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
-    s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
-    s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
-    s.splitter = int(r.splitter, ballCountAt(s.levels.balls) - s.heavy - s.collector);
-    s.split = Math.min(LONG_SPLIT_SECONDS, Math.max(0, num(r.split, 0)));
-    const mixes = r.mixes ?? {};
-    const balls = ballCountAt(s.levels.balls);
-    s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls, collector: s.collector / balls, splitter: s.splitter / balls };
-    s.mixes.away = mixFrom(mixes.away);
-    s.mix = r.mix === "away" ? "away" : "playing";
-    s.heavySeen = r.heavySeen === true;
-    s.collectorSeen = r.collectorSeen === true;
-    s.splitterSeen = r.splitterSeen === true;
-    s.steelSeen = r.steelSeen === true;
-    s.breakerSeen = r.breakerSeen === true;
-    s.furthest = int(r.furthest, MAX_LAYER);
-    s.runs = int(r.runs, MAX_LAYER);
-    s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
-    s.newRunSeen = r.newRunSeen === true;
-    s.refill = int(r.refill, ballCountAt(upgradeDef("balls").maxLevel));
-    const old = r.payoutJumps !== true;
-    for (const side of SIDES) {
-      const w = r.walls[side] ?? {};
-      const layer = int(w.layer, MAX_LAYER);
-      const full = wallHealth(layer);
-      const hp = num(w.hp, full) * (r.ballLevels === void 0 ? ballLevelHealth(layer, false) : 1) * (old ? payoutJumpHealth(layer) : 1) * (r.carried === void 0 ? thickness(layer) : 1);
-      s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
-    }
-    s.carried = r.carried === void 0 ? s.runs > 0 ? runPower(s.furthest) : 1 : Math.min(runPower(MAX_LAYER), Math.max(1, num(r.carried, 1)));
-    s.thinWalls = r.carried === void 0 ? roomOf(s) >= NEW_RUN_ROOM : r.thinWalls === true;
-    if (old) {
-      const { bounty, power: power2 } = levelsForJumps(roomOf(s));
-      s.levels.bounty = Math.max(s.levels.bounty, bounty);
-      s.levels.power = Math.min(upgradeDef("power").maxLevel, s.levels.power + power2);
-      s.tokens = clamp(s.tokens * payoutJumpHealth(roomOf(s)));
-    }
-    const ballLevels = r.ballLevels ?? {};
-    for (const id of KIND_IDS) s.ballLevels[id] = r.ballLevels === void 0 ? expectedBallLevel(roomOf(s)) : int(ballLevels[id], MAX_BALL_LEVEL);
-    s.ballLevelsSeen = r.ballLevelsSeen === true;
-    s.talentsSeen = r.talentsSeen === true;
-    setTalents(s, r.talents);
-    s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
-    s.starsFound = int(r.starsFound, MAX_LAYER);
-    Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
-    s.longAway = r.longAway === true;
-    s.goals = goalsFrom(r.goals);
-    setPerks(s, r.perks);
-    const back = r.perks === void 0 && s.goals.fourth ? 2 : 0;
-    s.starsSpent = Math.max(0, int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound) - back);
-    s.awayMet = r.awayMet === void 0 ? s.heavySeen : r.awayMet === true;
-    s.awaySeen = r.awaySeen === void 0 ? s.heavySeen : r.awaySeen === true;
-    s.holdTold = r.holdTold === true;
-    s.starsSeen = r.starsSeen === true;
-    s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
-    s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
-    s.countedTo = num(r.countedTo, now);
-    return s;
-  }
-
-  // src/game/perks.ts
-  var PERK_PAIRS = [
-    "kinds",
-    ["cheapTriple", "longDay"],
-    ["force", "discount"],
-    "kinds",
-    ["steel", "milestones"],
-    ["gifts", "pay"]
-  ];
-  var PER_RUN = 4;
-  function perkCount(state, id) {
-    let n = 0;
-    for (const chosen of state.perks) if (chosen === id) n += 1;
-    return n;
-  }
-  var PERK_EFFECT = (() => {
-    const parts = (n) => {
-      let sum2 = 0;
-      for (let i = 1; i <= n; i++) sum2 += 1 / i;
-      return sum2;
-    };
-    const more = (first) => (n) => 1 + (first - 1) * parts(n);
-    const kind = more(PERK_KIND);
-    return {
-      normal: kind,
-      heavy: kind,
-      collector: kind,
-      splitter: kind,
-      force: more(PERK_FORCE),
-      pay: more(PERK_PAY),
-      steel: more(PERK_STEEL),
-      milestones: more(MILESTONE_PERK),
-      gifts: more(PERK_GIFT),
-      discount: (n) => PERK_DISCOUNT ** parts(n),
-      cheapTriple: (n) => 1 / (1 + (1 / PERK_TRIPLE - 1) * parts(n)),
-      longDay: (n) => n === 0 ? OFFLINE_CAP_SECONDS : Math.min(LONG_AWAY_SECONDS, PERK_AWAY_SECONDS + PERK_AWAY_MORE * (n - 1))
-    };
-  })();
-  var perkEffect = (state, id) => state.perks.length === 0 && id !== "longDay" ? 1 : PERK_EFFECT[id](perkCount(state, id));
-  var awayCap = (state) => perkEffect(state, "longDay");
-  var forRooms = (state) => state.goals.runDone < PER_RUN ? 0 : Math.max(0, Math.floor((roomOf(state) - state.furthest) / PERK_ROOMS));
-  var perksEarned = (state) => state.runs === 0 ? 0 : Math.min(MAX_PERKS, Math.min(PER_RUN, state.goals.runDone) + forRooms(state));
-  function nextPerkRoom(state) {
-    if (state.runs === 0 || state.goals.runDone < PER_RUN || perksEarned(state) >= MAX_PERKS) return null;
-    return state.furthest + (forRooms(state) + 1) * PERK_ROOMS + 1;
-  }
-  var perksWaiting = (state) => Math.max(0, perksEarned(state) - state.perks.length);
-  var isKind = (id) => KIND_IDS.includes(id);
-  function kindPair(state) {
-    const [a, b] = kindsInUse(state).sort((x, y) => perkCount(state, x) - perkCount(state, y));
-    return a && b ? [a, b] : null;
-  }
-  function perkOffer(state) {
-    if (perksWaiting(state) === 0) return null;
-    const start2 = (state.runs - 1) * PER_RUN % PERK_PAIRS.length;
-    let kindsUsed = state.perks.filter(isKind).length;
-    let best = null;
-    let fewest = Infinity;
-    const places = PERK_PAIRS.filter((pair) => pair === "kinds").length;
-    for (let i = 0; i < PERK_PAIRS.length; i++) {
-      const pair = PERK_PAIRS[(start2 + i) % PERK_PAIRS.length];
-      let used;
-      let offer;
-      if (pair === "kinds") {
-        used = Math.ceil(kindsUsed / places);
-        kindsUsed -= 1;
-        offer = kindPair(state);
-      } else {
-        used = perkCount(state, pair[0]) + perkCount(state, pair[1]);
-        offer = pair[1] === "longDay" && awayCap(state) >= LONG_AWAY_SECONDS ? null : pair;
-      }
-      if (offer && used < fewest) [best, fewest] = [offer, used];
-    }
-    return best;
-  }
-  function choosePerk(state, id) {
-    if (!perkOffer(state)?.includes(id)) return false;
-    state.perks.push(id);
-    return true;
-  }
-  function setPerks(state, ids) {
-    const known = Array.isArray(ids) ? ids.filter((id) => typeof id === "string" && Object.hasOwn(PERK_EFFECT, id)) : [];
-    state.perks = known.slice(0, perksEarned(state));
-  }
-
-  // src/game/kinds.ts
-  var SPECIALS = ["heavy", "collector", "splitter"];
-  var KIND_IDS = ["normal", ...SPECIALS];
-  var NORMAL = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0, steel: STEEL_DAMAGE };
-  var SPECIAL = { heavy: HEAVY, collector: COLLECTOR, splitter: SPLITTER };
-  var GIANT = { ...HEAVY, radius: GIANT_RADIUS, damage: HEAVY.damage * GIANT_DAMAGE };
-  var KIND_LIST = [NORMAL, HEAVY, COLLECTOR, GIANT, SPLITTER];
-  var SPLIT_KIND = KIND_LIST.indexOf(SPLITTER);
-  var isHeavy = (kind) => kind === HEAVY || kind === GIANT;
-  var idOf = (kind) => kind === NORMAL ? "normal" : isHeavy(kind) ? "heavy" : kind === COLLECTOR ? "collector" : "splitter";
-  var perkForce = (state, kind) => kind === COLLECTOR ? 1 : perkEffect(state, idOf(kind));
-  var carriedPower = (state, layer) => state.thinWalls ? Math.max(state.carried, thickness(layer)) : state.carried;
-  var strengthOf = (state, kind) => ballStrength(state.ballLevels[idOf(kind)]);
-  function isUnlocked(state, id) {
-    return furthestRoom(state) >= SPECIAL[id].unlockRoom;
-  }
-  function normalBalls(state) {
-    return ballCountAt(state.levels.balls) - state.heavy - state.collector - state.splitter;
-  }
-  function setKind(state, id, count) {
-    if (!isUnlocked(state, id)) return;
-    const balls = ballCountAt(state.levels.balls);
-    state[id] = Math.min(balls, Math.max(0, Math.floor(count) || 0));
-    for (const other of SPECIALS) if (other !== id) state[other] += Math.min(0, Math.max(-state[other], normalBalls(state)));
-    if (state.mix === "playing") state.refill = 0;
-    state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls, splitter: state.splitter / balls };
-  }
-  var TOO_WEAK = 1 / 3;
-  function suggestedAway(state) {
-    const strength = (id) => ballStrength(state.ballLevels[id]);
-    const heavy = strength("heavy") * HEAVY.damage * HEAVY.speed;
-    const splitter = isUnlocked(state, "splitter") ? strength("splitter") : 0;
-    const best = Math.max(heavy, strength("normal"), splitter);
-    const collector = isUnlocked(state, "collector") && strength("collector") > best * TOO_WEAK ? 0.5 : 0;
-    return { heavy: heavy === best ? 1 - collector : 0, collector, splitter: splitter === best ? 1 - collector : 0 };
-  }
-  var IN_USE = 0.1;
-  function kindsInUse(state) {
-    const mixes = [state.mixes.playing, state.mixes.away ?? suggestedAway(state)];
-    const share = (mix, id) => id === "normal" ? 1 - mix.heavy - mix.collector - mix.splitter : isUnlocked(state, id) ? mix[id] : 0;
-    const most = new Map(KIND_IDS.map((id) => [id, Math.max(...mixes.map((mix) => share(mix, id)))]));
-    return KIND_IDS.filter((id) => most.get(id) >= IN_USE).sort((a, b) => most.get(b) - most.get(a));
-  }
-  function applyMix(state) {
-    const mix = state.mixes[state.mix] ?? suggestedAway(state);
-    const balls = ballCountAt(state.levels.balls);
-    let left = balls;
-    for (const id of SPECIALS) {
-      state[id] = isUnlocked(state, id) ? Math.min(left, Math.round(mix[id] * balls)) : 0;
-      left -= state[id];
-    }
-  }
-  function addNormalBall(state) {
-    const balls = ballCountAt(state.levels.balls);
-    if (balls <= state.refill) {
-      if (state.mix === "playing") applyMix(state);
-      return;
-    }
-    const { playing } = state.mixes;
-    for (const id of SPECIALS) playing[id] *= (balls - 1) / balls;
-  }
-  function useMix(state, id) {
-    if (!isUnlocked(state, "heavy")) return;
-    state.mix = id;
-    applyMix(state);
-  }
-  function withMix(state, id) {
-    if (id === state.mix) return state;
-    const other = { ...state, mixes: { ...state.mixes } };
-    useMix(other, id);
-    return other;
-  }
-  function setKindIn(state, mix, id, count) {
-    const target = withMix(state, mix);
-    setKind(target, id, count);
-    state.mixes = target.mixes;
-    state.refill = target.refill;
-  }
-  function kindOfBall(state, index) {
-    const balls = ballCountAt(state.levels.balls);
-    if (index < state.heavy) return index === 0 && state.talents.includes("giant") ? GIANT : HEAVY;
-    if (index < state.heavy + state.splitter || index >= balls) return SPLITTER;
-    return index >= balls - state.collector ? COLLECTOR : NORMAL;
   }
 
   // src/game/tokens.ts
@@ -1528,6 +1222,369 @@ dialog button.quiet{background:none;color:#ff8a80}
     return true;
   }
 
+  // src/game/surprises.ts
+  var inside = (random) => random() < SURPRISE_STAR_CHANCE ? "star" : "tokens";
+  function playOn(state, seconds, random) {
+    if (state.surprise) return;
+    state.surpriseIn -= seconds * (state.perks.includes("gifts") ? PERK_GIFT_OFTEN : 1);
+    if (state.surpriseIn > 0) return;
+    state.surprise = inside(random);
+    const [from, to] = SURPRISE_EVERY_SECONDS;
+    state.surpriseIn = from + (to - from) * random();
+  }
+  function wasAway(state, seconds, random) {
+    playOn(state, seconds * SURPRISE_AWAY, random);
+  }
+  function nightGifts(rooms, seconds, heavy) {
+    return heavy ** 2 * Math.min(rooms / NIGHT_GIFT_ROOMS, seconds / NIGHT_GIFT_SECONDS);
+  }
+  function bringGifts(state, rooms, seconds, heavy, random) {
+    state.giftPart += nightGifts(rooms, seconds, heavy);
+    let found2 = 0;
+    for (; state.giftPart >= 1; state.giftPart -= 1) {
+      if (state.gifts.length + (state.surprise ? 1 : 0) >= MAX_GIFTS) continue;
+      const gift = inside(random);
+      if (state.surprise) state.gifts.push(gift);
+      else state.surprise = gift;
+      found2 += 1;
+    }
+    return found2;
+  }
+  function openSurprise(state) {
+    const id = state.surprise;
+    if (!id) return null;
+    state.surprise = state.gifts.shift() ?? null;
+    tally(state, "gift");
+    if (id === "star") {
+      addFoundStar(state);
+      return { id, tokens: 0 };
+    }
+    return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60) * perkEffect(state, "gifts")), "surprise") };
+  }
+  function surpriseFrom(surprise, wait, gifts, part) {
+    const longest = SURPRISE_EVERY_SECONDS[1];
+    const known = (x) => x === "tokens" || x === "star";
+    const more = Array.isArray(gifts) ? gifts.filter(known).slice(0, MAX_GIFTS - 1) : [];
+    return {
+      surprise: known(surprise) ? surprise : more.shift() ?? null,
+      gifts: more,
+      giftPart: typeof part === "number" && part >= 0 && part < 1 ? part : 0,
+      surpriseIn: typeof wait === "number" && wait >= 0 && wait <= longest ? wait : SURPRISE_FIRST_SECONDS
+    };
+  }
+
+  // src/game/state.ts
+  var SIDES = [0, 1, 2, 3];
+  function newGame(now) {
+    const wall = () => ({ layer: 0, hp: wallHealth(0) });
+    return {
+      version: 1,
+      tokens: 0,
+      wallsBroken: 0,
+      levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
+      payoutJumps: true,
+      ballLevels: { normal: 0, heavy: 0, collector: 0, splitter: 0 },
+      ballLevelsSeen: false,
+      heavy: 0,
+      collector: 0,
+      splitter: 0,
+      split: 0,
+      mixes: { playing: { heavy: 0, collector: 0, splitter: 0 }, away: null },
+      mix: "playing",
+      heavySeen: false,
+      collectorSeen: false,
+      splitterSeen: false,
+      steelSeen: false,
+      breaker: 0,
+      breakerSeen: false,
+      starsSpent: 0,
+      starsFound: 0,
+      longAway: false,
+      surprise: null,
+      surpriseIn: SURPRISE_FIRST_SECONDS,
+      gifts: [],
+      giftPart: 0,
+      starsSeen: false,
+      bonus: 1,
+      carried: 1,
+      thinWalls: false,
+      runs: 0,
+      furthest: 0,
+      newRunSeen: false,
+      guided: null,
+      paces: [],
+      refill: 0,
+      talents: [],
+      talentsSeen: false,
+      goals: newGoals(),
+      perks: [],
+      awayMet: false,
+      awaySeen: false,
+      holdTold: false,
+      walls: [wall(), wall(), wall(), wall()],
+      boostSeconds: 0,
+      recentBoosts: 0,
+      countedTo: now
+    };
+  }
+  function roomOf(state) {
+    return Math.min(...state.walls.map((w) => w.layer));
+  }
+  function furthestRoom(state) {
+    return Math.max(state.furthest, roomOf(state));
+  }
+  function isWaiting(state, side) {
+    return state.walls[side].layer > roomOf(state);
+  }
+  var MAX_LAYER = 1e6;
+  var num = (x, fallback) => typeof x === "number" && Number.isFinite(x) ? x : fallback;
+  var int = (x, max) => Math.min(max, Math.max(0, Math.floor(num(x, 0))));
+  function mixFrom(raw) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const m = raw;
+    const heavy = Math.min(1, Math.max(0, num(m.heavy, 0)));
+    const collector = Math.min(1 - heavy, Math.max(0, num(m.collector, 0)));
+    return { heavy, collector, splitter: Math.min(1 - heavy - collector, Math.max(0, num(m.splitter, 0))) };
+  }
+  function restore(raw, now, boostMax) {
+    if (typeof raw !== "object" || raw === null) return null;
+    const r = raw;
+    if (r.version !== 1 || !Array.isArray(r.walls) || r.walls.length !== 4) return null;
+    const s = newGame(now);
+    s.tokens = clamp(num(r.tokens, 0));
+    s.wallsBroken = clamp(Math.floor(num(r.wallsBroken, 0)));
+    const levels = r.levels ?? {};
+    for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
+    s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
+    s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
+    s.splitter = int(r.splitter, ballCountAt(s.levels.balls) - s.heavy - s.collector);
+    s.split = Math.min(LONG_SPLIT_SECONDS, Math.max(0, num(r.split, 0)));
+    const mixes = r.mixes ?? {};
+    const balls = ballCountAt(s.levels.balls);
+    s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls, collector: s.collector / balls, splitter: s.splitter / balls };
+    s.mixes.away = mixFrom(mixes.away);
+    s.mix = r.mix === "away" ? "away" : "playing";
+    s.heavySeen = r.heavySeen === true;
+    s.collectorSeen = r.collectorSeen === true;
+    s.splitterSeen = r.splitterSeen === true;
+    s.steelSeen = r.steelSeen === true;
+    s.breakerSeen = r.breakerSeen === true;
+    s.furthest = int(r.furthest, MAX_LAYER);
+    s.runs = int(r.runs, MAX_LAYER);
+    s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
+    s.newRunSeen = r.newRunSeen === true;
+    s.paces = pacesFrom(r.paces);
+    s.refill = int(r.refill, ballCountAt(upgradeDef("balls").maxLevel));
+    const old = r.payoutJumps !== true;
+    for (const side of SIDES) {
+      const w = r.walls[side] ?? {};
+      const layer = int(w.layer, MAX_LAYER);
+      const full = wallHealth(layer);
+      const hp = num(w.hp, full) * (r.ballLevels === void 0 ? ballLevelHealth(layer, false) : 1) * (old ? payoutJumpHealth(layer) : 1) * (r.carried === void 0 ? thickness(layer) : 1);
+      s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
+    }
+    s.carried = r.carried === void 0 ? s.runs > 0 ? runPower(s.furthest) : 1 : Math.min(runPower(MAX_LAYER), Math.max(1, num(r.carried, 1)));
+    s.thinWalls = r.carried === void 0 ? roomOf(s) >= NEW_RUN_ROOM : r.thinWalls === true;
+    s.guided = r.guided === void 0 ? s.thinWalls && s.newRunSeen ? "bonus" : null : r.guided === "slower" || r.guided === "bonus" ? r.guided : null;
+    if (old) {
+      const { bounty, power: power2 } = levelsForJumps(roomOf(s));
+      s.levels.bounty = Math.max(s.levels.bounty, bounty);
+      s.levels.power = Math.min(upgradeDef("power").maxLevel, s.levels.power + power2);
+      s.tokens = clamp(s.tokens * payoutJumpHealth(roomOf(s)));
+    }
+    const ballLevels = r.ballLevels ?? {};
+    for (const id of KIND_IDS) s.ballLevels[id] = r.ballLevels === void 0 ? expectedBallLevel(roomOf(s)) : int(ballLevels[id], MAX_BALL_LEVEL);
+    s.ballLevelsSeen = r.ballLevelsSeen === true;
+    s.talentsSeen = r.talentsSeen === true;
+    setTalents(s, r.talents);
+    s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
+    s.starsFound = int(r.starsFound, MAX_LAYER);
+    Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
+    s.longAway = r.longAway === true;
+    s.goals = goalsFrom(r.goals);
+    setPerks(s, r.perks);
+    const back2 = r.perks === void 0 && s.goals.fourth ? 2 : 0;
+    s.starsSpent = Math.max(0, int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound) - back2);
+    s.awayMet = r.awayMet === void 0 ? s.heavySeen : r.awayMet === true;
+    s.awaySeen = r.awaySeen === void 0 ? s.heavySeen : r.awaySeen === true;
+    s.holdTold = r.holdTold === true;
+    s.starsSeen = r.starsSeen === true;
+    s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
+    s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
+    s.countedTo = num(r.countedTo, now);
+    return s;
+  }
+
+  // src/game/perks.ts
+  var PERK_PAIRS = [
+    "kinds",
+    ["cheapTriple", "longDay"],
+    ["force", "discount"],
+    "kinds",
+    ["steel", "milestones"],
+    ["gifts", "pay"]
+  ];
+  var PER_RUN = 4;
+  function perkCount(state, id) {
+    let n = 0;
+    for (const chosen of state.perks) if (chosen === id) n += 1;
+    return n;
+  }
+  var PERK_EFFECT = (() => {
+    const parts = (n) => {
+      let sum2 = 0;
+      for (let i = 1; i <= n; i++) sum2 += 1 / i;
+      return sum2;
+    };
+    const more = (first) => (n) => 1 + (first - 1) * parts(n);
+    const kind = more(PERK_KIND);
+    return {
+      normal: kind,
+      heavy: kind,
+      collector: kind,
+      splitter: kind,
+      force: more(PERK_FORCE),
+      pay: more(PERK_PAY),
+      steel: more(PERK_STEEL),
+      milestones: more(MILESTONE_PERK),
+      gifts: more(PERK_GIFT),
+      discount: (n) => PERK_DISCOUNT ** parts(n),
+      cheapTriple: (n) => 1 / (1 + (1 / PERK_TRIPLE - 1) * parts(n)),
+      longDay: (n) => n === 0 ? OFFLINE_CAP_SECONDS : Math.min(LONG_AWAY_SECONDS, PERK_AWAY_SECONDS + PERK_AWAY_MORE * (n - 1))
+    };
+  })();
+  var perkEffect = (state, id) => state.perks.length === 0 && id !== "longDay" ? 1 : PERK_EFFECT[id](perkCount(state, id));
+  var awayCap = (state) => perkEffect(state, "longDay");
+  var forRooms = (state) => state.goals.runDone < PER_RUN ? 0 : Math.max(0, Math.floor((roomOf(state) - state.furthest) / PERK_ROOMS));
+  var perksEarned = (state) => state.runs === 0 ? 0 : Math.min(MAX_PERKS, Math.min(PER_RUN, state.goals.runDone) + forRooms(state));
+  function nextPerkRoom(state) {
+    if (state.runs === 0 || state.goals.runDone < PER_RUN || perksEarned(state) >= MAX_PERKS) return null;
+    return state.furthest + (forRooms(state) + 1) * PERK_ROOMS + 1;
+  }
+  var perksWaiting = (state) => Math.max(0, perksEarned(state) - state.perks.length);
+  var isKind = (id) => KIND_IDS.includes(id);
+  function kindPair(state) {
+    const [a, b] = kindsInUse(state).sort((x, y) => perkCount(state, x) - perkCount(state, y));
+    return a && b ? [a, b] : null;
+  }
+  function perkOffer(state) {
+    if (perksWaiting(state) === 0) return null;
+    const start2 = (state.runs - 1) * PER_RUN % PERK_PAIRS.length;
+    let kindsUsed = state.perks.filter(isKind).length;
+    let best = null;
+    let fewest = Infinity;
+    const places = PERK_PAIRS.filter((pair) => pair === "kinds").length;
+    for (let i = 0; i < PERK_PAIRS.length; i++) {
+      const pair = PERK_PAIRS[(start2 + i) % PERK_PAIRS.length];
+      let used;
+      let offer;
+      if (pair === "kinds") {
+        used = Math.ceil(kindsUsed / places);
+        kindsUsed -= 1;
+        offer = kindPair(state);
+      } else {
+        used = perkCount(state, pair[0]) + perkCount(state, pair[1]);
+        offer = pair[1] === "longDay" && awayCap(state) >= LONG_AWAY_SECONDS ? null : pair;
+      }
+      if (offer && used < fewest) [best, fewest] = [offer, used];
+    }
+    return best;
+  }
+  function choosePerk(state, id) {
+    if (!perkOffer(state)?.includes(id)) return false;
+    state.perks.push(id);
+    return true;
+  }
+  function setPerks(state, ids) {
+    const known = Array.isArray(ids) ? ids.filter((id) => typeof id === "string" && Object.hasOwn(PERK_EFFECT, id)) : [];
+    state.perks = known.slice(0, perksEarned(state));
+  }
+
+  // src/game/kinds.ts
+  var SPECIALS = ["heavy", "collector", "splitter"];
+  var KIND_IDS = ["normal", ...SPECIALS];
+  var NORMAL = { speed: 1, damage: 1, boosts: true, radius: BALL_R, pay: 0, steel: STEEL_DAMAGE };
+  var SPECIAL = { heavy: HEAVY, collector: COLLECTOR, splitter: SPLITTER };
+  var GIANT = { ...HEAVY, radius: GIANT_RADIUS, damage: HEAVY.damage * GIANT_DAMAGE };
+  var KIND_LIST = [NORMAL, HEAVY, COLLECTOR, GIANT, SPLITTER];
+  var SPLIT_KIND = KIND_LIST.indexOf(SPLITTER);
+  var isHeavy = (kind) => kind === HEAVY || kind === GIANT;
+  var idOf = (kind) => kind === NORMAL ? "normal" : isHeavy(kind) ? "heavy" : kind === COLLECTOR ? "collector" : "splitter";
+  var perkForce = (state, kind) => kind === COLLECTOR ? 1 : perkEffect(state, idOf(kind));
+  var carriedPower = (state, layer) => state.thinWalls ? Math.max(state.carried, thickness(layer)) : state.carried;
+  var strengthOf = (state, kind) => ballStrength(state.ballLevels[idOf(kind)]);
+  function isUnlocked(state, id) {
+    return furthestRoom(state) >= SPECIAL[id].unlockRoom;
+  }
+  function normalBalls(state) {
+    return ballCountAt(state.levels.balls) - state.heavy - state.collector - state.splitter;
+  }
+  function setKind(state, id, count) {
+    if (!isUnlocked(state, id)) return;
+    const balls = ballCountAt(state.levels.balls);
+    state[id] = Math.min(balls, Math.max(0, Math.floor(count) || 0));
+    for (const other of SPECIALS) if (other !== id) state[other] += Math.min(0, Math.max(-state[other], normalBalls(state)));
+    if (state.mix === "playing") state.refill = 0;
+    state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls, splitter: state.splitter / balls };
+  }
+  var TOO_WEAK = 1 / 3;
+  function suggestedAway(state) {
+    const strength = (id) => ballStrength(state.ballLevels[id]);
+    const heavy = strength("heavy") * HEAVY.damage * HEAVY.speed;
+    const splitter = isUnlocked(state, "splitter") ? strength("splitter") : 0;
+    const best = Math.max(heavy, strength("normal"), splitter);
+    const collector = isUnlocked(state, "collector") && strength("collector") > best * TOO_WEAK ? 0.5 : 0;
+    return { heavy: heavy === best ? 1 - collector : 0, collector, splitter: splitter === best ? 1 - collector : 0 };
+  }
+  var IN_USE = 0.1;
+  function kindsInUse(state) {
+    const mixes = [state.mixes.playing, state.mixes.away ?? suggestedAway(state)];
+    const share = (mix, id) => id === "normal" ? 1 - mix.heavy - mix.collector - mix.splitter : isUnlocked(state, id) ? mix[id] : 0;
+    const most = new Map(KIND_IDS.map((id) => [id, Math.max(...mixes.map((mix) => share(mix, id)))]));
+    return KIND_IDS.filter((id) => most.get(id) >= IN_USE).sort((a, b) => most.get(b) - most.get(a));
+  }
+  function applyMix(state) {
+    const mix = state.mixes[state.mix] ?? suggestedAway(state);
+    const balls = ballCountAt(state.levels.balls);
+    let left = balls;
+    for (const id of SPECIALS) {
+      state[id] = isUnlocked(state, id) ? Math.min(left, Math.round(mix[id] * balls)) : 0;
+      left -= state[id];
+    }
+  }
+  function addNormalBall(state) {
+    const balls = ballCountAt(state.levels.balls);
+    if (balls <= state.refill) {
+      if (state.mix === "playing") applyMix(state);
+      return;
+    }
+    const { playing } = state.mixes;
+    for (const id of SPECIALS) playing[id] *= (balls - 1) / balls;
+  }
+  function useMix(state, id) {
+    if (!isUnlocked(state, "heavy")) return;
+    state.mix = id;
+    applyMix(state);
+  }
+  function withMix(state, id) {
+    if (id === state.mix) return state;
+    const other = { ...state, mixes: { ...state.mixes } };
+    useMix(other, id);
+    return other;
+  }
+  function setKindIn(state, mix, id, count) {
+    const target = withMix(state, mix);
+    setKind(target, id, count);
+    state.mixes = target.mixes;
+    state.refill = target.refill;
+  }
+  function kindOfBall(state, index) {
+    const balls = ballCountAt(state.levels.balls);
+    if (index < state.heavy) return index === 0 && state.talents.includes("giant") ? GIANT : HEAVY;
+    if (index < state.heavy + state.splitter || index >= balls) return SPLITTER;
+    return index >= balls - state.collector ? COLLECTOR : NORMAL;
+  }
+
   // src/game/goals.ts
   var goal = (sort, metric, n, from = 0) => ({ id: `${metric}${n}`, sort, metric, goal: n, from });
   var GOALS = [
@@ -1814,11 +1871,11 @@ dialog button.quiet{background:none;color:#ff8a80}
     goals.swap = true;
     if (open.run) {
       goals.runDone += 1;
-      const back = goals.aside;
+      const back2 = goals.aside;
       if (runGoalsLeft(state)) goals.open[slot] = runGoal(state, goals.runDone);
       else {
         goals.aside = null;
-        if (back) goals.open[slot] = back;
+        if (back2) goals.open[slot] = back2;
         else replace(state, slot);
       }
       look(state);
@@ -1906,55 +1963,109 @@ dialog button.quiet{background:none;color:#ff8a80}
     return goals;
   }
 
-  // src/game/surprises.ts
-  var inside = (random) => random() < SURPRISE_STAR_CHANCE ? "star" : "tokens";
-  function playOn(state, seconds, random) {
-    if (state.surprise) return;
-    state.surpriseIn -= seconds * (state.perks.includes("gifts") ? PERK_GIFT_OFTEN : 1);
-    if (state.surpriseIn > 0) return;
-    state.surprise = inside(random);
-    const [from, to] = SURPRISE_EVERY_SECONDS;
-    state.surpriseIn = from + (to - from) * random();
+  // src/game/runs.ts
+  function nextBonus(state) {
+    return Math.max(state.bonus, runBonus(roomOf(state)));
   }
-  function wasAway(state, seconds, random) {
-    playOn(state, seconds * SURPRISE_AWAY, random);
+  function nextPower(state) {
+    return Math.max(state.carried, runPower(roomOf(state)));
   }
-  function nightGifts(rooms, seconds, heavy) {
-    return heavy ** 2 * Math.min(rooms / NIGHT_GIFT_ROOMS, seconds / NIGHT_GIFT_SECONDS);
+  function canStartNewRun(state) {
+    return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
   }
-  function bringGifts(state, rooms, seconds, heavy, random) {
-    state.giftPart += nightGifts(rooms, seconds, heavy);
-    let found2 = 0;
-    for (; state.giftPart >= 1; state.giftPart -= 1) {
-      if (state.gifts.length + (state.surprise ? 1 : 0) >= MAX_GIFTS) continue;
-      const gift = inside(random);
-      if (state.surprise) state.gifts.push(gift);
-      else state.surprise = gift;
-      found2 += 1;
-    }
-    return found2;
+  function roomForMoreThan(bonus) {
+    let room = NEW_RUN_ROOM;
+    while (runBonus(room) <= bonus) room += 1;
+    return room;
   }
-  function openSurprise(state) {
-    const id = state.surprise;
-    if (!id) return null;
-    state.surprise = state.gifts.shift() ?? null;
-    tally(state, "gift");
-    if (id === "star") {
-      addFoundStar(state);
-      return { id, tokens: 0 };
-    }
-    return { id, tokens: grantTokens(state, Math.max(10, Math.round(plainIncome(state) * SURPRISE_MINUTES * 60) * perkEffect(state, "gifts")), "surprise") };
-  }
-  function surpriseFrom(surprise, wait, gifts, part) {
-    const longest = SURPRISE_EVERY_SECONDS[1];
-    const known = (x) => x === "tokens" || x === "star";
-    const more = Array.isArray(gifts) ? gifts.filter(known).slice(0, MAX_GIFTS - 1) : [];
-    return {
-      surprise: known(surprise) ? surprise : more.shift() ?? null,
-      gifts: more,
-      giftPart: typeof part === "number" && part >= 0 && part < 1 ? part : 0,
-      surpriseIn: typeof wait === "number" && wait >= 0 && wait <= longest ? wait : SURPRISE_FIRST_SECONDS
+  function startNewRun(state) {
+    if (!canStartNewRun(state)) return false;
+    const collected = collectAllGoals(state);
+    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
+    const breaker = breakerStretches(state);
+    const kept = {
+      wallsBroken: wallsBroken2,
+      mixes,
+      heavySeen,
+      collectorSeen,
+      splitterSeen,
+      steelSeen,
+      breakerSeen,
+      ballLevelsSeen,
+      starsSpent,
+      starsFound,
+      longAway,
+      surprise,
+      surpriseIn,
+      gifts,
+      giftPart,
+      starsSeen,
+      talents,
+      talentsSeen,
+      goals,
+      awayMet,
+      awaySeen,
+      holdTold,
+      countedTo,
+      bonus: nextBonus(state),
+      carried: nextPower(state),
+      furthest: furthestRoom(state),
+      runs: state.runs + 1,
+      breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0,
+      // it may have cost a star, so it waits for the first steel
+      refill: Math.max(state.refill, ballCountAt(state.levels.balls))
     };
+    Object.assign(state, newGame(countedTo), kept);
+    useMix(state, "playing");
+    startRunGoals(state, collected);
+    return true;
+  }
+
+  // src/game/guide.ts
+  function isRealStep(state) {
+    return canStartNewRun(state) && (state.runs === 0 || nextBonus(state) >= GUIDE.bonus * state.bonus);
+  }
+  var hasSpent = (state) => !canBuyMany(state, "power", GUIDE.unspent);
+  function watchPace(state) {
+    if (state.guided) return;
+    const room = roomOf(state);
+    const part = Math.floor(room / GUIDE.every);
+    let slower = false;
+    if (hasSpent(state)) {
+      const now = secondsPerRoom(plainly(state));
+      state.paces[part] = Math.min(state.paces[part] ?? Infinity, now);
+      const before = state.paces.slice(0, Math.max(0, part - GUIDE.rooms / GUIDE.every) + 1).reverse().find((pace) => pace > 0);
+      slower = before !== void 0 && state.paces[part] >= GUIDE.slower * before;
+    }
+    const late = state.runs === 0 ? state.thinWalls || room >= GUIDE.latest : state.thinWalls || nextBonus(state) >= GUIDE.surely * state.bonus;
+    if (!isRealStep(state) || !(slower || late)) return;
+    state.guided = slower ? "slower" : "bonus";
+    state.newRunSeen = false;
+  }
+  function pacesFrom(raw) {
+    if (!Array.isArray(raw)) return [];
+    return Array.from(raw.slice(0, MOST_PACES), (x) => typeof x === "number" && x > 0 && Number.isFinite(x) ? x : 0);
+  }
+  var MOST_PACES = 1e3;
+  function wayBack(from) {
+    const state = structuredClone(from);
+    const goal2 = furthestRoom(state);
+    if (!startNewRun(state)) return null;
+    let seconds = 0;
+    for (let layer = 0; layer < goal2; layer++) {
+      state.walls = state.walls.map(() => ({ layer, hp: wallHealth(layer) }));
+      for (; ; ) {
+        const offers = UPGRADES.filter(({ id }) => !isMaxed(state, id)).map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
+        if (layer >= BALL_LEVELS_ROOM) offers.push({ cost: nextBallLevelCost(state, "normal"), buy: () => levelBall(state, "normal") });
+        if (!offers.reduce((a, b) => b.cost < a.cost ? b : a).buy()) break;
+      }
+      const plain = plainly(state);
+      const time = secondsPerRoom(plain);
+      state.tokens += incomePerSecond(plain) * time;
+      seconds += time;
+      if (seconds > 24 * 3600) return null;
+    }
+    return seconds;
   }
 
   // src/ui/dom.ts
@@ -2020,68 +2131,6 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (times2 === 0) action(0);
       times2 = 0;
     });
-  }
-
-  // src/game/runs.ts
-  function nextBonus(state) {
-    return Math.max(state.bonus, runBonus(roomOf(state)));
-  }
-  function nextPower(state) {
-    return Math.max(state.carried, runPower(roomOf(state)));
-  }
-  function canStartNewRun(state) {
-    return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
-  }
-  var REAL_STEP = 2;
-  function isRealStep(state) {
-    return canStartNewRun(state) && (state.runs === 0 || nextBonus(state) >= REAL_STEP * state.bonus);
-  }
-  function roomForMoreThan(bonus) {
-    let room = NEW_RUN_ROOM;
-    while (runBonus(room) <= bonus) room += 1;
-    return room;
-  }
-  function startNewRun(state) {
-    if (!canStartNewRun(state)) return false;
-    const collected = collectAllGoals(state);
-    const { version: _v, wallsBroken: wallsBroken2, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
-    const breaker = breakerStretches(state);
-    const kept = {
-      wallsBroken: wallsBroken2,
-      mixes,
-      heavySeen,
-      collectorSeen,
-      splitterSeen,
-      steelSeen,
-      breakerSeen,
-      ballLevelsSeen,
-      starsSpent,
-      starsFound,
-      longAway,
-      surprise,
-      surpriseIn,
-      gifts,
-      giftPart,
-      starsSeen,
-      talents,
-      talentsSeen,
-      goals,
-      awayMet,
-      awaySeen,
-      holdTold,
-      countedTo,
-      bonus: nextBonus(state),
-      carried: nextPower(state),
-      furthest: furthestRoom(state),
-      runs: state.runs + 1,
-      breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0,
-      // it may have cost a star, so it waits for the first steel
-      refill: Math.max(state.refill, ballCountAt(state.levels.balls))
-    };
-    Object.assign(state, newGame(countedTo), kept);
-    useMix(state, "playing");
-    startRunGoals(state, collected);
-    return true;
   }
 
   // src/game/save.ts
@@ -3235,7 +3284,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const root = document.createElement("div");
     root.className = "goal";
     root.innerHTML = '<b></b><span class="bar"><span></span></span><small></small><button type="button"></button>';
-    const [name, bar, about4, act] = root.children;
+    const [name, bar, about5, act] = root.children;
     act.addEventListener("click", () => {
       sure2 = false;
       const open = game.state.goals.open[slot];
@@ -3252,7 +3301,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (open.run && perkOffer(game.state)) openPerks();
     });
     $("goal-list").append(root);
-    return { root, name, fill: bar.firstElementChild, about: about4, act };
+    return { root, name, fill: bar.firstElementChild, about: about5, act };
   });
   var nearest = (list) => list.reduce((best, g) => !best || g.have / g.goal > best.have / best.goal ? g : best, void 0);
   function drawGoals() {
@@ -3271,7 +3320,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done` : `Goals. ${text(shown2)}: ${progress(shown2)}`;
     if (!dialog4.open) return;
     setText($("goals-bonus"), `+${percent(goalBonus(state) - 1)} tokens`);
-    cards2.forEach(({ root, name, fill, about: about4, act }, slot) => {
+    cards2.forEach(({ root, name, fill, about: about5, act }, slot) => {
       const open = goals.open[slot];
       root.hidden = !open;
       if (!open) return;
@@ -3280,7 +3329,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       root.classList.toggle("run", !!open.run);
       setText(name, text(open));
       fill.style.transform = `scaleX(${open.have / open.goal})`;
-      setText(about4, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ""}${progress(open)} · ${open.double ? "double: " : ""}${!done && paused(open) || rewardText(open)}`);
+      setText(about5, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ""}${progress(open)} · ${open.double ? "double: " : ""}${!done && paused(open) || rewardText(open)}`);
       setText(act, done ? "Collect" : "Swap");
       const useless = !done && !(goals.swap && canReplace(open));
       act.classList.toggle("off", useless);
@@ -3464,6 +3513,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     payoutJump.root.ariaLabel = `${PAYOUT_JUMP} times as much in ${levels} ${levels === 1 ? "level" : "levels"}`;
     const unlocked = isUnlocked(state, "heavy");
     $("balls-open").hidden = !unlocked;
+    const remind = state.guided !== null && state.newRunSeen;
+    $("menu-open").classList.toggle("dot", remind);
+    $("run-open").classList.toggle("now", remind);
     $("balls-open").classList.toggle("dot", talentWaiting(state));
     $("balls-open").classList.toggle("can", KIND_IDS.some((id) => (id === "normal" ? normalBalls(state) : state[id]) > 0 && canLevelBall(state, id)));
     const mixes = unlocked && state.awayMet;
@@ -3478,9 +3530,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawSurprise();
     const balls = isUnlocked(state, "collector") && !state.collectorSeen && !state.heavySeen ? "New: two kinds of balls" : isUnlocked(state, "collector") && !state.collectorSeen ? "New: collector balls" : unlocked && !state.heavySeen ? "New: heavy balls" : isUnlocked(state, "splitter") && !state.splitterSeen ? "New: splitters" : ballLevelsUnlocked(state) && !state.ballLevelsSeen ? "New: ball levels" : mixes && !state.awaySeen ? "New: away mix" : "";
     if (balls) setText($("new-balls"), balls);
-    setText($("new-run"), `New run: ×${nextBonus(state)} tokens`);
+    setText($("new-run"), state.guided === "slower" ? "Rooms are getting slow.\nTime for a new run?" : `New run: ×${nextBonus(state)} tokens`);
     setText($("new-goals"), state.runs > 0 ? "New: goals for this run" : "New: goals");
-    const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : isRealStep(state) && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
+    const news = perkOffer(state) ? "new-perk" : goalsUnlocked(state) && !state.goals.seen ? "new-goals" : balls ? "new-balls" : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? "new-steel" : breakerUnlocked(state) && !state.breakerSeen ? "new-breaker" : starsEarned(state) > 0 && !state.starsSeen ? "new-stars" : state.guided && !state.newRunSeen ? "new-run" : unlocked && talentWaiting(state) && !state.talentsSeen ? "new-talents" : "";
     for (const id of ["new-perk", "new-goals", "new-balls", "new-steel", "new-breaker", "new-stars", "new-run", "new-talents"]) $(id).hidden = id !== news || renderer.zoomedOut;
     const left = Math.ceil(boostTimeLeft(state));
     const full = Math.round(BOOST_SECONDS / boostDrain(state));
@@ -3815,6 +3867,12 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/run-window.ts
+  var back = "";
+  function about3(seconds) {
+    if (seconds === null) return "";
+    const minutes = Math.max(5, 5 * Math.ceil(seconds / 300));
+    return minutes < 60 ? ` in about ${minutes} minutes of play` : ` in about ${Math.ceil(minutes / 60)} ${minutes === 60 ? "hour" : "hours"} of play`;
+  }
   var sure3 = false;
   var second4 = secondTap();
   function draw2() {
@@ -3823,7 +3881,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const bonus = nextBonus(state);
     const record = formatCount(furthestRoom(state) + 1);
     setText($("run-bonus"), `×${bonus} tokens`);
-    setText($("run-what"), !can ? `This is your bonus on all tokens you earn${state.carried > 1 ? `, and your balls hit ×${state.carried} as hard` : ""}. Clear room ${formatCount(roomForMoreThan(state.bonus))} to get more with a new run.` : state.runs === 0 ? `Race back to room ${record}, and go further than ever: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.` : `Get back to room ${record} faster, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}, for good.`);
+    setText($("run-what"), !can ? `This is your bonus on all tokens you earn${state.carried > 1 ? `, and your balls hit ×${state.carried} as hard` : ""}. Clear room ${formatCount(roomForMoreThan(state.bonus))} to get more with a new run.` : state.runs === 0 ? `Race back to room ${record}${back}, and go further: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.` : `Get back to room ${record}${back}, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}.`);
     setText($("run-most"), String(MAX_PERKS));
     $("run-terms").hidden = !can;
     setText($("run-record"), formatCount(recordRoom(furthestRoom(state))));
@@ -3842,7 +3900,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     const open = () => {
       $("menu").close();
       sure3 = false;
-      if (isRealStep(game.state)) game.state.newRunSeen = true;
+      back = about3(wayBack(game.state));
+      if (game.state.guided) game.state.newRunSeen = true;
       draw2();
       drawHud();
       dialog5.showModal();
@@ -3871,7 +3930,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/ui/talents-window.ts
   var percent2 = (part) => `${Number((part * 100).toFixed(1))}%`;
   var times = (n) => n === 2 ? "twice" : `${n} times`;
-  var about3 = {
+  var about4 = {
     powerHit: () => `Every ${POWER_HIT_EVERY}th hit is ${times(POWER_HIT)} as hard.`,
     breakthrough: () => `When a normal ball breaks a wall, the next one starts with ${percent2(BREAKTHROUGH)} gone.`,
     longBoost: () => `Triple speed lasts ${formatDuration(BOOST_SECONDS * LONG_BOOST)} instead of ${formatDuration(BOOST_SECONDS)}.`,
@@ -3934,7 +3993,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       root.setAttribute("aria-disabled", String(!chosen && !can));
       root.classList.toggle("open", can);
       setText(cost, chosen ? "✓ Chosen" : pointsText(talentCost(talent)));
-      setText(text2, about3[talent.id](state));
+      setText(text2, about4[talent.id](state));
     }
   }
   var element = (tag, className, text2 = "") => Object.assign(document.createElement(tag), { className, textContent: text2 });
@@ -3998,6 +4057,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.talentsSeen = false;
     setTalents(state, state.talents);
     state.newRunSeen = false;
+    state.guided = null;
+    state.paces = [];
     state.thinWalls = false;
     state.refill = 0;
     state.wallsBroken = layer * 4;
@@ -4163,6 +4224,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     renderer.draw(game.state, game.balls, dt);
     if (time - lastHud >= HUD_EVERY_MS) {
       lastHud = time;
+      watchPace(game.state);
       drawHud();
     }
   }
