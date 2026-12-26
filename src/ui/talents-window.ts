@@ -116,7 +116,9 @@ function buildTree(): void {
     const choice = (step: number, title: string) => {
       const [first, second] = on(step);
       const box = element('div', 'ultimate');
-      box.append(element('h3', '', title), first!, element('div', 'or', 'or'), second!);
+      const pair = element('div', '');
+      pair.append(first!, second!);
+      box.append(element('h3', '', title), pair);
       return box;
     };
     $(`tree-${branch}`).append(...on(1), ...on(2), choice(3, 'Ultimate: choose one'), choice(4, 'Team: choose one'));
@@ -142,6 +144,5 @@ export function setUpTalents(): void {
   };
   $('new-talents').addEventListener('click', open);
   $('talents-open').addEventListener('click', open);
-  $('talents-close').addEventListener('click', () => dialog.close());
 }
 

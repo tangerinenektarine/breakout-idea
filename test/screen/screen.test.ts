@@ -4,7 +4,6 @@ import { ballCountAt, expectedLevels, WORKSHOP } from '../../src/game/balance.ts
 import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { goldenSide } from '../../src/game/golden.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
-import { currentBoostCost } from '../../src/game/shop.ts';
 import type { GameState } from '../../src/game/state.ts';
 import { gameAt, tools, withPhone } from './phone.ts';
 
@@ -316,19 +315,69 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('erasing everything takes two taps', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, tapAgain }) => {
+    const open = async () => { await tap('#menu-open'); await tap('#backup-open'); };
     await tap('#menu-open');
     assert.match(await text('#menu-walls'), /^\d+ walls broken so far\.$/);
+    await tap('#backup-open');
     await tap('#restart');
     assert.equal(await text('#restart'), 'Tap again to erase everything');
-    await tap('#menu-close');
+    await tap('#backup-close');
     assert.match(await text('#room'), /^Room 6\d$/);
-    await tap('#menu-open');
-    assert.equal(await text('#restart'), 'Erase all progress', 'closing the menu takes the first tap back');
+    await open();
+    assert.equal(await text('#restart'), 'Erase all progress', 'closing the window takes the first tap back');
     await tap('#restart');
     await tapAgain('#restart');
     assert.equal(await text('#room'), 'Room 1');
     await page.reload();
     assert.equal(await text('#room'), 'Room 1');
+  }));
+
+  test('every window closes with the cross at the top right, also after scrolling, or with a tap next to it', () => withPhone({
+    save: gameAt(730, { ...seenAll, runs: 2, furthest: 900, keystones: 40, workshopSeen: true, newRunSeen: true }), width: 320, height: 568,
+  }, async ({ page, tap }) => {
+    const open = (id: string) => page.locator(`#${id}`).evaluate((e) => (e as HTMLDialogElement).open);
+    const beside = () => page.touchscreen.tap(160, 3);
+    const windows: [string, string[]][] = [['menu', ['#menu-open']], ['balls', ['#balls-open']], ['talents', ['#balls-open', '#talents-open']], ['goals', ['#goals-open']],
+      ['stars', ['#stars-open']], ['breaker', ['#where']], ['backup', ['#menu-open', '#backup-open']], ['workshop', ['#menu-open', '#workshop-open']], ['perks', ['#menu-open', '#perks-open']]];
+    const places = new Set<number>();
+    for (const [id, taps] of windows) {
+      for (const each of taps) await tap(each);
+      await beside();
+      assert.ok(await open(id), `${id}: the second tap of a double tap does not close it`);
+      await page.waitForTimeout(550);
+      await page.$eval(`#${id}`, (e) => e.scrollTo(0, 9999));
+      const [cross, box] = await page.$eval(`#${id}`, (e) => [e.querySelector('.cross')!, e].map((x) => x.getBoundingClientRect().toJSON() as DOMRect));
+      assert.ok(cross!.width >= 44 && cross!.height >= 44 && cross!.top >= box!.top && cross!.bottom < box!.top + 70, id);
+      places.add(Math.round(box!.right - cross!.right));
+      await beside();
+      assert.ok(!(await open(id)), `${id}: a tap next to it`);
+      for (const each of taps) await tap(each);
+      await tap(`#${id}-close`);
+      assert.ok(!(await open(id)), `${id}: the cross`);
+    }
+    assert.equal(places.size, 1, 'always in the same place');
+  }));
+
+  test('a tap next to a window does not close it when something could be lost', () => withPhone({
+    save: gameAt(1201, { ...seenAll, bonus: 3, runs: 2, furthest: 900, keystones: 40, workshopSeen: true, newRunSeen: true }),
+  }, async ({ page, tap }) => {
+    const stays = async (id: string) => {
+      await page.waitForTimeout(550);
+      await page.touchscreen.tap(180, 3);
+      assert.ok(await page.isVisible(`#${id}`), id);
+      await tap(`#${id}-close`);
+    };
+    await tap('#menu-open');
+    await tap('#run-open');
+    await stays('run');
+    await tap('#menu-open');
+    await tap('#workshop-open');
+    await tap('#tool-shortcut');
+    await stays('workshop');
+    await tap('#menu-open');
+    await tap('#backup-open');
+    await page.fill('#backup-text', 'WALL1');
+    await stays('backup');
   }));
 
   test('a quick double tap erases, uses and restarts nothing', async () => {
@@ -342,8 +391,11 @@ describe('on a phone', { concurrency: 3 }, () => {
         }
       };
       await tap('#menu-open');
+      await tap('#backup-open');
       await twice('#restart');
       assert.equal(await text('#restart'), 'Tap again to erase everything');
+      await tap('#backup-close');
+      await tap('#menu-open');
       await tap('#run-open');
       await twice('#run-start');
       assert.match(await text('#run-start'), /^Tap again/);
@@ -678,23 +730,43 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
-  test('Triple speed looks the same with every mix, waiting and running, and says when it does not pay', async () => {
-    const seen = { heavySeen: true, collectorSeen: true };
+  test('Triple speed lights up when it pays or a goal asks for it, and is calm but still for sale when not', async () => {
+    const seen = { heavySeen: true, collectorSeen: true, tokens: 1e15 };
     const heavy = ballCountAt(gameAt(60).levels.balls) - 1;
-    const [waiting, running] = [new Set<string>(), new Set<string>()];
-    // With enough tokens for many, and for one alone.
-    for (const change of [{}, { heavy }]) for (const tokens of [1e15, currentBoostCost(gameAt(60, change))]) {
-      await withPhone({ save: gameAt(60, { ...seen, ...change, tokens }) }, async ({ page, text, tap }) => {
-        const look = () => page.$eval('#boost', (b) => [b, b.querySelector('.what')!].map((e) => getComputedStyle(e)).map((c) => `${c.backgroundColor} ${c.color} ${c.boxShadow}`).join());
-        waiting.add(await look());
-        assert.equal((await text('#boost .what')) === 'Costs more than it earns', 'heavy' in change);
+    const [walls, boost] = [{ id: 'walls150', goal: 150, have: 0, again: false }, { id: 'boost1', goal: 1, have: 0, again: false }];
+    const looks: string[] = [];
+    for (const [change, open, says] of [[{}, [walls], false], [{ heavy }, [walls], true], [{ heavy }, [walls, boost], true]] as const) {
+      const save = gameAt(60, { ...seen, ...change });
+      // Three goals, so that the game adds none itself.
+      save.goals.open = [...open, { id: 'buy25', goal: 25, have: 0, again: false }, { id: 'onlyNormal10', goal: 10, have: 0, again: false }].slice(0, 3);
+      await withPhone({ save }, async ({ page, text, tap }) => {
+        looks.push(await page.$eval('#boost', (b) => getComputedStyle(b).backgroundColor));
+        assert.equal((await text('#boost .what')) === 'Costs more than it earns', says);
+        assert.equal(await page.getAttribute('#boost', 'aria-disabled'), 'false');
         await tap('#boost');
         assert.match(await text('#boost .what'), /left$/);
-        running.add(await look());
       });
     }
-    assert.deepEqual([waiting.size, running.size], [1, 1]);
+    assert.equal(looks[0], looks[2]);
+    assert.notEqual(looks[0], looks[1]);
   });
+
+  test('blue is only for what you can buy or choose, also in a room with blue walls', () => withPhone({
+    save: gameAt(122, { heavySeen: true, collectorSeen: true, tokens: 1e30 }),
+  }, async ({ page, tap }) => {
+    const color = (id: string) => page.$eval(id, (e) => getComputedStyle(e).backgroundColor);
+    const blue = await color('#buy-power');
+    await tap('#balls-open');
+    await tap('#talents-open');
+    for (const id of ['#talents-close', '#branch-normal', '#hint', '#new-steel']) assert.notEqual(await color(id), blue, id);
+    // The walls are clearly darker than the shop.
+    const light = ([r, g, b]: number[]) => 0.299 * r! + 0.587 * g! + 0.114 * b!;
+    const { wallColor } = await import('../../src/ui/colors.ts');
+    for (const layer of [120, 121, 122, 123]) {
+      const wall = light([1, 3, 5].map((i) => parseInt(wallColor(layer).slice(i, i + 2), 16)));
+      assert.ok(wall < light(blue.match(/\d+/g)!.map(Number)) - 10, `${layer}: ${wall}`);
+    }
+  }));
 
   test('the bar of Triple speed runs from full to empty, and fills up when more is added', () => withPhone({
     save: gameAt(60, { tokens: 1e15, heavySeen: true, collectorSeen: true, boostSeconds: 30 }),

@@ -40,10 +40,4 @@ export function setUpAway(): void {
     sayHold();
     drawHud();
   });
-  $('away-close').addEventListener('click', () => {
-    $<HTMLDialogElement>('away').close();
-    // The second tap of a double tap must not press what was behind the window.
-    $('app').inert = true;
-    window.setTimeout(() => { $('app').inert = false; }, 400);
-  });
 }

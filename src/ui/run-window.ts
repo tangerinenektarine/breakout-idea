@@ -11,6 +11,7 @@ import { keystonesLeft, nextKeystoneRoom, nextKeystones, shortcutRooms } from '.
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, replaceGame } from './session.ts';
+import { stayWhile } from './windows.ts';
 import { openWorkshop, stoneCount } from './workshop-window.ts';
 
 /** The way back, worked out when the window opens. */
@@ -55,7 +56,6 @@ function draw(): void {
   setText($('run-hint'), state.runs === 0 ? 'Without it, rooms take longer and longer from here on.' : 'This is only a small step up. Play further first to get much more.');
   $('run-start').hidden = !can;
   setText($('run-start'), sure ? 'Tap again. This can’t be undone' : 'Start a new run');
-  setText($('run-close'), can ? 'Not now' : 'Back to the game');
 }
 
 export function setUpRun(): void {
@@ -74,7 +74,7 @@ export function setUpRun(): void {
   };
   $('run-open').addEventListener('click', open);
   $('new-run').addEventListener('click', open);
-  $('run-close').addEventListener('click', () => dialog.close());
+  stayWhile('run', () => canStartNewRun(game.state));
   $('run-start').addEventListener('click', () => {
     if (!sure) {
       sure = true;
