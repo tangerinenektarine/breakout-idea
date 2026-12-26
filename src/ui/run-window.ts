@@ -1,5 +1,5 @@
 /** The window for starting a new run. */
-import { NEW_RUN_ROOM } from '../game/balance.ts';
+import { MAX_PERKS, NEW_RUN_ROOM } from '../game/balance.ts';
 import { isDone, recordRoom } from '../game/goals.ts';
 import { formatCount } from '../game/numbers.ts';
 import { perksWaiting } from '../game/perks.ts';
@@ -20,12 +20,13 @@ function draw(): void {
   const { state } = game;
   const can = canStartNewRun(state);
   const bonus = nextBonus(state);
+  const record = formatCount(furthestRoom(state) + 1);
   setText($('run-bonus'), `×${bonus} tokens`);
   setText($('run-what'), !can ? `This is your bonus on all tokens you earn. Clear room ${formatCount(roomForMoreThan(state.bonus))} to make it bigger with a new run.`
-    : state.runs === 0 ? `Go back to room 1, and earn ${bonus} times the tokens from then on. For good.`
-    : `Go back to room 1, and earn ×${bonus} from then on instead of ×${state.bonus}. For good.`);
+    : state.runs === 0 ? `Race back to room ${record}, and go further than ever: you earn ${bonus} times the tokens, for good.`
+    : `Get back to room ${record} faster, and go further than ever: you earn ×${bonus} instead of ×${state.bonus}, for good.`);
+  setText($('run-most'), String(MAX_PERKS));
   $('run-terms').hidden = !can;
-  setText($('run-furthest'), formatCount(furthestRoom(state) + 1));
   setText($('run-record'), formatCount(recordRoom(furthestRoom(state))));
   // Goals that are done are collected by themselves, but a boost has to be chosen.
   const notChosen = perksWaiting(state) + state.goals.open.filter((g) => g.run && isDone(g)).length;
