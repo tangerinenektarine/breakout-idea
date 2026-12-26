@@ -15,7 +15,7 @@ export const ROOM_NUMBER = 'rgba(255,255,255,0.055)';
 const FAMILIES = [
   ['#ee4b55', '#b02a45', '#ff938f', '#c93420'],
   ['#f58a3c', '#c25a1a', '#ffc27d', '#d66a10'],
-  ['#c99a2b', '#7d5e0b', '#dcbf6c', '#946b12'],
+  ['#bf9b22', '#7d5e0b', '#dcbf6c', '#946b12'],
   ['#4fc47f', '#278a5c', '#9be8ad', '#35a04e'],
   ['#3080ba', '#1c4f84', '#5e97bf', '#194f88'],
   ['#9b7bf5', '#6b48c9', '#c9b4ff', '#7a50d8'],
