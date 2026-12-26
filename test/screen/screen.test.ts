@@ -315,19 +315,69 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('erasing everything takes two taps', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, tapAgain }) => {
+    const open = async () => { await tap('#menu-open'); await tap('#backup-open'); };
     await tap('#menu-open');
     assert.match(await text('#menu-walls'), /^\d+ walls broken so far\.$/);
+    await tap('#backup-open');
     await tap('#restart');
     assert.equal(await text('#restart'), 'Tap again to erase everything');
-    await tap('#menu-close');
+    await tap('#backup-close');
     assert.match(await text('#room'), /^Room 6\d$/);
-    await tap('#menu-open');
-    assert.equal(await text('#restart'), 'Erase all progress', 'closing the menu takes the first tap back');
+    await open();
+    assert.equal(await text('#restart'), 'Erase all progress', 'closing the window takes the first tap back');
     await tap('#restart');
     await tapAgain('#restart');
     assert.equal(await text('#room'), 'Room 1');
     await page.reload();
     assert.equal(await text('#room'), 'Room 1');
+  }));
+
+  test('every window closes with the cross at the top right, also after scrolling, or with a tap next to it', () => withPhone({
+    save: gameAt(730, { ...seenAll, runs: 2, furthest: 900, keystones: 40, workshopSeen: true, newRunSeen: true }), width: 320, height: 568,
+  }, async ({ page, tap }) => {
+    const open = (id: string) => page.locator(`#${id}`).evaluate((e) => (e as HTMLDialogElement).open);
+    const beside = () => page.touchscreen.tap(160, 3);
+    const windows: [string, string[]][] = [['menu', ['#menu-open']], ['balls', ['#balls-open']], ['talents', ['#balls-open', '#talents-open']], ['goals', ['#goals-open']],
+      ['stars', ['#stars-open']], ['breaker', ['#where']], ['backup', ['#menu-open', '#backup-open']], ['workshop', ['#menu-open', '#workshop-open']], ['perks', ['#menu-open', '#perks-open']]];
+    const places = new Set<number>();
+    for (const [id, taps] of windows) {
+      for (const each of taps) await tap(each);
+      await beside();
+      assert.ok(await open(id), `${id}: the second tap of a double tap does not close it`);
+      await page.waitForTimeout(550);
+      await page.$eval(`#${id}`, (e) => e.scrollTo(0, 9999));
+      const [cross, box] = await page.$eval(`#${id}`, (e) => [e.querySelector('.cross')!, e].map((x) => x.getBoundingClientRect().toJSON() as DOMRect));
+      assert.ok(cross!.width >= 44 && cross!.height >= 44 && cross!.top >= box!.top && cross!.bottom < box!.top + 70, id);
+      places.add(Math.round(box!.right - cross!.right));
+      await beside();
+      assert.ok(!(await open(id)), `${id}: a tap next to it`);
+      for (const each of taps) await tap(each);
+      await tap(`#${id}-close`);
+      assert.ok(!(await open(id)), `${id}: the cross`);
+    }
+    assert.equal(places.size, 1, 'always in the same place');
+  }));
+
+  test('a tap next to a window does not close it when something could be lost', () => withPhone({
+    save: gameAt(1201, { ...seenAll, bonus: 3, runs: 2, furthest: 900, keystones: 40, workshopSeen: true, newRunSeen: true }),
+  }, async ({ page, tap }) => {
+    const stays = async (id: string) => {
+      await page.waitForTimeout(550);
+      await page.touchscreen.tap(180, 3);
+      assert.ok(await page.isVisible(`#${id}`), id);
+      await tap(`#${id}-close`);
+    };
+    await tap('#menu-open');
+    await tap('#run-open');
+    await stays('run');
+    await tap('#menu-open');
+    await tap('#workshop-open');
+    await tap('#tool-shortcut');
+    await stays('workshop');
+    await tap('#menu-open');
+    await tap('#backup-open');
+    await page.fill('#backup-text', 'WALL1');
+    await stays('backup');
   }));
 
   test('a quick double tap erases, uses and restarts nothing', async () => {
@@ -341,8 +391,11 @@ describe('on a phone', { concurrency: 3 }, () => {
         }
       };
       await tap('#menu-open');
+      await tap('#backup-open');
       await twice('#restart');
       assert.equal(await text('#restart'), 'Tap again to erase everything');
+      await tap('#backup-close');
+      await tap('#menu-open');
       await tap('#run-open');
       await twice('#run-start');
       assert.match(await text('#run-start'), /^Tap again/);

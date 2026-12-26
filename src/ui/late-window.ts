@@ -31,5 +31,4 @@ export function setUpLate(): void {
     persist();
     dialog.showModal();
   });
-  $('late-close').addEventListener('click', () => dialog.close());
 }
