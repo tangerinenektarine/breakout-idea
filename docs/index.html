@@ -36,7 +36,7 @@ header{display:flex;align-items:center;gap:10px}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #surprise{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(18,19,22,.8);box-shadow:0 0 0 3px var(--reward)}@media (prefers-reduced-motion:no-preference){#surprise{animation:gift 1.6s ease-in-out infinite}@keyframes gift{50%{transform:scale(1.1) rotate(4deg)}}}
-.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.stone{flex:none;fill:#7fd6c8;stroke:#3f8f86;stroke-width:2;stroke-linejoin:round}#stars .talent:not(:last-child)::after,#workshop .talent::after{display:none}#workshop .tabs{gap:0}#workshop .tabs button{padding:0 1px;font-size:14px}#workshop-tools{min-height:176px}:is(#stars,#workshop) p{margin-bottom:10px;font-size:14px}:is(#stars,#workshop) .talent{margin-bottom:8px;padding:8px 12px}#stars .sure{border-color:var(--chosen);background:var(--fill);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
+.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.stone{flex:none;fill:#7fd6c8;stroke:#3f8f86;stroke-width:2;stroke-linejoin:round}#stars .talent:not(:last-child)::after,#workshop .talent::after{display:none}#workshop .tabs{gap:0}#workshop .tabs button{padding:0 1px;font-size:14px}#workshop-tools{min-height:176px}#workshop-line{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px}#workshop-line p{flex:1;margin:0}#workshop #workshop-undo{flex:none;width:auto;min-height:44px;margin:0;padding:0 16px}:is(#stars,#workshop) p{margin-bottom:10px;font-size:14px}:is(#stars,#workshop) .talent{margin-bottom:8px;padding:8px 12px}#stars .sure{border-color:var(--chosen);background:var(--fill);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound .state{margin-left:auto;color:var(--card-text)}
 /* --floor is the space between the bottom of the picture and the floor of the room: nothing covers a wall. */
 #hint{position:absolute;left:50%;bottom:calc(var(--floor,0px) + 62px);transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:rgba(18,19,22,.9);color:var(--text);box-shadow:0 0 0 1px #4a4e58;text-align:center;pointer-events:none}
@@ -189,11 +189,10 @@ dialog button.quiet{background:none;color:#ff8a80}
 </dialog>
 <dialog id="workshop" aria-labelledby="workshop-title">
 <div class="top"><h2 id="workshop-title" tabindex="-1" autofocus>Workshop</h2><div class="big" id="workshop-have" role="img"><svg class="stone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18l-4 18H7z"/></svg><span id="workshop-left"></span></div><button id="workshop-close" type="button" class="cross" aria-label="Close"></button></div>
-<p id="workshop-note"></p>
+<div id="workshop-line"><p id="workshop-note"></p><button id="workshop-undo" type="button" class="outline">Undo</button></div>
 <div class="tabs"><button id="shelf-start" type="button">Start</button><button id="shelf-tools" type="button">Tools</button><button id="shelf-gold" type="button">Gold</button><button id="shelf-balls" type="button">Balls</button><button id="shelf-night" type="button">Night</button><button id="shelf-deep" type="button">Deep</button></div>
 <div id="workshop-tools"></div>
 <div class="pair"><button id="workshop-buying" type="button" class="outline"></button><button id="workshop-back" type="button" class="outline"></button></div>
-<button id="workshop-undo" type="button" class="outline">Undo</button>
 </dialog>
 <dialog id="perks" aria-labelledby="perks-title">
 <div class="top"><h2 id="perks-title" tabindex="-1" autofocus></h2><button id="perks-close" type="button" class="cross" aria-label="Close"></button></div>
