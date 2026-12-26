@@ -8,6 +8,7 @@ import { $, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, persist, replaceGame } from './session.ts';
 import { hearTap } from './sound.ts';
+import { stayWhile } from './windows.ts';
 
 const dialog = $<HTMLDialogElement>('workshop');
 
@@ -122,7 +123,8 @@ export function setUpWorkshop(): void {
     $<HTMLDialogElement>('menu').close();
     openWorkshop();
   });
-  $('workshop-close').addEventListener('click', () => dialog.close());
+  // Closing makes the choices final.
+  stayWhile('workshop', changed);
   // Also when it is closed with the back button. Only now is a shortcut final.
   dialog.addEventListener('close', () => {
     before = null;
