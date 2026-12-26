@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { ballCountAt, expectedLevels } from '../../src/game/balance.ts';
+import { ballCountAt, expectedLevels, WORKSHOP } from '../../src/game/balance.ts';
 import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { goldenSide } from '../../src/game/golden.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
 import { currentBoostCost } from '../../src/game/shop.ts';
 import type { GameState } from '../../src/game/state.ts';
-import { gameAt, withPhone } from './phone.ts';
+import { gameAt, tools, withPhone } from './phone.ts';
 
 const HOUR = 3_600_000;
 
@@ -1109,7 +1109,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('the Buyer buys by itself, saves up for Triple speed after a tap, and can be turned off', () => withPhone({
-    save: gameAt(400, { ...seenAll, runs: 2, furthest: 900, keystones: 200, workshopSeen: true, workshop: { shortcut: 0, fastTrack: 0, buyer: 3, thirdBoost: 0 }, tokens: 1e22 }),
+    save: gameAt(400, { ...seenAll, runs: 2, furthest: 900, keystones: 200, workshopSeen: true, workshop: tools({ buyer: 3 }), tokens: 1e22 }),
   }, async ({ page, text, tap, until, saved }) => {
     const level = async () => { await page.evaluate(() => dispatchEvent(new Event('pagehide'))); return (await saved()).levels.power; };
     const start = expectedLevels(399).power;
@@ -1119,9 +1119,10 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#boost .what'), 'Saving up for this');
     await tap('#menu-open');
     await tap('#workshop-open');
-    assert.equal(await text('#workshop-buying'), 'Buyer: on');
+    await tap('#shelf-tools');
+    assert.equal(await text('#workshop-buying'), 'Buying: on');
     await tap('#workshop-buying');
-    assert.equal(await text('#workshop-buying'), 'Buyer: off');
+    assert.equal(await text('#workshop-buying'), 'Buying: off');
     await tap('#workshop-close');
     await until('it no longer saves', async () => (await text('#boost .what')) !== 'Saving up for this');
     const then = await level();
@@ -1129,8 +1130,22 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await level(), then);
   }));
 
+  test('the Night buyer says what it bought, and can be turned off next to it', () => withPhone({
+    save: gameAt(400, { ...seenAll, runs: 2, furthest: 900, keystones: 200, workshopSeen: true, workshop: tools({ nightBuyer: 2 }), countedTo: Date.now() - 8 * HOUR }), width: 320, height: 568,
+  }, async ({ page, text, tap }) => {
+    assert.match(await text('#away-bought'), /^Your Night buyer bought \d+ upgrades\.$/);
+    assert.deepEqual(await page.$eval('#away', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
+    await tap('#away-close');
+    await page.waitForTimeout(500);
+    await tap('#menu-open');
+    await tap('#workshop-open');
+    assert.ok(!(await page.isVisible('#workshop-buying')));
+    await tap('#shelf-night');
+    assert.equal(await text('#workshop-buying'), 'Buying: on');
+  }));
+
   test('with Third choice there are three boosts to choose from', () => withPhone({
-    save: gameAt(400, { ...seenAll, runs: 2, furthest: 900, keystones: 200, workshopSeen: true, workshop: { shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 1 }, goals: { ...newGoals(), seen: true, runDone: 1 } }), width: 320, height: 568,
+    save: gameAt(400, { ...seenAll, runs: 2, furthest: 900, keystones: 200, workshopSeen: true, workshop: tools({ thirdBoost: 1 }), goals: { ...newGoals(), seen: true, runDone: 1 } }), width: 320, height: 568,
   }, async ({ page, tap, tapAgain, saved, until }) => {
     await until('the choice', () => page.isVisible('#new-perk'));
     await tap('#new-perk');
@@ -1141,15 +1156,20 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('the whole workshop can be seen on the smallest phone', async () => {
-    for (const levels of [{ shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 0 }, { shortcut: 12, fastTrack: 1000, buyer: 1, thirdBoost: 1 }, { shortcut: 30, fastTrack: 3, buyer: 3, thirdBoost: 1 }]) {
+    const most = Object.fromEntries(Object.entries(WORKSHOP).map(([id, { maxLevel }]) => [id, Math.min(maxLevel, 100)]));
+    for (const levels of [{}, Object.fromEntries(Object.keys(WORKSHOP).map((id) => [id, 1])), most]) {
       await withPhone({
-        save: gameAt(98_765, { ...seenAll, runs: 9, furthest: 98_000, keystones: 1_234_567, workshopSeen: true, workshop: levels }), width: 320, height: 568,
+        save: gameAt(98_765, { ...seenAll, runs: 9, furthest: 98_000, keystones: 9_234_567, workshopSeen: true, workshop: tools(levels) }), width: 320, height: 568,
       }, async ({ page, tap }) => {
         await tap('#menu-open');
         await tap('#workshop-open');
         await tap('#tool-fastTrack');
-        assert.deepEqual(await page.$eval('#workshop', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
-        assert.deepEqual(await page.$$eval('#workshop button:not([hidden])', (all: HTMLElement[]) => all.filter((b) => b.scrollWidth > b.clientWidth || b.offsetHeight < 40).map((b) => `${b.id} ${b.scrollWidth} ${b.clientWidth} ${b.offsetHeight}`)), []);
+        for (const shelf of ['start', 'tools', 'gold', 'balls', 'night', 'deep']) {
+          await tap(`#shelf-${shelf}`);
+          assert.deepEqual(await page.$eval('#workshop', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
+          assert.deepEqual(await page.$$eval('#workshop button:not([hidden])', (all: HTMLElement[]) => all.filter((b) => b.scrollWidth > b.clientWidth || b.offsetHeight < 40).map((b) => `${b.id} ${b.scrollWidth} ${b.clientWidth} ${b.offsetHeight}`)), []);
+          assert.ok(await page.$$eval('#workshop .tabs button', (all) => all.every((b) => b.scrollWidth <= b.clientWidth)));
+        }
       });
     }
   });

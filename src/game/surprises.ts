@@ -30,7 +30,7 @@ export function wasAway(state: GameState, seconds: number, random: () => number)
   playOn(state, seconds * SURPRISE_AWAY, random);
 }
 
-/** How many gifts heavy balls find in this many rooms and seconds away, when this part of the balls is heavy. `team`: the part more with Treasure hunt. */
+/** How many gifts heavy balls find in this many rooms and seconds away, when this part of the balls is heavy. `team`: the part more, see giftTeam. */
 export function nightGifts(rooms: number, seconds: number, heavy: number, team = 0): number {
   return (1 + team) * heavy ** 2 * Math.min(rooms / NIGHT_GIFT_ROOMS, seconds / NIGHT_GIFT_SECONDS);
 }

@@ -7,7 +7,8 @@ import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLev
 import { incomePerSecond, lookAhead, secondsPerRoom } from '../game/sim.ts';
 import { type MixId, roomOf } from '../game/state.ts';
 import { nightGifts } from '../game/surprises.ts';
-import { pointsLeft, talentsUnlocked, talentWaiting, teamWork } from '../game/talents.ts';
+import { pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
+import { giftTeam } from '../game/workshop.ts';
 import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
@@ -85,7 +86,7 @@ const drawChoice = () => {
     const ahead = lookAhead(state, hours * 3600);
     setText($('mix-income'), format(ahead.tokens, state.unit));
     setText($('mix-room'), formatCount(ahead.rooms));
-    setText($('mix-gifts'), nightGifts(ahead.rooms, hours * 3600, state.heavy / ballCountAt(state.levels.balls), teamWork(state, 'treasure')).toFixed(1).replace('.0', ''));
+    setText($('mix-gifts'), nightGifts(ahead.rooms, hours * 3600, state.heavy / ballCountAt(state.levels.balls), giftTeam(state)).toFixed(1).replace('.0', ''));
     return;
   }
   for (const boosted of [false, true]) {

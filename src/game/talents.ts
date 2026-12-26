@@ -126,10 +126,13 @@ export function companySpeed(state: GameState): number {
   return hasTalent(state, 'company') ? 1 + COMPANY_SPEED * Math.max(0, normalBalls(state) - 1) : 1;
 }
 
+/** The most that help, with the one from the workshop. */
+export const mostHelpers = (state: GameState): number => TEAM_HELPERS + state.workshop.helper;
+
 /** How many balls help for this team talent now, chosen or not. */
 export function helpers(state: GameState, id: TeamId): number {
   const helper = HELPER[id];
-  return Math.min(TEAM_HELPERS, helper === 'normal' ? normalBalls(state) : state[helper]);
+  return Math.min(mostHelpers(state), helper === 'normal' ? normalBalls(state) : state[helper]);
 }
 const HELPER = Object.fromEntries(TALENTS.filter((t) => t.helper).map((t) => [t.id, t.helper])) as Record<TeamId, Branch>;
 

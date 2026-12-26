@@ -22,6 +22,8 @@ export function showAway(r: AwayReport, gifts: number): void {
   setText($('away-stars'), `★ You got ${starCount(r.stars)} for clearing steel.`);
   $('away-gifts').hidden = gifts === 0;
   setText($('away-gifts'), `Your heavy balls found ${gifts === 1 ? 'a gift. It waits' : `${gifts} gifts. They wait`} in the room.`);
+  $('away-bought').hidden = r.nightBought === 0;
+  setText($('away-bought'), `Your Night buyer bought ${formatCount(r.nightBought)} ${r.nightBought === 1 ? 'upgrade' : 'upgrades'}.`);
   $('away-golden').hidden = r.golden === 0;
   setText($('away-golden'), `${formatCount(r.golden)} golden ${r.golden === 1 ? 'wall' : 'walls'} broken.`);
   const lost = r.away - r.seconds >= 60;

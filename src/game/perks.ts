@@ -4,7 +4,7 @@
  * until the next new run. The tuning is in balance.ts.
  */
 import {
-  LONG_AWAY_SECONDS, MAX_PERKS, MILESTONE_PERK, OFFLINE_CAP_SECONDS, PERK_AWAY_MORE, PERK_AWAY_SECONDS, PERK_DISCOUNT, PERK_FORCE, PERK_GIFT, PERK_KIND, PERK_PAY,
+  LONG_AWAY_SECONDS, LONGER_NIGHTS, MAX_PERKS, MILESTONE_PERK, OFFLINE_CAP_SECONDS, PERK_AWAY_MORE, PERK_AWAY_SECONDS, PERK_DISCOUNT, PERK_FORCE, PERK_GIFT, PERK_KIND, PERK_PAY,
   PERK_ROOMS, PERK_STEEL, PERK_TRIPLE,
 } from './balance.ts';
 import { type KindId, KIND_IDS, kindsInUse } from './kinds.ts';
@@ -44,7 +44,9 @@ export const PERK_EFFECT: Record<PerkId, (n: number) => number> = (() => {
 export const perkEffect = (state: GameState, id: PerkId): number => (state.perks.length === 0 && id !== 'longDay' ? 1 : PERK_EFFECT[id](perkCount(state, id)));
 
 /** How much of a time away counts, without a star. */
-export const awayCap = (state: GameState): number => perkEffect(state, 'longDay');
+export const awayCap = (state: GameState): number => longer(state, perkEffect(state, 'longDay'));
+/** With the hours from the workshop. */
+export const longer = (state: GameState, seconds: number): number => Math.min(LONG_AWAY_SECONDS, seconds + LONGER_NIGHTS * state.workshop.nights);
 
 /** Choices for getting far, after those for the goals of the run. */
 const forRooms = (state: GameState): number => (state.goals.runDone < PER_RUN ? 0 : Math.max(0, Math.floor((roomOf(state) - state.furthest) / PERK_ROOMS)));

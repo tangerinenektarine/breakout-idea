@@ -47,6 +47,9 @@ export function gameAt(room: number, change: Partial<GameState> = {}): GameState
   return Object.assign(state, change);
 }
 
+/** These levels in the workshop, and nothing else. */
+export const tools = (levels: Partial<GameState['workshop']>): GameState['workshop'] => ({ ...newGame(0).workshop, ...levels });
+
 export interface Phone {
   page: Page;
   text(selector: string): Promise<string>;
