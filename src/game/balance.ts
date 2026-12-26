@@ -97,7 +97,7 @@ export function boostRestLeft(recent: number): number {
   return (Math.max(0, recent - (BOOSTS_AT_REST - 1)) * BOOST_REST_SECONDS) / BOOSTS_AT_REST;
 }
 
-export type UpgradeId = 'power' | 'speed' | 'balls' | 'bounty';
+export type UpgradeId = 'power' | 'speed' | 'balls' | 'bounty' | 'boostHits' | 'nightPay';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -105,6 +105,8 @@ export interface UpgradeDef {
   baseCost: number;
   costGrowth: number;
   maxLevel: number;
+  /** Takes the place of this upgrade once that is at its maximum. */
+  after?: UpgradeId;
 }
 
 export const UPGRADES: readonly UpgradeDef[] = [
@@ -112,6 +114,8 @@ export const UPGRADES: readonly UpgradeDef[] = [
   { id: 'balls', name: 'Extra ball', baseCost: 40, costGrowth: 3.5, maxLevel: 29 },
   { id: 'speed', name: 'Speed', baseCost: 30, costGrowth: 2, maxLevel: 25 },
   { id: 'bounty', name: 'Payout', baseCost: 50, costGrowth: 1.8, maxLevel: 100_000 },
+  { id: 'boostHits', name: 'Smash', baseCost: 2e9, costGrowth: 5, maxLevel: 100_000, after: 'speed' },
+  { id: 'nightPay', name: 'Night', baseCost: 1e17, costGrowth: 5, maxLevel: 100_000, after: 'balls' },
 ];
 
 export function upgradeDef(id: UpgradeId): UpgradeDef {
@@ -133,6 +137,18 @@ export function damageAt(level: number): number {
 /** World units per second, before any boost. */
 export function speedAt(level: number): number {
   return 70 * (1 + 0.08 * level);
+}
+
+/**
+ * Smash: how many times as hard the balls that Triple speed works on hit while it runs. Night: how many
+ * times as much time away earns. Walls do not get tougher for these, because each is only for one way to play. So
+ * they are expensive and grow slowly: with cheaper levels, who never boosts would fall behind, and who always does
+ * would run away. More tokens help less than harder hits, so Night adds more.
+ */
+export const LATE = { boostHits: { gain: 0.01, step: 0.05 }, nightPay: { gain: 0.02, step: 0.2 } };
+export const LATE_EVERY = 10;
+export function lateAt(id: keyof typeof LATE, level: number): number {
+  return 1 + LATE[id].gain * level + LATE[id].step * Math.floor(level / LATE_EVERY);
 }
 
 export function ballCountAt(level: number): number {
@@ -281,7 +297,14 @@ export function expectedLevels(layer: number): Record<UpgradeId, number> {
   const bounty = level('bounty', payoutSooner(steadyPayoutLevel(layer)));
   // A higher payout buys power sooner.
   const sooner = Math.log(payoutAt(bounty)) / Math.log(upgradeDef('power').costGrowth);
-  return { power: level('power', sooner), balls: level('balls'), speed: level('speed'), bounty };
+  // Those that come later start where the first one ends, at a price of their own.
+  const late = (id: 'boostHits' | 'nightPay') => {
+    const { after, baseCost, costGrowth } = upgradeDef(id);
+    if (level(after!) < upgradeDef(after!).maxLevel) return 0;
+    const power = upgradeDef('power');
+    return Math.max(0, Math.round((Math.log(power.baseCost / baseCost) + level('power', sooner) * Math.log(power.costGrowth)) / Math.log(costGrowth)));
+  };
+  return { power: level('power', sooner), balls: level('balls'), speed: level('speed'), bounty, boostHits: late('boostHits'), nightPay: late('nightPay') };
 }
 
 export function wallReward(layer: number, payoutLevel: number): number {

@@ -1,6 +1,6 @@
 /** The shop, and the numbers around the room. */
 import {
-  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
+  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, LATE, LATE_EVERY, lateAt, PAYOUT_JUMP, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
@@ -18,16 +18,20 @@ import { drawGoals } from './goals-window.ts';
 import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
+import { newLate } from './late-window.ts';
 import { drawStars } from './stars-window.ts';
 import { drawSurprise } from './surprise.ts';
 
 // ---- Shop ----
 
+const more = (id: keyof typeof LATE) => (n: number): string => `+${Math.round((lateAt(id, n) - 1) * 100)}%`;
 const effect: Record<UpgradeId, (level: number) => string> = {
   power: (n) => format(damageAt(n) * game.state.carried),
   balls: (n) => String(ballCountAt(n)),
   speed: (n) => `${Math.round((speedAt(n) / speedAt(0)) * 100)}%`,
   bounty: (n) => `×${payoutAt(n) < 1000 ? payoutAt(n) : format(payoutAt(n))}`,
+  boostHits: more('boostHits'),
+  nightPay: more('nightPay'),
 };
 /** From this level on, Payout shows how far away its next jump is. Before that, new players see what a level does. */
 const SAY_JUMP_FROM = 10;
@@ -78,11 +82,22 @@ export function sayHold(): void {
   holdUntil = performance.now() + HOLD_HINT_MS;
 }
 
+/** Upgrades with a bar towards their next jump: how many levels that takes, what it gives, and from which level on it is shown. */
+const JUMPS: Partial<Record<UpgradeId, { every: number; gives: string; aloud: string; from: number }>> = {
+  bounty: { every: PAYOUT_JUMP_EVERY, gives: `×${PAYOUT_JUMP}`, aloud: `${PAYOUT_JUMP} times as much`, from: SAY_JUMP_FROM },
+  boostHits: { every: LATE_EVERY, gives: `+${LATE.boostHits.step * 100}%`, aloud: `${LATE.boostHits.step * 100}% more`, from: 0 },
+  nightPay: { every: LATE_EVERY, gives: `+${LATE.nightPay.step * 100}%`, aloud: `${LATE.nightPay.step * 100}% more`, from: 0 },
+};
 const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, 'buy', () => buyUpgrade(game.state, u.id),
-  () => u.id === 'bounty' && game.state.levels.bounty % PAYOUT_JUMP_EVERY === 0) }));
-const payoutButton = upgradeButtons.find((b) => b.id === 'bounty')!.ui.root;
-const payoutJump = nextJump(`×${PAYOUT_JUMP}`);
-payoutButton.append(payoutJump.root);
+  () => { const every = JUMPS[u.id]?.every; return every !== undefined && game.state.levels[u.id] % every === 0; }) }));
+const buttonOf = (id: UpgradeId): HTMLElement => upgradeButtons.find((b) => b.id === id)!.ui.root;
+const bars = Object.entries(JUMPS).map(([id, jump]) => {
+  const bar = nextJump(jump.gives);
+  buttonOf(id as UpgradeId).append(bar.root);
+  return { id: id as UpgradeId, jump, bar };
+});
+// The later ones stand in the place of the one they follow.
+for (const { id, after } of UPGRADES) if (after) buttonOf(after).after(buttonOf(id));
 const boostButton = makeButton('boost', 'Triple speed', 'boost', () => buyBoost(game.state));
 
 const mixButton = document.createElement('button');
@@ -144,13 +159,20 @@ export function drawHud(): void {
     const level = state.levels[id];
     const maxed = isMaxed(state, id);
     drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level)
-      : id === 'bounty' && level >= SAY_JUMP_FROM ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
+      : level >= (JUMPS[id]?.from ?? Infinity) ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
   }
-  const { bounty } = state.levels;
-  payoutJump.root.hidden = bounty < SAY_JUMP_FROM || isMaxed(state, 'bounty');
-  payoutJump.fill((bounty % PAYOUT_JUMP_EVERY) / PAYOUT_JUMP_EVERY);
-  const levels = PAYOUT_JUMP_EVERY - (bounty % PAYOUT_JUMP_EVERY);
-  payoutJump.root.ariaLabel = `${PAYOUT_JUMP} times as much in ${levels} ${levels === 1 ? 'level' : 'levels'}`;
+  for (const { id, after } of UPGRADES) if (after) {
+    const here = isMaxed(state, after);
+    buttonOf(id).hidden = !here;
+    buttonOf(after).hidden = here;
+  }
+  for (const { id, jump, bar } of bars) {
+    const level = state.levels[id];
+    const done = level % jump.every;
+    bar.root.hidden = level < jump.from || isMaxed(state, id);
+    bar.fill(done / jump.every);
+    bar.root.ariaLabel = `${jump.aloud} in ${jump.every - done} ${jump.every - done === 1 ? 'level' : 'levels'}`;
+  }
   const unlocked = isUnlocked(state, 'heavy');
   $('balls-open').hidden = !unlocked;
   // The guide was tapped away: it stays as a dot until the next new run.
@@ -182,13 +204,16 @@ export function drawHud(): void {
   if (balls) setText($('new-balls'), balls);
   setText($('new-run'), state.guided === 'slower' ? 'Rooms are getting slow.\nTime for a new run?' : `New run: ×${nextBonus(state)} tokens`);
   setText($('new-goals'), state.runs > 0 ? 'New: goals for this run' : 'New: goals');
+  const late = newLate(state);
+  if (late) setText($('new-late'), `New: ${late.name}`);
   const news = perkOffer(state) ? 'new-perk' : goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
     : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
+    : late ? 'new-late'
     : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'
     : state.guided && !state.newRunSeen ? 'new-run'
     : unlocked && talentWaiting(state) && !state.talentsSeen ? 'new-talents' : '';
-  for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
+  for (const id of ['new-perk', 'new-goals', 'new-balls', 'new-steel', 'new-breaker', 'new-late', 'new-stars', 'new-run', 'new-talents']) $(id).hidden = id !== news || renderer.zoomedOut;
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));

@@ -31,10 +31,10 @@ export function roomForMoreThan(bonus: number): number {
 export function startNewRun(state: GameState): boolean {
   if (!canStartNewRun(state)) return false;
   const collected = collectAllGoals(state);
-  const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
+  const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo } = state;
   const breaker = breakerStretches(state);
   const kept = {
-    wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo,
+    wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo,
     bonus: nextBonus(state),
     carried: nextPower(state),
     furthest: furthestRoom(state),

@@ -1,11 +1,11 @@
 /** A simple pretend player, used by the pacing report and the tests. */
-import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, PAYOUT_JUMP_EVERY, payoutAt, speedAt, upgradeCost, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { ballCountAt, damageAt, lateAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, PAYOUT_JUMP_EVERY, payoutAt, speedAt, upgradeCost, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { canReplace, collectGoal, fillGoals, metricOf, sortOf, swapGoal } from '../src/game/goals.ts';
 import { watchPace } from '../src/game/guide.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { awayCap, choosePerk, type PerkId, perkOffer } from '../src/game/perks.ts';
 import { canStartNewRun, startNewRun } from '../src/game/runs.ts';
-import { boostFits, breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, hasBreaker, isMaxed, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
+import { boostFits, breakerUnlocked, buyBoost, buyBreaker, buyUpgrade, hasBreaker, isOpen, levelBall, ballLevelsUnlocked, nextBallLevelCost, nextCost } from '../src/game/shop.ts';
 import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type TreatId, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, roomOf } from '../src/game/state.ts';
@@ -21,6 +21,8 @@ function value(state: GameState, id: UpgradeId): number {
     speed: speedAt(n + 1) / speedAt(n),
     balls: (n + 2) / (n + 1),
     bounty: payoutAt(n + 1) / payoutAt(n),
+    boostHits: lateAt('boostHits', n + 1) / lateAt('boostHits', n),
+    nightPay: lateAt('nightPay', n + 1) / lateAt('nightPay', n),
   }[id];
   const now = (gain - 1) / nextCost(state, id);
   if (id !== 'bounty') return now;
@@ -30,6 +32,10 @@ function value(state: GameState, id: UpgradeId): number {
   for (let level = n; level < jump; level++) cost += upgradeCost(id, level);
   return Math.max(now, (payoutAt(jump) / payoutAt(n) - 1) / cost);
 }
+
+/** Smash only matters to who boosts, and Night to who leaves. */
+const worth = (id: UpgradeId, o: Options): number =>
+  id === 'boostHits' ? (o.boosts === true ? 1 : o.boosts ? 0.3 : 0) : id === 'nightPay' ? (o.present ? 0.5 : 0) : 1;
 
 /** Which part of the balls is of this kind. */
 const shareOf = (state: GameState, id: KindId): number => (id === 'normal' ? normalBalls(state) : state[id]) / ballCountAt(state.levels.balls);
@@ -51,6 +57,8 @@ export interface Options {
   mix?: (state: GameState) => void;
   /** Which kinds get levels. Default: those in use now. Empty: none. */
   levels?: readonly KindId[];
+  /** Never buys these. */
+  skip?: readonly UpgradeId[];
   /** Saves up for a steel breaker when steel is near, and buys it. */
   breaker?: boolean;
   /** Uses stars for this as soon as it can. */
@@ -163,7 +171,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
         : o.levels ?? KIND_IDS.filter((id) => shareOf(state, id) > 0);
       while (!saving) {
         const offers = [
-          ...UPGRADES.filter((u) => !isMaxed(state, u.id)).map(({ id }) => ({ id, cost: nextCost(state, id), share: 1, value: value(state, id), buy: () => buyUpgrade(state, id) })),
+          ...UPGRADES.filter((u) => isOpen(state, u.id) && !o.skip?.includes(u.id)).map(({ id }) => ({ id, cost: nextCost(state, id), share: 1, value: value(state, id) * worth(id, o), buy: () => buyUpgrade(state, id) })),
           ...kinds.map((id) => ({ id, cost: nextBallLevelCost(state, id), share: shareOf(state, id), value: levelValue(state, id), buy: () => levelBall(state, id) })),
         ];
         const pick = offers.sort((a, b) => (o.style === 'cheapest' ? a.cost / a.share - b.cost / b.share : b.value - a.value))[0]!;

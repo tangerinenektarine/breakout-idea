@@ -4,7 +4,7 @@
  */
 import { BALL_LEVELS_ROOM, GUIDE, UPGRADES, wallHealth } from './balance.ts';
 import { canStartNewRun, nextBonus, startNewRun } from './runs.ts';
-import { buyUpgrade, canBuyMany, isMaxed, levelBall, nextBallLevelCost, nextCost, plainly } from './shop.ts';
+import { buyUpgrade, canBuyMany, isOpen, levelBall, nextBallLevelCost, nextCost, plainly } from './shop.ts';
 import { incomePerSecond, secondsPerRoom } from './sim.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
 
@@ -58,7 +58,7 @@ export function wayBack(from: GameState): number | null {
   for (let layer = 0; layer < goal; layer++) {
     state.walls = state.walls.map(() => ({ layer, hp: wallHealth(layer) })) as GameState['walls'];
     for (;;) {
-      const offers = UPGRADES.filter(({ id }) => !isMaxed(state, id)).map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
+      const offers = UPGRADES.filter(({ id }) => isOpen(state, id)).map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
       if (layer >= BALL_LEVELS_ROOM) offers.push({ cost: nextBallLevelCost(state, 'normal'), buy: () => levelBall(state, 'normal') });
       if (!offers.reduce((a, b) => (b.cost < a.cost ? b : a)).buy()) break;
     }

@@ -48,7 +48,7 @@ test('a new run takes tokens, upgrades and rooms, and keeps the rest', () => {
   const bonus = nextBonus(s);
   assert.equal(startNewRun(s), true);
   assert.deepEqual([s.tokens, s.boostSeconds, roomOf(s), s.wallsBroken], [0, 0, 0, 1700]);
-  assert.deepEqual(s.levels, { power: 0, balls: 0, speed: 0, bounty: 0 });
+  assert.deepEqual(s.levels, { power: 0, balls: 0, speed: 0, bounty: 0, boostHits: 0, nightPay: 0 });
   assert.ok(s.walls.every((w) => w.layer === 0 && w.hp === wallHealth(0)));
   assert.deepEqual([s.bonus, s.runs, s.furthest, furthestRoom(s)], [bonus, 1, 420, 420]);
   assert.deepEqual(s.mixes, mixes);
