@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOOST_MAX_SECONDS, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, STAR_COST } from '../src/game/balance.ts';
+import { BOOST_MAX_SECONDS, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, STAR_COST, STAR_SWAP_BOOST } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { fillGoals, GOALS, isDone } from '../src/game/goals.ts';
 import { setKind } from '../src/game/kinds.ts';
+import { perkOffer, choosePerk } from '../src/game/perks.ts';
 import { startNewRun } from '../src/game/runs.ts';
-import { breakerStretches, hasBreaker } from '../src/game/shop.ts';
+import { breakerHelps, breakerStretches, hasBreaker } from '../src/game/shop.ts';
 import { type Ball, catchUp, step, syncBalls } from '../src/game/sim.ts';
-import { canUseStars, starsEarned, starsLeft, treatIncome, useStars } from '../src/game/stars.ts';
+import { canSwapBoost, canUseStars, starsEarned, starsLeft, swapBoost, treatIncome, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
 import { isSteel, steelCleared } from '../src/game/zones.ts';
 
@@ -148,4 +149,32 @@ test('new goals replace those that are not done, and keep the free swap', () => 
     for (const g of s.goals.open) g.have = g.goal;
     assert.ok(s.goals.open.every(isDone) && !canUseStars(s, 'newGoals'), 'nothing to replace');
   }
+});
+
+test('stars swap a boost of this run for another choice, one at a time', () => {
+  const s = at(430);
+  assert.equal(canSwapBoost(s), false, 'no boosts in the first run');
+  startNewRun(s);
+  s.goals.runDone = 2;
+  const first = perkOffer(s)!;
+  choosePerk(s, first[0]!);
+  assert.equal(canSwapBoost(s), false, 'one still waits');
+  choosePerk(s, perkOffer(s)![0]!);
+  const stars = starsLeft(s);
+  assert.equal(swapBoost(s, 'steel'), false, 'not one of these');
+  assert.ok(swapBoost(s, first[0]!));
+  assert.deepEqual([s.perks.length, starsLeft(s)], [1, stars - STAR_SWAP_BOOST]);
+  assert.ok(perkOffer(s)!.includes(first[1]!), 'the other one can be chosen now');
+  assert.equal(swapBoost(s, s.perks[0]!), false, 'first choose');
+  assert.equal(starsLeft(reload(s)), stars - STAR_SWAP_BOOST);
+});
+
+test('a steel breaker helps who is slow in steel, and not who races through it', () => {
+  const s = at(205);
+  assert.equal(breakerHelps(s), true);
+  setKind(s, 'heavy', 99);
+  assert.equal(breakerHelps(s), false, 'heavy balls hit steel fully');
+  setKind(s, 'heavy', 0);
+  s.levels.power += 200;
+  assert.equal(breakerHelps(s), false, 'far too strong for these rooms');
 });

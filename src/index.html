@@ -66,7 +66,7 @@ button.level{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:3px 
 @media (max-height:780px){:is(#goals,#stars,#workshop){--py:14px;--px:18px}#goals .top+p{display:none}}
 @media (max-height:700px){.goal{padding:7px 12px;margin-bottom:7px}}
 @media (max-height:640px){dialog .top h2{font-size:20px}#menu,#run{--py:12px;--px:18px}#menu p{margin-bottom:6px}#run p{margin-bottom:6px;font-size:14px}dialog .top{margin-bottom:4px;padding-top:6px;padding-right:6px}:is(#goals,#stars,#workshop){--py:10px;--px:12px}#goals .goal{grid-template-columns:1fr 70px}dialog .top .big svg{width:20px;height:20px}:is(#stars,#workshop) .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}:is(#stars,#workshop) .talent .text,#stars p{font-size:13px;line-height:1.25}:is(#stars,#workshop) p{margin-bottom:7px}#workshop button.outline{margin-top:4px}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}#workshop{--py:8px}#workshop .talent{margin-bottom:5px;padding-block:5px}#workshop .pair button{min-height:42px}#workshop .tabs{margin-bottom:8px}}
-#perks .talent{margin:0;border-color:var(--can)}#perks .talent::after{display:none}#perks[open]{display:flex;flex-direction:column}#perks>*{flex:none}#perks>#perks-have{flex:0 1 auto;min-height:40px;overflow-y:auto}#perks-have{margin:0;padding:0 0 26px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent);list-style:none;color:var(--card-text);font-size:14px}#perks-have li+li{margin-top:6px}#perks-have b{color:var(--text)}#perks-choice{margin-bottom:12px}#perks .or{margin:4px 0}
+#perks .talent{margin:0;border-color:var(--can)}#perks .talent::after{display:none}#perks[open]{display:flex;flex-direction:column}#perks>*{flex:none}#perks>#perks-have{flex:0 1 auto;min-height:40px;overflow-y:auto}#perks-have{margin:0;padding:0 0 26px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent);list-style:none;color:var(--card-text);font-size:14px}#perks-have li+li{margin-top:6px}#perks-have b{color:var(--text)}#perks>#perks-swap{flex:0 1 auto;min-height:80px;overflow-y:auto}#perks-swap .talent{margin-bottom:8px}#perks-swap .sure{border-color:var(--chosen);background:var(--fill);color:var(--text)}#perks-choice{margin-bottom:12px}#perks .or{margin:4px 0}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:#ff8a80;color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
 .buy{grid-column:span 5;position:relative;overflow:hidden;min-height:58px;padding:8px 10px;border-radius:14px;background:var(--card);color:var(--card-text);text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-content:center;align-items:center}
@@ -203,6 +203,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="perks-what"></p>
 <div id="perks-choice"><button id="perk-0" type="button" class="talent"><b></b><span class="text"></span></button><div class="or">or</div><button id="perk-1" type="button" class="talent"><b></b><span class="text"></span></button><div class="or" id="perk-or">or</div><button id="perk-2" type="button" class="talent"><b></b><span class="text"></span></button></div>
 <ul id="perks-have"></ul>
+<div id="perks-swap" hidden></div>
 <p id="perks-next"></p>
 <button id="perks-later" type="button" class="outline">Choose later</button>
 </dialog>
@@ -232,9 +233,10 @@ dialog button.quiet{background:none;color:#ff8a80}
 </dialog>
 <dialog id="stars" aria-labelledby="stars-title">
 <div class="top"><h2 id="stars-title" tabindex="-1" autofocus>Stars</h2><div class="big"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><span id="stars-left"></span></div><button id="stars-close" type="button" class="cross" aria-label="Close"></button></div>
-<p>The next one is for clearing room <b id="stars-next"></b>. <span id="stars-goal"></span></p>
-<button id="treat-breaker" type="button" class="talent"><b>Steel breaker</b><span class="price"></span><span class="text"></span></button>
+<p>Stars give help right now. The next one is for clearing room <b id="stars-next"></b>. <span id="stars-goal"></span></p>
 <button id="treat-income" type="button" class="talent"><b></b><span class="price"></span><span class="text"></span></button>
+<button id="treat-swap" type="button" class="talent"><b>Another boost</b><span class="price"></span><span class="text">Give up one boost of this run and choose again.</span></button>
+<button id="treat-breaker" type="button" class="talent"><b>Steel breaker</b><span class="price"></span><span class="text"></span></button>
 <button id="treat-longer" type="button" class="talent"><b>Longer away</b><span class="price"></span><span class="text"></span></button>
 <button id="treat-fourth" type="button" class="talent"><b>Fourth goal</b><span class="price"></span><span class="text"></span></button>
 <p id="stars-note" role="status"></p>

@@ -8,14 +8,14 @@ import { isUnlocked, normalBalls } from '../game/kinds.ts';
 import { format, formatCount, formatLn } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
 import { nextBonus } from '../game/runs.ts';
-import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
+import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
 import { starsEarned } from '../game/stars.ts';
 import { boostDrain, boostTimeLeft, pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
 import { buyByItself, buyerWorks, workshopOpen } from '../game/workshop.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
-import { drawBreaker } from './breaker-window.ts';
+import { drawBreaker, showBreaker } from './breaker-window.ts';
 import { drawGoals } from './goals-window.ts';
 import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
@@ -232,7 +232,7 @@ export function drawHud(): void {
   if (late) setText($('new-late'), `New: ${late.name}`);
   const news = perkOffer(state) ? 'new-perk' : goalsUnlocked(state) && !state.goals.seen ? 'new-goals' : balls ? 'new-balls'
     : furthestRoom(state) >= STEEL_AFTER && !state.steelSeen ? 'new-steel'
-    : breakerUnlocked(state) && !state.breakerSeen ? 'new-breaker'
+    : !state.breakerSeen && showBreaker(state) ? 'new-breaker'
     : workshopOpen(state) && !state.workshopSeen ? 'new-workshop'
     : late ? 'new-late'
     : starsEarned(state) > 0 && !state.starsSeen ? 'new-stars'

@@ -1,13 +1,14 @@
 /**
  * Stars, the rare tokens, and the treats they buy. The only place stars are gained or spent.
+ * Stars are for help right now, and keystones (workshop.ts) for help in every run.
  *
  * Every stretch of steel cleared for the first time ever gives one. They follow from the furthest
  * room, so a new run cannot earn them again, and older saves have theirs at once. Every tenth goal
  * and the last goal of a new run give one, and surprises rarely hold one; those are counted in the save, and so are the spent ones.
  */
-import { LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS } from './balance.ts';
+import { LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS, STAR_SWAP_BOOST } from './balance.ts';
 import { fillGoals, goalsUnlocked, replaceUnfinished, tally, unfinished } from './goals.ts';
-import { awayCap } from './perks.ts';
+import { awayCap, type PerkId, perksWaiting } from './perks.ts';
 import { breakerUnlocked, giveBreaker, hasBreaker, plainIncome } from './shop.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { grantTokens } from './tokens.ts';
@@ -59,5 +60,20 @@ export function useStars(state: GameState, id: TreatId): boolean {
       break;
     case 'newGoals': replaceUnfinished(state); break;
   }
+  return true;
+}
+
+/** Can a boost of this run be given up for another choice? Not while one still waits to be chosen. */
+export function canSwapBoost(state: GameState): boolean {
+  return state.perks.length > 0 && perksWaiting(state) === 0 && starsLeft(state) >= STAR_SWAP_BOOST;
+}
+
+/** Gives up this boost, once if there are more of it. The choice that comes back is offered like any other. */
+export function swapBoost(state: GameState, id: PerkId): boolean {
+  const place = state.perks.lastIndexOf(id);
+  if (place < 0 || !canSwapBoost(state)) return false;
+  state.starsSpent += STAR_SWAP_BOOST;
+  state.perks.splice(place, 1);
+  tally(state, 'star');
   return true;
 }

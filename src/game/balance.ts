@@ -542,6 +542,8 @@ export const EARLY_SPLIT_EVERY = 30;
 
 /** What the treats cost in stars. */
 export const STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 3, newGoals: 1 } as const;
+/** What it costs in stars to give up a boost of this run and choose another. */
+export const STAR_SWAP_BOOST = 2;
 /** The income treat gives the tokens of this many hours. */
 export const STAR_HOURS = 3;
 /** A steel breaker for a star lasts for this many stretches of steel. */
