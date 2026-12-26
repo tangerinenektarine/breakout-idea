@@ -460,11 +460,11 @@ test('Triple speed is worth its price with normal balls, and not with hardly any
     assert.equal(normalBalls(s), 1);
     assert.ok(boostEarns(s) < currentBoostCost(s), `room ${room}`);
   }
-  // About what it really earns, on screen.
+  // About what it really earns, on screen. Not for long: without buying anything, the walls soon get too tough.
   for (const heavy of [0, 10]) {
-    const [plain, boosted] = [at(226, heavy), { ...at(226, heavy), boostSeconds: 600 }];
-    for (const s of [plain, boosted]) run(s, 600, 0.1);
-    const [real, said] = [(boosted.tokens - plain.tokens) / 10, boostEarns(at(226, heavy))];
+    const [plain, boosted] = [at(226, heavy), { ...at(226, heavy), boostSeconds: 180 }];
+    for (const s of [plain, boosted]) run(s, 180, 0.1);
+    const [real, said] = [(boosted.tokens - plain.tokens) / 3, boostEarns(at(226, heavy))];
     assert.ok(Math.abs(said / real - 1) < 0.4, `${said} said, ${real} earned`);
   }
 });

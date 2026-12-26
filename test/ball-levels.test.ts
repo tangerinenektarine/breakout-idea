@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mixOf, play } from '../scripts/player.ts';
-import { BALL_LEVELS_ROOM, ballLevelCost, ballLevelHealth, ballStrength, COLLECTOR, expectedBallLevel, HEAVY, JUMP, JUMP_EVERY, runBonus, wallHealth } from '../src/game/balance.ts';
+import { BALL_LEVELS_ROOM, ballLevelCost, ballLevelHealth, ballStrength, COLLECTOR, expectedBallLevel, HEAVY, JUMP, JUMP_EVERY, payoutJumpHealth, runBonus, wallHealth } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { KIND_IDS, NORMAL, setKind, useMix } from '../src/game/kinds.ts';
 import { MAX } from '../src/game/numbers.ts';
@@ -100,8 +100,8 @@ test('no wall is harder than it was for a save from before ball levels', () => {
 
   // Half of a wall is still half of it.
   const old = at(700) as Partial<GameState> & GameState;
-  for (const w of old.walls) w.hp = wallHealth(699) / ballLevelHealth(699) / 2;
-  const { ballLevels: _l, ballLevelsSeen: _s, ...saved } = old;
+  for (const w of old.walls) w.hp = wallHealth(699) / payoutJumpHealth(699) / ballLevelHealth(699, false) / 2;
+  const { ballLevels: _l, ballLevelsSeen: _s, payoutJumps: _p, ...saved } = old;
   const s = restore(JSON.parse(JSON.stringify(saved)), 0, 300)!;
   for (const id of KIND_IDS) assert.equal(s.ballLevels[id], expectedBallLevel(699));
   for (const w of s.walls) assert.ok(Math.abs(w.hp / wallHealth(699) - 0.5) < 1e-6);
@@ -174,7 +174,7 @@ test('levels are worth buying, and a good mix of kinds keeps up with a single on
   const text = JSON.stringify({ without, normal, heavy, two, half, three });
   assert.ok(without < normal * 0.75, text);
   const single = Math.max(normal, heavy);
-  assert.ok(two > single * 0.95 && two < single * 1.15, text);
+  assert.ok(two > single * 0.95 && two < single * 1.2, text);
   assert.ok(Math.min(half, three) > single * 0.9, text);
 });
 

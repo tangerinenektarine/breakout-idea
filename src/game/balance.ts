@@ -139,9 +139,29 @@ export function ballCountAt(level: number): number {
   return 1 + level;
 }
 
+const plainPayout = (level: number): number => 1 + 0.25 * level;
+/** Levels add less and less to what you have, so every so many of them Payout also gets this many times better. */
+export const PAYOUT_JUMP_EVERY = 25;
+export const PAYOUT_JUMP = 2;
+
 export function payoutAt(level: number): number {
-  return 1 + 0.25 * level;
+  return clamp(plainPayout(level) * PAYOUT_JUMP ** Math.floor(level / PAYOUT_JUMP_EVERY));
 }
+
+/**
+ * What walls expect of Payout, without steps. On average as much as the jumps give: income decides how fast
+ * a player gets stronger, so walls that stay behind would make every later room faster, not only a few.
+ */
+function steadyPayout(level: number, jumps = true): number {
+  return plainPayout(level) * (jumps ? clamp(PAYOUT_JUMP ** steadyJumps(level)) : 1);
+}
+
+/** How many jumps that is. The payout itself also buys levels sooner, which hardly matters between jumps but does for when they come. */
+function steadyJumps(level: number): number {
+  return Math.max(0, (level + payoutSooner(level)) / PAYOUT_JUMP_EVERY - 0.5);
+}
+const payoutSooner = (level: number): number =>
+  (Math.log(plainPayout(level)) + (Math.log(PAYOUT_JUMP) * level) / PAYOUT_JUMP_EVERY) / Math.log(upgradeDef('bounty').costGrowth);
 
 /** Walls pay this much more, layer by layer, and need this much more damage. */
 const LAYER_GROWTH = 1.1;
@@ -167,7 +187,7 @@ export function wallHealth(layer: number): number {
   const strength =
     ballCountAt(expected('balls')) *
     (speedAt(expected('speed')) / speedAt(0)) *
-    payoutAt(expected('bounty'));
+    steadyPayout(expected('bounty'));
   const slowdown = (1 + layer / 14) ** 0.6;
   // Up to 60% extra around room 40, to pace the first hour. Gone again after a few hundred rooms.
   const x = layer / 40;
@@ -203,11 +223,13 @@ export function ballStrength(level: number): number {
   return clamp(BALL_LEVEL.gain ** level * JUMP ** Math.floor(level / JUMP_EVERY));
 }
 
+const steadyPayoutLevel = (layer: number): number => Math.min(upgradeDef('bounty').maxLevel, layer / roomsPerLevel.bounty);
+
 /** The level that costs as much as the Power a player buys around this layer. */
-function steadyBallLevel(layer: number): number {
+function steadyBallLevel(layer: number, jumps = true): number {
   if (layer < BALL_LEVELS_ROOM) return 0;
   const power = upgradeDef('power');
-  const level = layer / roomsPerLevel.power + Math.log(payoutAt(layer / roomsPerLevel.bounty)) / Math.log(power.costGrowth);
+  const level = layer / roomsPerLevel.power + Math.log(steadyPayout(steadyPayoutLevel(layer), jumps)) / Math.log(power.costGrowth);
   const cost = Math.log(power.baseCost) + level * Math.log(power.costGrowth);
   return Math.min(MAX_BALL_LEVEL, Math.max(0, (cost - Math.log(BALL_LEVEL.baseCost)) / Math.log(BALL_LEVEL.costGrowth)));
 }
@@ -218,16 +240,33 @@ export function expectedBallLevel(layer: number): number {
 }
 
 /** Walls are this much tougher because of ball levels: never more than those levels make up for, also just before a jump. */
-export function ballLevelHealth(layer: number): number {
-  const level = steadyBallLevel(layer);
+export function ballLevelHealth(layer: number, jumps = true): number {
+  const level = steadyBallLevel(layer, jumps);
   return clamp(Math.max(1, BALL_LEVEL.gain ** (level - 1) * JUMP ** (level / JUMP_EVERY - 1)));
+}
+
+/** How many times as tough the jumps of Payout made the walls of this layer. */
+export function payoutJumpHealth(layer: number): number {
+  const level = steadyPayoutLevel(layer);
+  return clamp((steadyPayout(level) / steadyPayout(level, false)) * (ballLevelHealth(layer) / ballLevelHealth(layer, false)));
+}
+
+/**
+ * For a save from before those jumps: the lowest Payout level with about the jumps that walls expect
+ * here, and the levels of Power that make up for the tougher walls.
+ */
+export function levelsForJumps(layer: number): { bounty: number; power: number } {
+  return {
+    bounty: PAYOUT_JUMP_EVERY * Math.round(steadyJumps(steadyPayoutLevel(layer))),
+    power: Math.ceil(Math.log(payoutJumpHealth(layer)) / Math.log(1.15) - 1e-9),
+  };
 }
 
 /** About the upgrades a steady player has when reaching a layer. Used by test mode. */
 export function expectedLevels(layer: number): Record<UpgradeId, number> {
   const level = (id: UpgradeId, extra = 0) =>
     Math.min(upgradeDef(id).maxLevel, Math.round(layer / roomsPerLevel[id] + extra));
-  const bounty = level('bounty');
+  const bounty = level('bounty', payoutSooner(steadyPayoutLevel(layer)));
   // A higher payout buys power sooner.
   const sooner = Math.log(payoutAt(bounty)) / Math.log(upgradeDef('power').costGrowth);
   return { power: level('power', sooner), balls: level('balls'), speed: level('speed'), bounty };

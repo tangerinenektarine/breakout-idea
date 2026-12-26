@@ -87,11 +87,11 @@ test('the bonus is on everything earned, on screen and away, but not on tokens g
     const s = structuredClone(from);
     const balls: Ball[] = [];
     syncBalls(balls, s);
-    step(s, balls, 1800, false);
+    for (let i = 0; i < 3600; i++) step(s, balls, 0.5, false); // in small steps, as on screen
     return s.tokens;
   });
   near(played[0]!, played[1]!);
-  assert.ok(Math.abs(played[0]! / away[0]! - 1) < 0.05, 'the same on screen and away');
+  assert.ok(Math.abs(played[0]! / away[0]! - 1) < 0.02, 'the same on screen and away');
   const report = structuredClone(bonus);
   const { tokens } = catchUp(report, 5 + 3600_000);
   assert.ok(Math.abs(report.tokens / tokens - 1) < 1e-9, 'the report shows what was really added');

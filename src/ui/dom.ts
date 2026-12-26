@@ -4,6 +4,13 @@ export const setText = (el: HTMLElement, text: string) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
+/** Marks a jump. The button should take the class away when the animation ends. */
+export function flash(button: HTMLElement): void {
+  button.classList.remove('jumped');
+  void button.offsetWidth; // starts it again
+  button.classList.add('jumped');
+}
+
 const READ_MS = 800;
 
 /**

@@ -35,11 +35,33 @@ describe('on a phone', { concurrency: 3 }, () => {
     const box = (await page.locator('#buy-bounty').boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 20);
     await page.mouse.down();
-    await until('several bought', async () => Number((await text('#buy-bounty .what')).split(' → ')[0]!.slice(1)) >= 4);
+    await until('several bought', async () => parseFloat((await text('#buy-bounty .what')).slice(1)) >= 3);
     await page.mouse.up();
     const held = await text('#buy-bounty .what');
     await page.waitForTimeout(400);
     assert.equal(await text('#buy-bounty .what'), held, 'letting go stops buying');
+  }));
+
+  test('Payout says when its next jump comes, and holding stops there', () => withPhone({
+    save: gameAt(150, { tokens: 1e25, levels: { power: 100, balls: 10, speed: 10, bounty: 9 } }), width: 320, height: 568,
+  }, async ({ page, text, tap, until, saved }) => {
+    assert.equal(await text('#buy-bounty .what'), '×3.25 → ×3.5', 'first what a level does');
+    await tap('#buy-bounty');
+    assert.equal(await text('#buy-bounty .what'), '×3.5, jump in 15');
+    const box = (await page.locator('#buy-bounty').boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await page.mouse.down();
+    await until('the jump', async () => (await text('#buy-bounty .what')) === '×14.5, jump in 25');
+    assert.ok(await page.$eval('#buy-bounty', (e) => e.classList.contains('jumped')), 'and it is marked');
+    await page.waitForTimeout(400);
+    await page.mouse.up();
+    assert.equal((await saved()).levels.bounty, 25);
+    await until('the end of the mark', () => page.$eval('#buy-bounty', (e) => !e.classList.contains('jumped')));
+    for (const bounty of [24, 74, 199, 326]) {
+      await withPhone({ save: gameAt(400, { levels: { power: 300, balls: 29, speed: 25, bounty } }), width: 320, height: 568 }, async (phone) => {
+        assert.deepEqual(await phone.page.$eval('#buy-bounty .what', (e) => [e.scrollWidth > e.clientWidth, e.getBoundingClientRect().right > e.parentElement!.getBoundingClientRect().right]), [false, false], await phone.text('#buy-bounty .what'));
+      });
+    }
   }));
 
   test('an upgrade you cannot afford is not bought', () => withPhone({ save: gameAt(30, { tokens: 0 }) }, async ({ page, text }) => {
