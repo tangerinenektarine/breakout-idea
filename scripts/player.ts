@@ -11,7 +11,7 @@ import { type TreatId, useStars } from '../src/game/stars.ts';
 import { furthestRoom, type GameState, newGame, roomOf } from '../src/game/state.ts';
 import { openSurprise, playOn } from '../src/game/surprises.ts';
 import { setTalents, type TalentId } from '../src/game/talents.ts';
-import { buyTool, takeShortcut } from '../src/game/workshop.ts';
+import { buyAtNight, buyTool, nightBuys, takeShortcut } from '../src/game/workshop.ts';
 import { isSteel } from '../src/game/zones.ts';
 
 /** Fractional income gained per token spent. */
@@ -129,6 +129,9 @@ export function play(seconds: number, marks: number[], o: Options): Run {
     const here = o.present?.(t) ?? true;
     if (here && gone >= LONG_AWAY_FROM) state.longAway = false;
     gone = here ? 0 : gone + tick;
+    // The Night buyer comes at even times, as if every time away lasts as long as counts.
+    const visits = nightBuys(state, awayCap(state));
+    if (!here && visits > 0 && gone <= awayCap(state) && gone % Math.floor(awayCap(state) / (visits + 1)) === 0) buyAtNight(state);
     if (!o.cap || gone <= (state.longAway ? LONG_AWAY_SECONDS : awayCap(state))) {
       syncBalls(balls, state);
       step(state, balls, tick, o.open ?? here);

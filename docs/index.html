@@ -29,7 +29,7 @@ header{display:flex;align-items:center;gap:10px}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #surprise{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(18,19,22,.8);box-shadow:0 0 0 3px #ff86bf}@media (prefers-reduced-motion:no-preference){#surprise{animation:gift 1.6s ease-in-out infinite}@keyframes gift{50%{transform:scale(1.1) rotate(4deg)}}}
-#stars-open{position:absolute;right:0;bottom:0;min-width:44px;height:44px;padding:0 4px;display:grid;place-content:center;justify-items:center;border-radius:12px;background:rgba(18,19,22,.72);line-height:1;font-size:13px}.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.big :is(.star,.stone){width:32px;height:32px}.stone{flex:none;fill:#7fd6c8;stroke:#3f8f86;stroke-width:2;stroke-linejoin:round}#stars .talent:not(:last-child)::after,#workshop .talent::after{display:none}:is(#stars,#workshop) p{margin-bottom:10px;font-size:14px}:is(#stars,#workshop) .big{font-size:30px}:is(#stars,#workshop) .talent{margin-bottom:8px;padding:8px 12px}#stars .sure{border-color:var(--boost);background:var(--boost-off);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
+#stars-open{position:absolute;right:0;bottom:0;min-width:44px;height:44px;padding:0 4px;display:grid;place-content:center;justify-items:center;border-radius:12px;background:rgba(18,19,22,.72);line-height:1;font-size:13px}.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.big :is(.star,.stone){width:32px;height:32px}.stone{flex:none;fill:#7fd6c8;stroke:#3f8f86;stroke-width:2;stroke-linejoin:round}#stars .talent:not(:last-child)::after,#workshop .talent::after{display:none}#workshop .tabs{gap:0}#workshop .tabs button{padding:0 1px;font-size:14px}#workshop-tools{min-height:176px}:is(#stars,#workshop) p{margin-bottom:10px;font-size:14px}:is(#stars,#workshop) .big{font-size:30px}:is(#stars,#workshop) .talent{margin-bottom:8px;padding:8px 12px}#stars .sure{border-color:var(--boost);background:var(--boost-off);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
 #sound{position:absolute;left:0;bottom:0;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(18,19,22,.72);color:var(--text)}#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound[aria-pressed=false]{color:var(--soft)}
 #hint{position:absolute;left:50%;bottom:max(16%,62px);transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:var(--can);color:var(--can-text);text-align:center;pointer-events:none}
 #back,#new-goals,#new-balls,#new-steel,#new-breaker,#new-late,#new-workshop,#new-stars,#new-run,#new-talents,#new-perk{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--text);color:var(--ground);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
@@ -54,7 +54,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #goals .pair{margin-top:4px}#goals .pair button{flex:1;margin:0;padding-inline:4px}#goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--boost-off);border-color:var(--boost);color:var(--text)}#goals .big{font-size:30px}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal.run:not(.done){border-color:#3f8f86}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--can);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal button{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal button.off{visibility:hidden}.goal.done{border-color:var(--boost);background:var(--boost-off)}.goal.done .bar span{background:var(--boost)}.goal.done button{background:var(--boost);border-color:var(--boost);color:var(--boost-text)}
 @media (max-height:780px){:is(#goals,#stars,#workshop){padding:14px 18px}:is(#goals,#stars,#workshop) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars,#workshop) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:22px}:is(#stars,#workshop) .big svg{width:24px;height:24px}#goals .big+p{display:none}}
 @media (max-height:700px){.goal{padding:7px 12px;margin-bottom:7px}}
-@media (max-height:640px){#menu{padding:12px 18px}#menu p{margin-bottom:6px}#run{padding:14px 18px}#run h2{float:left;margin:0;line-height:34px}dialog#run .big{justify-content:flex-end;gap:5px;height:34px;margin:0 0 6px;font-size:18px}#run .plain{margin-top:0}#run p{margin-bottom:6px;font-size:14px}:is(#goals,#stars,#workshop){padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}:is(#stars,#workshop) .big svg{width:22px;height:22px}:is(#stars,#workshop) .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}:is(#stars,#workshop) .talent .text,#stars p{font-size:13px;line-height:1.25}:is(#stars,#workshop) p{margin-bottom:7px}:is(#stars-close,#workshop button.outline,#workshop-close){margin-top:4px}:is(#goals,#stars,#workshop) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars,#workshop) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}#workshop{padding-block:8px}#workshop .talent{margin-bottom:5px;padding-block:5px}#workshop .pair button{min-height:42px}}
+@media (max-height:640px){#menu{padding:12px 18px}#menu p{margin-bottom:6px}#run{padding:14px 18px}#run h2{float:left;margin:0;line-height:34px}dialog#run .big{justify-content:flex-end;gap:5px;height:34px;margin:0 0 6px;font-size:18px}#run .plain{margin-top:0}#run p{margin-bottom:6px;font-size:14px}:is(#goals,#stars,#workshop){padding:10px 12px}#goals .goal{grid-template-columns:1fr 70px}:is(#stars,#workshop) .big svg{width:22px;height:22px}:is(#stars,#workshop) .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}:is(#stars,#workshop) .talent .text,#stars p{font-size:13px;line-height:1.25}:is(#stars,#workshop) p{margin-bottom:7px}:is(#stars-close,#workshop button.outline,#workshop-close){margin-top:4px}:is(#goals,#stars,#workshop) h2{float:left;margin:0;line-height:32px}:is(#goals,#stars,#workshop) .big{justify-content:flex-end;height:32px;margin:0 0 8px;font-size:20px}#goals .big+p{display:none}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}#workshop{padding-block:8px}#workshop .talent{margin-bottom:5px;padding-block:5px}#workshop .pair button{min-height:42px}#workshop .tabs{margin-bottom:8px}}
 #perks .talent{margin:0;border-color:var(--can)}#perks .talent::after{display:none}#perks[open]{display:flex;flex-direction:column}#perks>*{flex:none}#perks>#perks-have{flex:0 1 auto;min-height:40px;overflow-y:auto}#perks-have{margin:0;padding:0 0 26px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent);list-style:none;color:var(--card-text);font-size:14px}#perks-have li+li{margin-top:6px}#perks-have b{color:var(--text)}#perks-choice{margin-bottom:12px}#perks .or{margin:4px 0}
 #warning{margin:0;padding:6px 10px;border-radius:10px;background:var(--coin);color:#1b1b1b;font-size:14px;text-align:center}
 #shop{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
@@ -88,7 +88,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 .pair{display:flex;gap:8px}#test-close{color:var(--text);margin-top:0}
 @media (max-width:429px){#boost b,#boost .cost,#mix-switch b{font-size:14px}#mix-switch svg{width:15px}}
 @media (max-width:374px),(orientation:landscape) and (max-width:700px){
-#talents{padding:18px 14px}#talents .tabs button{font-size:13px;padding:0 1px}
+#workshop .tabs{padding:3px}#workshop .tabs button{font-size:13px;padding:0}#talents{padding:18px 14px}#talents .tabs button{font-size:13px;padding:0 1px}
 #talents .tabs{gap:0;padding:3px}#talents .tabs button{font-size:14px}#mix-switch svg{display:none}#mix{padding:8px}#mix td{font-size:14px;padding-left:4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#tokens.long{font-size:16px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .next{right:6px}#boost b,#boost .cost,#mix-switch b{font-size:13px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
@@ -117,6 +117,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="away-stars" hidden></p>
 <p id="away-gifts" hidden></p>
 <p id="away-golden" hidden></p>
+<p id="away-bought" hidden></p>
 <p id="away-time"></p>
 <p id="away-tip" hidden></p>
 <button id="away-close" type="button">Keep going</button>
@@ -127,11 +128,11 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p id="menu-run" hidden></p>
 <details>
 <summary>How to play</summary>
-<p>The balls keep breaking walls while the game is closed, for up to 8 hours at a time. Stars can make one time longer.</p>
+<p>The balls keep breaking walls while the game is closed, for up to <span id="help-hours"></span> hours at a time. Stars can make one time longer.</p>
 <p>A hit drains the brick it lands on. When all its bricks are out, the wall breaks. Half of what a wall pays comes while it wears down, and the rest when it breaks.</p>
 <p>A dim wall is one room ahead. It waits for the others, and hits on it damage the wall furthest behind.</p>
 <p>Steel walls come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels. After the first ones, tap the label under the room number to buy a steel breaker.</p>
-<p>After room 150, one wall in every 10 rooms is golden. It pays 10 times as much.</p>
+<p>After room 150, one wall in every <span id="help-golden"></span> rooms is golden. It pays <span id="help-gold-pay"></span> times as much.</p>
 <p>The first time you clear a stretch of steel, you get a star. Tap the star in the room to use it. You keep unused stars in a new run. The goals window has new goals for a star.</p>
 <p>Every goal you finish gives 1% more tokens for good, also in a new run. After the first <span id="help-goals"></span> there are harder ones for tokens.</p>
 <p id="help-run">After room 300, walls get tougher faster than you do. With the power you carry over from a new run you race through them. Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose a boost for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run.</p>
@@ -172,10 +173,8 @@ dialog button.quiet{background:none;color:#ff8a80}
 <h2 id="workshop-title">Workshop</h2>
 <div class="big" id="workshop-have" role="img"><svg class="stone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18l-4 18H7z"/></svg><span id="workshop-left"></span></div>
 <p id="workshop-note"></p>
-<button id="tool-shortcut" type="button" class="talent"><b>Shortcut<span class="level-now"></span></b><span class="price"></span><span class="text"></span></button>
-<button id="tool-fastTrack" type="button" class="talent"><b>Fast track<span class="level-now"></span></b><span class="price"></span><span class="text"></span></button>
-<button id="tool-buyer" type="button" class="talent"><b>Buyer<span class="level-now"></span></b><span class="price"></span><span class="text"></span></button>
-<button id="tool-thirdBoost" type="button" class="talent"><b>Third choice<span class="level-now"></span></b><span class="price"></span><span class="text"></span></button>
+<div class="tabs"><button id="shelf-start" type="button">Start</button><button id="shelf-tools" type="button">Tools</button><button id="shelf-gold" type="button">Gold</button><button id="shelf-balls" type="button">Balls</button><button id="shelf-night" type="button">Night</button><button id="shelf-deep" type="button">Deep</button></div>
+<div id="workshop-tools"></div>
 <div class="pair"><button id="workshop-buying" type="button" class="outline"></button><button id="workshop-back" type="button" class="outline"></button></div>
 <div class="pair"><button id="workshop-undo" type="button" class="outline">Undo</button><button id="workshop-close" type="button">Done</button></div>
 </dialog>
@@ -580,10 +579,25 @@ dialog button.quiet{background:none;color:#ff8a80}
     shortcut: { cost: 4, growth: 1.4, more: 0, maxLevel: 30 },
     fastTrack: { cost: 3, growth: 1, more: 1, maxLevel: MANY },
     buyer: { cost: 15, growth: 2, more: 0, maxLevel: 3 },
-    thirdBoost: { cost: 25, growth: 1, more: 0, maxLevel: 1 }
+    thirdBoost: { cost: 25, growth: 1, more: 0, maxLevel: 1 },
+    veins: { cost: 10, growth: 1.8, more: 0, maxLevel: 6 },
+    pureGold: { cost: 5, growth: 1.15, more: 0, maxLevel: MANY },
+    strong: { cost: 6, growth: 1.1, more: 0, maxLevel: MANY },
+    helper: { cost: 30, growth: 1, more: 0, maxLevel: 1 },
+    nightBuyer: { cost: 10, growth: 2, more: 0, maxLevel: 6 },
+    nights: { cost: 8, growth: 1.5, more: 0, maxLevel: 8 },
+    hunters: { cost: 6, growth: 1.3, more: 0, maxLevel: 10 },
+    deep: { cost: 15, growth: 1.35, more: 0, maxLevel: 30 }
   };
   var SHORTCUT = 0.07;
   var FAST_TRACK = { gain: 0.2, fades: 0.8 };
+  var VEINS = 1;
+  var PURE_GOLD = 1;
+  var STRONG = 0.03;
+  var NIGHT_BUYER_FROM = 3600;
+  var LONGER_NIGHTS = 3600;
+  var HUNTERS = 0.15;
+  var DEEP = { from: 400, power: 1.6, part: 0.012 };
   function toolCost(id, level) {
     const { cost, growth, more: more2 } = WORKSHOP[id];
     return Math.round(cost * growth ** (level - 1)) + more2 * (level - 1);
@@ -681,16 +695,19 @@ dialog button.quiet{background:none;color:#ff8a80}
   var PERK_GIFT_OFTEN = 2;
 
   // src/game/golden.ts
+  var goldenEvery = (run) => GOLDEN.every - VEINS * (run.workshop?.veins ?? 0);
+  var goldenTimes = (run) => GOLDEN.pay + PURE_GOLD * (run.workshop?.pureGold ?? 0);
   function goldenSide(state, layer) {
-    if (layer < GOLDEN.from) return null;
-    let h = Math.imul(Math.floor(layer / GOLDEN.every) + 1, 2654435761) ^ Math.imul(state.runs + 1, 2246822507);
+    if (layer < GOLDEN.from || isMilestone(layer)) return null;
+    const every = goldenEvery(state);
+    let h = Math.imul(Math.floor(layer / every) + 1, 2654435761) ^ Math.imul(state.runs + 1, 2246822507);
     h = Math.imul(h ^ h >>> 15, 739982445);
     h = Math.imul(h ^ h >>> 12, 695872825);
     h = (h ^ h >>> 15) >>> 0;
-    return layer % GOLDEN.every === h % (GOLDEN.every - 1) ? Math.floor(h / GOLDEN.every) % 4 : null;
+    return layer % every === h % (every - 1) ? Math.floor(h / every) % 4 : null;
   }
   var isGolden = (state, side, layer) => goldenSide(state, layer) === side;
-  var goldenPay = (state, side, layer) => isGolden(state, side, layer) ? GOLDEN.pay : 1;
+  var goldenPay = (state, side, layer) => isGolden(state, side, layer) ? goldenTimes(state) : 1;
   function goldenHere(state) {
     const room = roomOf(state);
     const side = goldenSide(state, room);
@@ -774,9 +791,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   function companySpeed(state) {
     return hasTalent(state, "company") ? 1 + COMPANY_SPEED * Math.max(0, normalBalls(state) - 1) : 1;
   }
+  var mostHelpers = (state) => TEAM_HELPERS + state.workshop.helper;
   function helpers(state, id) {
     const helper = HELPER[id];
-    return Math.min(TEAM_HELPERS, helper === "normal" ? normalBalls(state) : state[helper]);
+    return Math.min(mostHelpers(state), helper === "normal" ? normalBalls(state) : state[helper]);
   }
   var HELPER = Object.fromEntries(TALENTS.filter((t) => t.helper).map((t) => [t.id, t.helper]));
   var helpsNow = (state, kind) => TALENTS.some((t) => t.helper === kind && hasTalent(state, t.id) && !(t.id === "sparks" && state.boostSeconds <= 0) && t.id !== "lanterns" && t.id !== "treasure" && (t.branch === "normal" ? normalBalls(state) : state[t.branch]) > 0);
@@ -819,6 +837,14 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/game/workshop.ts
   var TOOLS = Object.keys(WORKSHOP);
+  var SHELVES = {
+    start: ["shortcut", "fastTrack"],
+    tools: ["buyer", "thirdBoost"],
+    gold: ["veins", "pureGold"],
+    balls: ["strong", "helper"],
+    night: ["nightBuyer", "nights", "hunters"],
+    deep: ["deep"]
+  };
   var worth = (rooms) => KEYSTONES.worth * (rooms / KEYSTONES.per) ** KEYSTONES.curve;
   function stonesFor(start2, rooms, record) {
     const past = Math.max(0, worth(rooms) - worth(Math.max(start2, record)));
@@ -880,23 +906,33 @@ dialog button.quiet{background:none;color:#ff8a80}
     const left = (1 - layer / state.furthest) / (1 - FAST_TRACK.fades);
     return 1 + (fastTrackForce(level) - 1) * Math.min(1, left);
   }
+  var softPart = (level) => 1 - (1 - DEEP.part) ** level;
+  var softForce = (level, layer) => level > 0 && layer > DEEP.from ? (layer / DEEP.from) ** (DEEP.power * softPart(level)) : 1;
+  var strongForce = (level) => 1 + STRONG * level;
+  function workshopForce(state, layer) {
+    return strongForce(state.workshop.strong) * softForce(state.workshop.deep, layer) * fastTrack(state, layer);
+  }
+  var giftTeam = (state) => (1 + teamWork(state, "treasure")) * (1 + HUNTERS * state.workshop.hunters) - 1;
   var buyerWorks = (state) => state.workshop.buyer > 0 && state.buying;
   function buyByItself(state) {
-    if (!buyerWorks(state)) return false;
-    const level = state.workshop.buyer;
-    let bought = false;
-    for (let n = 0; n < MOST_AT_ONCE; n++) {
+    return buyerWorks(state) && buyCheapest(state, state.workshop.buyer, MOST_AT_ONCE) > 0;
+  }
+  var MOST_AT_ONCE = 20;
+  function buyCheapest(state, level, most) {
+    let bought = 0;
+    for (; bought < most; bought++) {
       const offers = UPGRADES.filter(({ id }) => (id === "power" || level >= 2) && isOpen(state, id)).map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
       if (level >= 3 && state.furthest >= BALL_LEVELS_ROOM) {
         for (const id of KIND_IDS) if ((id === "normal" ? normalBalls(state) : state[id]) > 0) offers.push({ cost: nextBallLevelCost(state, id), buy: () => levelBall(state, id) });
       }
       const pick = offers.reduce((a, b) => b.cost < a.cost ? b : a);
       if (!pick.buy()) break;
-      bought = true;
     }
     return bought;
   }
-  var MOST_AT_ONCE = 20;
+  var nightBuys = (state, seconds) => state.buying && seconds >= NIGHT_BUYER_FROM ? state.workshop.nightBuyer : 0;
+  var buyAtNight = (state) => buyCheapest(state, WORKSHOP.buyer.maxLevel, MOST_AT_NIGHT);
+  var MOST_AT_NIGHT = 5e3;
 
   // src/game/sim.ts
   function ballAngle(index) {
@@ -965,7 +1001,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const steel2 = !isSteel(layer) ? 1 : isHeavy(kind) && hasTalent(state, "steelDrill") ? STEEL_DRILL : layer >= state.breaker ? kind.steel : 1;
     const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
     const perks = perkForce(state, kind) * perkEffect(state, "force") * (isSteel(layer) ? perkEffect(state, "steel") : 1);
-    return Math.max(1, Math.round(power(state, kind, layer) * carriedPower(state, layer) * kind.damage * steel2 * first * perks * teamForce(state, kind) * fastTrack(state, layer)));
+    return Math.max(1, Math.round(power(state, kind, layer) * carriedPower(state, layer) * kind.damage * steel2 * first * perks * teamForce(state, kind) * workshopForce(state, layer)));
   }
   var FRESH = 0.5;
   var strikesFirst = (state, kind) => isHeavy(kind) && hasTalent(state, "firstStrike");
@@ -988,7 +1024,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (kind.pay === 0) return 0;
     const lnLevels = lnBallLevelHealth(layer);
     const ahead = Math.exp(lnStrengthOf(state, kind) - lnLevels);
-    const part = Math.min(1, carriedPower(state, layer) * fastTrack(state, layer) * Math.exp(lnDamageAt(state.levels.power) + lnLevels - lnWallHealth(layer)));
+    const part = Math.min(1, carriedPower(state, layer) * workshopForce(state, layer) * Math.exp(lnDamageAt(state.levels.power) + lnLevels - lnWallHealth(layer)));
     const rare = hasTalent(state, "rareFind") ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
     const first = state.runs === 0 ? firstCollector(layer) : 1;
     return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, "collector") * (1 + teamWork(state, "shaker")) * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty, state.unit)));
@@ -1283,17 +1319,33 @@ dialog button.quiet{background:none;color:#ff8a80}
   var AWAY_NOTICED = 60;
   function lookAhead(state, seconds) {
     const start2 = roomOf(state);
-    const there = { ...state };
-    let [tokens, rooms, left] = [0, 0, seconds];
-    for (let layer = start2; left > 0 && layer < start2 + MOST_AHEAD; layer++) {
+    const visits = nightBuys(state, seconds);
+    const there = visits > 0 ? structuredClone(state) : { ...state };
+    const nextVisit = (n) => n < visits ? seconds * (n + 1) / (visits + 1) : Infinity;
+    let [tokens, rooms, passed, cleared, bought, spent] = [0, 0, 0, 0, 0, 0];
+    for (let layer = start2; passed < seconds && layer < start2 + MOST_AHEAD; ) {
       there.walls = SIDES.map(() => ({ layer, hp: wallHealth(layer) }));
       const time = secondsPerRoom(there);
-      const part = Math.min(1, left / time);
-      tokens += incomePerSecond(there, false, false) * time * part;
-      if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
-      if (goldenSide(there, layer) !== null) tokens += part * (GOLDEN.pay - 1) * wallReward(layer, there.levels.bounty, there.unit) * nightPay(there) * earnBonus(there);
+      const rest = time * (1 - cleared);
+      const now = Math.min(rest, seconds - passed, nextVisit(bought) - passed);
+      const part = now / time;
+      tokens += incomePerSecond(there, false, false) * now;
+      if (now === rest && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
+      if (goldenSide(there, layer) !== null) tokens += part * (goldenTimes(there) - 1) * wallReward(layer, there.levels.bounty, there.unit) * nightPay(there) * earnBonus(there);
       rooms += part;
-      left -= time;
+      passed += now;
+      cleared += part;
+      if (now === rest) {
+        layer += 1;
+        cleared = 0;
+      }
+      if (passed >= nextVisit(bought)) {
+        const before2 = state.tokens + tokens - spent;
+        there.tokens = before2;
+        buyAtNight(there);
+        spent += before2 - there.tokens;
+        bought += 1;
+      }
     }
     return { tokens: clamp(tokens), rooms: Math.floor(rooms) };
   }
@@ -1301,9 +1353,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   function catchUp(state, now) {
     const away = Math.max(0, (now - state.countedTo) / 1e3);
     const usual = awayCap(state);
-    const longer = state.longAway && away >= LONG_AWAY_FROM && away > usual;
-    if (longer) state.longAway = false;
-    const cap = longer ? LONG_AWAY_SECONDS : usual;
+    const longer2 = state.longAway && away >= LONG_AWAY_FROM && away > usual;
+    if (longer2) state.longAway = false;
+    const cap = longer2 ? LONG_AWAY_SECONDS : usual;
     const seconds = Math.min(away, cap);
     state.countedTo = now;
     const boosted = Math.min(seconds, boostTimeLeft(state));
@@ -1316,8 +1368,19 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (awayMix && seconds >= AWAY_NOTICED) state.awayMet = true;
     const share = awayMix ? state.heavy / ballCountAt(state.levels.balls) : 0;
     const unitBefore = state.unit;
-    const heavyTeam = awayMix ? teamWork(state, "treasure") : 0;
-    const rest = fastForward(state, seconds - boosted);
+    const heavyTeam = awayMix ? giftTeam(state) : 0;
+    const visits = nightBuys(state, seconds - boosted);
+    const part = (seconds - boosted) / (visits + 1);
+    const rest = fastForward(state, part);
+    let nightBought = 0;
+    for (let n = 0; n < visits; n++) {
+      nightBought += buyAtNight(state);
+      const unit = state.unit;
+      const more2 = fastForward(state, part);
+      rest.tokens = rest.tokens * 10 ** (unit - state.unit) + more2.tokens;
+      rest.milestones.push(...more2.milestones);
+      for (const key of ["seconds", "walls", "rooms", "golden"]) rest[key] += more2[key];
+    }
     Object.assign(state, { mix, heavy, collector, splitter });
     return {
       seconds,
@@ -1328,12 +1391,13 @@ dialog button.quiet{background:none;color:#ff8a80}
       golden: first.golden + rest.golden,
       away,
       capped: away > cap,
-      longer,
+      longer: longer2,
       awayMix,
       heavy: share,
       heavyRooms: rest.rooms,
       heavySeconds: rest.seconds,
       heavyTeam,
+      nightBought,
       breakerUsed: hadBreaker && state.breaker <= roomOf(state),
       stars: steelCleared(furthestRoom(state)) - starsBefore
     };
@@ -1578,7 +1642,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       paces: [],
       refill: 0,
       keystones: 0,
-      workshop: { shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 0 },
+      workshop: Object.fromEntries(Object.keys(WORKSHOP).map((id) => [id, 0])),
       workshopSeen: false,
       takeBack: false,
       buying: true,
@@ -1628,7 +1692,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
     s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
     s.splitter = int(r.splitter, ballCountAt(s.levels.balls) - s.heavy - s.collector);
-    s.split = Math.min(LONG_SPLIT_SECONDS + TEAM.echo * TEAM_HELPERS, Math.max(0, num(r.split, 0)));
+    s.split = Math.min(LONG_SPLIT_SECONDS + TEAM.echo * (TEAM_HELPERS + 1), Math.max(0, num(r.split, 0)));
     const mixes = r.mixes ?? {};
     const balls = ballCountAt(s.levels.balls);
     s.mixes.playing = mixFrom(mixes.playing) ?? { heavy: s.heavy / balls, collector: s.collector / balls, splitter: s.splitter / balls };
@@ -1734,7 +1798,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     };
   })();
   var perkEffect = (state, id) => state.perks.length === 0 && id !== "longDay" ? 1 : PERK_EFFECT[id](perkCount(state, id));
-  var awayCap = (state) => perkEffect(state, "longDay");
+  var awayCap = (state) => longer(state, perkEffect(state, "longDay"));
+  var longer = (state, seconds) => Math.min(LONG_AWAY_SECONDS, seconds + LONGER_NIGHTS * state.workshop.nights);
   var forRooms = (state) => state.goals.runDone < PER_RUN ? 0 : Math.max(0, Math.floor((roomOf(state) - state.furthest) / PERK_ROOMS));
   var perksEarned = (state) => state.runs === 0 ? 0 : Math.min(MAX_PERKS, Math.min(PER_RUN, state.goals.runDone) + forRooms(state));
   function nextPerkRoom(state) {
@@ -3421,7 +3486,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     heavy: ["Heavier balls", (p) => `Heavy balls hit ${p} harder.`],
     collector: ["Better finds", (p) => `Hits by collectors pay ${p} more.`],
     cheapTriple: ["Cheap Triple speed", (p) => `Triple speed costs ${p} less.`],
-    longDay: ["Long nights", (_p, _t, cap) => `Every time away counts for up to ${hours(cap)} hours instead of ${hours(OFFLINE_CAP_SECONDS)}.`],
+    longDay: ["Long nights", (_p, _t, cap) => `Every time away counts for up to ${hours(longer(game.state, cap))} hours instead of ${hours(longer(game.state, OFFLINE_CAP_SECONDS))}.`],
     force: ["Strong team", (p) => `All balls hit ${p} harder.`],
     discount: ["Discount", (p) => `Upgrades and ball levels cost ${p} less.`],
     normal: ["Harder normal balls", (p) => `Normal balls hit ${p} harder.`],
@@ -3437,7 +3502,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function nowText(id, n) {
     const effect2 = PERK_EFFECT[id](n);
-    if (id === "longDay") return `${hours(effect2)} hours`;
+    if (id === "longDay") return `${hours(longer(game.state, effect2))} hours`;
     return id === "steel" || id === "milestones" || id === "gifts" ? `${Number(effect2.toFixed(1))} times` : `${Math.round(Math.abs(effect2 - 1) * 100)}%`;
   }
   var READ_MS2 = 800;
@@ -3908,7 +3973,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const gold = !state.goldenSeen && goldenHere(state);
     if (gold) goldShown = true;
     else if (goldShown) state.goldenSeen = true;
-    setText($("hint"), hold ? "Hold to buy more" : gold ? `Golden wall: pays ${GOLDEN.pay} times as much` : "Hits pay tokens. Spend them below.");
+    setText($("hint"), hold ? "Hold to buy more" : gold ? `Golden wall: pays ${formatCount(goldenTimes(state))} times as much` : "Hits pay tokens. Spend them below.");
     $("hint").hidden = renderer.zoomedOut || !hold && !gold && (state.runs > 0 || Object.values(state.levels).some((n) => n > 0));
     for (const { id, ui } of upgradeButtons) {
       const level = state.levels[id];
@@ -3991,6 +4056,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("away-stars"), `★ You got ${starCount(r.stars)} for clearing steel.`);
     $("away-gifts").hidden = gifts === 0;
     setText($("away-gifts"), `Your heavy balls found ${gifts === 1 ? "a gift. It waits" : `${gifts} gifts. They wait`} in the room.`);
+    $("away-bought").hidden = r.nightBought === 0;
+    setText($("away-bought"), `Your Night buyer bought ${formatCount(r.nightBought)} ${r.nightBought === 1 ? "upgrade" : "upgrades"}.`);
     $("away-golden").hidden = r.golden === 0;
     setText($("away-golden"), `${formatCount(r.golden)} golden ${r.golden === 1 ? "wall" : "walls"} broken.`);
     const lost = r.away - r.seconds >= 60;
@@ -4139,7 +4206,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const ahead = lookAhead(state, hours2 * 3600);
       setText($("mix-income"), format(ahead.tokens, state.unit));
       setText($("mix-room"), formatCount(ahead.rooms));
-      setText($("mix-gifts"), nightGifts(ahead.rooms, hours2 * 3600, state.heavy / ballCountAt(state.levels.balls), teamWork(state, "treasure")).toFixed(1).replace(".0", ""));
+      setText($("mix-gifts"), nightGifts(ahead.rooms, hours2 * 3600, state.heavy / ballCountAt(state.levels.balls), giftTeam(state)).toFixed(1).replace(".0", ""));
       return;
     }
     for (const boosted of [false, true]) {
@@ -4250,6 +4317,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   function drawKinds() {
     $("help-normal").hidden = !isUnlocked(game.state, "heavy");
     for (const id of SPECIALS) $(`help-${id}`).hidden = !isUnlocked(game.state, id);
+    setText($("help-hours"), String(awayCap(game.state) / 3600));
+    setText($("help-golden"), String(goldenEvery(game.state)));
+    setText($("help-gold-pay"), formatCount(goldenTimes(game.state)));
     setText($("help-goals"), String(GOALS.length));
     setText($("help-perks"), String(PERK_ROOMS));
     setText($("help-perks-most"), String(MAX_PERKS));
@@ -4293,37 +4363,76 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/ui/workshop-window.ts
   var dialog5 = $("workshop");
   var stoneCount = (n) => `${formatCount(n)} ${n === 1 ? "keystone" : "keystones"}`;
+  var percent2 = (times2) => `${formatCount(Math.round((times2 - 1) * 100))}%`;
   var about3 = {
     shortcut: (s, n, more2) => {
       const room = (level) => formatCount(shortcutRooms(s, level) + 1);
       return `Runs start in room ${room(more2 ? n + 1 : n)}, with upgrades to match.${more2 && n > 0 ? ` Now: ${room(n)}.` : ""} Skipped rooms give no keystones.`;
     },
-    fastTrack: (_s, n) => {
-      const percent3 = (level) => `${formatCount(Math.round((fastTrackForce(level) - 1) * 100))}%`;
-      return `All balls hit ${percent3(n + 1)} harder until near your record.${n > 0 ? ` Now: ${percent3(n)}.` : ""}`;
-    },
+    fastTrack: (_s, n) => `All balls hit ${percent2(fastTrackForce(n + 1))} harder until near your record.${n > 0 ? ` Now: ${percent2(fastTrackForce(n))}.` : ""}`,
     buyer: (_s, n, more2) => !more2 ? "Buys all upgrades and ball levels while you play." : ["Buys Power by itself while you play. Tap Triple speed and it saves up for that.", "Also buys all other upgrades by itself.", "Also buys levels for the balls you use."][n],
+    veins: (_s, n, more2) => `One in every ${GOLDEN.every - VEINS * (more2 ? n + 1 : n)} rooms has a golden wall.${more2 ? ` Now: one in ${GOLDEN.every - VEINS * n}.` : ""}`,
+    pureGold: (_s, n) => `Golden walls pay ${formatCount(GOLDEN.pay + PURE_GOLD * (n + 1))} times as much. Now: ${formatCount(GOLDEN.pay + PURE_GOLD * n)} times.`,
+    strong: (_s, n) => `All balls hit ${percent2(strongForce(n + 1))} harder, always.${n > 0 ? ` Now: ${percent2(strongForce(n))}.` : ""}`,
+    helper: (_s, _n, more2) => more2 ? `Team talents count up to ${TEAM_HELPERS + 1} helpers instead of ${TEAM_HELPERS}.` : `Team talents count up to ${TEAM_HELPERS + 1} helpers.`,
+    nightBuyer: (_s, n, more2) => `Spends your tokens ${n + (more2 ? 1 : 0) === 1 ? "once" : `${n + (more2 ? 1 : 0)} times`} while you are away for an hour or more.${more2 && n > 0 ? ` Now: ${n === 1 ? "once" : `${n} times`}.` : ""}`,
+    nights: (s, _n, more2) => more2 && awayCap(s) < LONG_AWAY_SECONDS ? `Every time away counts for an hour longer. Now: up to ${awayCap(s) / 3600} hours.` : `Every time away counts for up to ${awayCap(s) / 3600} hours.`,
+    hunters: (_s, n, more2) => `Heavy balls bring ${percent2(1 + HUNTERS * (more2 ? n + 1 : n))} more gifts while you are away.${more2 && n > 0 ? ` Now: ${percent2(1 + HUNTERS * n)}.` : ""}`,
+    deep: (s, n, more2) => {
+      const at = (level) => percent2(softForce(level, furthestRoom(s)));
+      return `After room ${DEEP.from}, walls get tougher more slowly. In your record room, that is like hitting ${at(more2 ? n + 1 : n)} harder.${more2 && n > 0 ? ` Now: ${at(n)}.` : ""}`;
+    },
     thirdBoost: (_s, _n, more2) => more2 ? "Choose each boost of a run out of three instead of two." : "You choose each boost of a run out of three."
   };
   var before = null;
   var changed = () => before !== null && TOOLS.some((id) => game.state.workshop[id] !== before[id]);
+  var shelves = Object.keys(SHELVES);
+  var shelf = "start";
+  var NAMES2 = {
+    shortcut: "Shortcut",
+    fastTrack: "Fast track",
+    buyer: "Buyer",
+    thirdBoost: "Third choice",
+    veins: "Gold veins",
+    pureGold: "Pure gold",
+    strong: "Strong balls",
+    helper: "Fifth helper",
+    nightBuyer: "Night buyer",
+    nights: "Longer nights",
+    hunters: "Gift hunters",
+    deep: "Soft walls"
+  };
+  function build() {
+    for (const id of TOOLS) {
+      const root = Object.assign(document.createElement("button"), { type: "button", id: `tool-${id}`, className: "talent" });
+      const name = root.appendChild(document.createElement("b"));
+      name.append(NAMES2[id], Object.assign(document.createElement("span"), { className: "level-now" }));
+      for (const className of ["price", "text"]) root.append(Object.assign(document.createElement("span"), { className }));
+      $("workshop-tools").append(root);
+    }
+  }
   function draw2() {
     const { state } = game;
     setText($("workshop-left"), formatCount(keystonesLeft(state)));
     $("workshop-have").setAttribute("aria-label", `You have ${stoneCount(keystonesLeft(state))}`);
+    for (const each of shelves) {
+      const tab2 = $(`shelf-${each}`);
+      tab2.setAttribute("aria-pressed", String(each === shelf));
+    }
     for (const id of TOOLS) {
       const button2 = $(`tool-${id}`);
+      button2.hidden = !SHELVES[shelf].includes(id);
       const level = state.workshop[id];
       const cost = nextToolCost(state, id);
       const can = canBuyTool(state, id);
       button2.classList.toggle("open", can);
       button2.setAttribute("aria-disabled", String(!can));
-      setText(button2.querySelector(".level-now"), level > 0 && id !== "thirdBoost" ? ` ${formatCount(level)}` : "");
+      setText(button2.querySelector(".level-now"), level > 0 && WORKSHOP[id].maxLevel > 1 ? ` ${formatCount(level)}` : "");
       setText(button2.querySelector(".price"), cost === null ? "✓ Yours" : stoneCount(cost));
       setText(button2.querySelector(".text"), about3[id](state, level, cost !== null));
     }
-    $("workshop-buying").hidden = state.workshop.buyer === 0;
-    setText($("workshop-buying"), state.buying ? "Buyer: on" : "Buyer: off");
+    $("workshop-buying").hidden = !(state.workshop.buyer > 0 && shelf === "tools" || state.workshop.nightBuyer > 0 && shelf === "night");
+    setText($("workshop-buying"), state.buying ? "Buying: on" : "Buying: off");
     $("workshop-buying").setAttribute("aria-pressed", String(state.buying));
     const spent = keystonesLeft(state) < state.keystones;
     $("workshop-back").hidden = !spent;
@@ -4345,6 +4454,10 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (use() === false) return;
       persist();
       draw2();
+    });
+    build();
+    for (const each of shelves) change(`shelf-${each}`, () => {
+      shelf = each;
     });
     for (const id of TOOLS) {
       change(`tool-${id}`, () => {
@@ -4447,42 +4560,42 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/talents-window.ts
-  var percent2 = (part) => `${Number((part * 100).toFixed(1))}%`;
+  var percent3 = (part) => `${Number((part * 100).toFixed(1))}%`;
   var times = (n) => n === 2 ? "twice" : `${n} times`;
-  var team = (id, who, what, amount2 = percent2, away = false) => (s) => {
+  var team = (id, who, what, amount2 = percent3, away = false) => (s) => {
     const now = helpers(away ? withMix(s, "away") : s, id);
-    return `Up to ${TEAM_HELPERS} ${who} help: each ${what(amount2(TEAM[id]))}. ${away ? "Away mix" : "Your balls"}: ${now}, so ${amount2(TEAM[id] * now)}.`;
+    return `Up to ${mostHelpers(s)} ${who} help: each ${what(amount2(TEAM[id]))}. ${away ? "Away mix" : "Your balls"}: ${now}, so ${amount2(TEAM[id] * now)}.`;
   };
   var secs = (n) => `${n} s`;
   var about5 = {
     powerHit: () => `Every ${POWER_HIT_EVERY}th hit is ${times(POWER_HIT)} as hard.`,
-    breakthrough: () => `When a normal ball breaks a wall, the next one starts with ${percent2(BREAKTHROUGH)} gone.`,
+    breakthrough: () => `When a normal ball breaks a wall, the next one starts with ${percent3(BREAKTHROUGH)} gone.`,
     longBoost: () => `Triple speed lasts ${formatDuration(BOOST_SECONDS * LONG_BOOST)} instead of ${formatDuration(BOOST_SECONDS)}.`,
     company: (s) => {
       const others = Math.max(0, normalBalls(s) - 1);
-      return `Each normal ball makes the others ${percent2(COMPANY_SPEED)} faster. With your ${normalBalls(s)}: ${percent2(COMPANY_SPEED * others)}.`;
+      return `Each normal ball makes the others ${percent3(COMPANY_SPEED)} faster. With your ${normalBalls(s)}: ${percent3(COMPANY_SPEED * others)}.`;
     },
-    firstStrike: () => `Heavy balls hit ${percent2(FIRST_STRIKE - 1)} harder while a wall has more than half left.`,
+    firstStrike: () => `Heavy balls hit ${percent3(FIRST_STRIKE - 1)} harder while a wall has more than half left.`,
     steelDrill: () => `Heavy balls hit steel ${times(STEEL_DRILL)} as hard.`,
-    shockwave: () => `A heavy hit also hurts the opposite wall, with ${percent2(SHOCKWAVE)} of its force. Best with many heavy balls.`,
+    shockwave: () => `A heavy hit also hurts the opposite wall, with ${percent3(SHOCKWAVE)} of its force. Best with many heavy balls.`,
     giant: () => `One heavy ball gets huge and hits ${times(GIANT_DAMAGE)} as hard. Best with few heavy balls.`,
     jackpot: () => `Every ${JACKPOT_EVERY}th hit pays ${times(JACKPOT)} as much.`,
-    findersFee: () => `A wall broken by a collector pays ${percent2(FINDERS_FEE - 1)} more.`,
-    quickHands: () => `Collectors are ${percent2(QUICK_HANDS - 1)} faster. Best with many collectors.`,
+    findersFee: () => `A wall broken by a collector pays ${percent3(FINDERS_FEE - 1)} more.`,
+    quickHands: () => `Collectors are ${percent3(QUICK_HANDS - 1)} faster. Best with many collectors.`,
     rareFind: (s) => {
       const balls = ballCountAt(s.levels.balls);
-      return `The fewer collectors, the more their hits pay. With your ${s.collector} of ${balls} balls: ${percent2(Math.round(100 * RARE_FIND * (1 - s.collector / balls)) / 100)} more.`;
+      return `The fewer collectors, the more their hits pay. With your ${s.collector} of ${balls} balls: ${percent3(Math.round(100 * RARE_FIND * (1 - s.collector / balls)) / 100)} more.`;
     },
     longSplit: () => `Splitters stay split for ${LONG_SPLIT_SECONDS} seconds instead of ${SPLIT_SECONDS}.`,
-    strongPair: () => `Splitters hit ${percent2(STRONG_PAIR - 1)} harder while they are split.`,
+    strongPair: () => `Splitters hit ${percent3(STRONG_PAIR - 1)} harder while they are split.`,
     triplets: () => `Splitters become ${TRIPLETS} balls instead of 2. Best while walls break quickly.`,
     earlySplit: () => `Every ${EARLY_SPLIT_EVERY}th hit of a splitter splits it too. Best on tough walls.`,
     opener: team("opener", "heavy balls", (much) => `makes normal balls hit ${much} harder`),
     sparks: team("sparks", "splitters", (much) => `makes normal balls hit ${much} harder during Triple speed`),
     cheer: team("cheer", "normal balls", (much) => `makes heavy balls hit ${much} harder`),
-    treasure: team("treasure", "collectors", (much) => `makes heavy balls find ${much} more gifts while you are away`, percent2, true),
+    treasure: team("treasure", "collectors", (much) => `makes heavy balls find ${much} more gifts while you are away`, percent3, true),
     shaker: team("shaker", "heavy balls", (much) => `makes collectors find ${much} more`),
-    lanterns: team("lanterns", "splitters", (much) => `makes collectors find ${much} more while you are away`, percent2, true),
+    lanterns: team("lanterns", "splitters", (much) => `makes collectors find ${much} more while you are away`, percent3, true),
     tailwind: team("tailwind", "normal balls", (much) => `makes splitters hit ${much} harder`),
     echo: team("echo", "collectors", (much) => `keeps splitters split ${much} longer`, secs)
   };

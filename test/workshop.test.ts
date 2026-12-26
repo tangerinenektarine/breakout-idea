@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type ToolId, toolCost, toolsCost, wallHealth, WORKSHOP } from '../src/game/balance.ts';
+import { GOLDEN, OFFLINE_CAP_SECONDS, type ToolId, toolCost, toolsCost, wallHealth, WORKSHOP } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
-import { perkOffer } from '../src/game/perks.ts';
+import { goldenSide } from '../src/game/golden.ts';
+import { awayCap, perkOffer } from '../src/game/perks.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { fromText, toText } from '../src/game/save.ts';
-import { type Ball, fastForward, hitDamage, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
+import { type Ball, catchUp, fastForward, hitDamage, lookAhead, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
+import { isMilestone } from '../src/game/zones.ts';
+import { helpers } from '../src/game/talents.ts';
 import { NORMAL } from '../src/game/kinds.ts';
 import {
-  buyByItself, buyTool, canBuyTool, fastTrack, keystonesLeft, nextKeystoneRoom, nextKeystones, nextToolCost, oldKeystones, shortcutRooms, takeShortcut, TOOLS,
+  buyByItself, buyTool, canBuyTool, fastTrack, giftTeam, keystonesLeft, nextKeystoneRoom, nextKeystones, nextToolCost, oldKeystones, SHELVES, shortcutRooms, softForce, takeShortcut, TOOLS,
 } from '../src/game/workshop.ts';
 import { play, switchForSteel } from '../scripts/player.ts';
 
@@ -20,7 +23,7 @@ function later(rooms: number, change: Partial<GameState> = {}): GameState {
   jumpToRoom(s, rooms + 1);
   return Object.assign(s, { keystones: 1000 }, change);
 }
-const workshop = (levels: Partial<Record<ToolId, number>>): GameState['workshop'] => ({ shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 0, ...levels });
+const workshop = (levels: Partial<Record<ToolId, number>>): GameState['workshop'] => ({ ...newGame(0).workshop, ...levels });
 
 test('every 100 rooms give keystones, before the old record too, and far more after it', () => {
   const at = (rooms: number): number => nextKeystones(later(rooms, { furthest: 3000 }));
@@ -204,4 +207,79 @@ test('who did new runs before gets keystones for how far they got', () => {
   assert.ok(old(1, 340) >= 10);
   assert.ok(old(2, 800) > old(1, 340) && old(3, 1500) > 100);
   assert.ok(oldKeystones(500, 3000) < 3 * oldKeystones(2, 3000), 'many small runs count little');
+});
+
+test('every tool has one place in the workshop', () => {
+  assert.deepEqual(Object.values(SHELVES).flat().sort(), [...TOOLS].sort());
+});
+
+test('Gold veins bring more golden walls, and Pure gold makes them pay more', () => {
+  const layers = (veins: number) => Array.from({ length: 3000 }, (_, l) => l).filter((l) => goldenSide({ runs: 1, workshop: workshop({ veins }) }, l) !== null);
+  let last = layers(0).length;
+  assert.equal(last, (3000 - GOLDEN.from) / GOLDEN.every);
+  for (let veins = 1; veins <= WORKSHOP.veins.maxLevel; veins++) {
+    const now = layers(veins);
+    assert.ok(now.length > last && !now.some(isMilestone));
+    last = now.length;
+  }
+  const tokens = (levels: Partial<Record<ToolId, number>>): number => {
+    const s = later(600, { workshop: workshop(levels) });
+    return fastForward(s, 600).tokens;
+  };
+  assert.ok(tokens({ pureGold: 20 }) > 1.15 * tokens({}));
+});
+
+test('Strong balls always help, and Soft walls more the further you are', () => {
+  const force = (levels: Partial<Record<ToolId, number>>, layer: number): number => {
+    const s = later(layer, { furthest: 0 });
+    return hitDamage({ ...s, workshop: workshop(levels) }, NORMAL, layer) / hitDamage(s, NORMAL, layer);
+  };
+  for (const layer of [20, 3000]) assert.ok(Math.abs(force({ strong: 10 }, layer) - 1.3) < 0.02);
+  assert.equal(force({ deep: 10 }, 390), 1);
+  assert.ok(force({ deep: 10 }, 5000) > force({ deep: 10 }, 1000) && force({ deep: 10 }, 1000) > 1.1);
+  // But it never takes away all that makes far walls tougher, so rooms keep getting slower.
+  const most = WORKSHOP.deep.maxLevel;
+  assert.ok(softForce(most, 1e6) / softForce(most, 1e5) < 10 ** 0.6);
+});
+
+test('Soft walls work the same on screen and while away', () => {
+  const start = later(800, { workshop: workshop({ deep: 30, strong: 30, veins: 3, pureGold: 5 }), furthest: 700, carried: 20 });
+  const [shown, away] = [structuredClone(start), structuredClone(start)];
+  const balls: Ball[] = [];
+  syncBalls(balls, shown);
+  for (let t = 0; t < 1800; t += 0.5) step(shown, balls, 0.5, false);
+  const { tokens } = fastForward(away, 1800);
+  assert.ok(roomOf(away) > 803);
+  assert.ok(Math.abs(roomOf(shown) - roomOf(away)) <= 2, `${roomOf(shown)} and ${roomOf(away)}`);
+  assert.ok(Math.abs(shown.tokens / tokens - 1) < 0.15, `${shown.tokens} and ${tokens}`);
+});
+
+test('longer nights add up to a day at most, more gifts add to Treasure hunt, and a fifth helper helps', () => {
+  const s = later(300, { workshop: workshop({ nights: 3, hunters: 4, helper: 1 }) });
+  assert.equal(awayCap(s), OFFLINE_CAP_SECONDS + 3 * 3600);
+  Object.assign(s, { perks: ['longDay', 'longDay', 'longDay'], workshop: { ...s.workshop, nights: 8 } });
+  assert.equal(awayCap(s), 24 * 3600);
+  assert.ok(Math.abs(giftTeam(s) - 0.6) < 1e-9);
+  s.heavy = 12;
+  assert.equal(helpers(s, 'opener'), 5);
+  assert.equal(helpers({ ...s, workshop: workshop({}) }, 'opener'), 4);
+});
+
+test('the Night buyer gets you further while away, in what the window says and in what happens', () => {
+  const at = (nightBuyer: number, change: Partial<GameState> = {}) => later(900, { workshop: workshop({ nightBuyer }), furthest: 500, ...change });
+  const night = 8 * 3600;
+  let last = 0;
+  for (const level of [0, 1, 3, 6]) {
+    const s = at(level);
+    const said = lookAhead(s, night);
+    assert.deepEqual(s, at(level), 'looking changes nothing');
+    const report = catchUp(s, night * 1000);
+    assert.ok(report.rooms > 1.1 * last, `${report.rooms} rooms with level ${level}`);
+    assert.ok(Math.abs(said.rooms / report.rooms - 1) < 0.15, `said ${said.rooms}, was ${report.rooms}`);
+    assert.equal(report.nightBought > 0, level > 0);
+    assert.ok(Math.abs(report.seconds - night) < 1e-6 && report.rooms === roomOf(s) - 900);
+    last = report.rooms;
+  }
+  assert.equal(catchUp(at(3), 1800_000).nightBought, 0, 'not in half an hour');
+  assert.equal(catchUp(at(3, { buying: false }), night * 1000).nightBought, 0, 'not when it is turned off');
 });

@@ -152,7 +152,7 @@ test('a save keeps splitters, and older or broken saves still load', () => {
   const old = reload({ ...s, splitter: undefined, split: undefined, splitterSeen: undefined, mixes: { playing: { heavy: 0.1, collector: 0 }, away: null } });
   assert.deepEqual([old.heavy, old.splitter, old.split, old.splitterSeen, old.mixes.playing.splitter], [3, 0, 0, false, 0]);
   const bad = reload({ ...s, splitter: 1e9, split: 1e9, mixes: { playing: { heavy: 0.5, collector: 0.2, splitter: 9 } } });
-  assert.deepEqual([normalBalls(bad), bad.split], [0, LONG_SPLIT_SECONDS + TEAM.echo * TEAM_HELPERS]);
+  assert.deepEqual([normalBalls(bad), bad.split], [0, LONG_SPLIT_SECONDS + TEAM.echo * (TEAM_HELPERS + 1)]);
   assert.ok(Math.abs(bad.mixes.playing.splitter - 0.3) < 1e-9);
 });
 

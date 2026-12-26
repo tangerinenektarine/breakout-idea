@@ -9,7 +9,7 @@
  *   npm run simulate -- collectors                        what collectors earn by room, next to normal balls
  *
  * plan  never, once, chance (a new run whenever possible), or a number: once the bonus grows this many times (1.5, 2, 3)
- * tools none, shortcut, fast (Fast track), both, tools (the Buyer and Third choice first, then Fast track)
+ * tools none, or names from the workshop such as strong,deep: the cheapest of them first
  * mix   normal, collectors (40%), half (heavy and collectors)
  * who   always, twice or four (times a day, 5 minutes each). Before the first new run they are always there.
  *
@@ -32,7 +32,7 @@ const { KIND_IDS }: typeof import('../src/game/kinds.ts') = await load('src/game
 const { nextBonus }: typeof import('../src/game/runs.ts') = await load('src/game/runs.ts');
 const { incomePerSecond, secondsPerRoom }: typeof import('../src/game/sim.ts') = await load('src/game/sim.ts');
 const { furthestRoom, newGame, roomOf }: typeof import('../src/game/state.ts') = await load('src/game/state.ts');
-const { keystonesLeft }: typeof import('../src/game/workshop.ts') = await load('src/game/workshop.ts');
+const { keystonesLeft, nextToolCost, TOOLS }: typeof import('../src/game/workshop.ts') = await load('src/game/workshop.ts');
 const { openSurprise, playOn, wasAway }: typeof import('../src/game/surprises.ts') = await load('src/game/surprises.ts');
 
 const H = 3600;
@@ -131,12 +131,10 @@ function visits(everyText: string | undefined, hours: string | undefined): void 
   console.log(`a visit of 90 seconds every ${everyText} hours: room ${room(run.state)} at the end`);
 }
 
-function workshop(toolsName = 'both', who = 'always', hours = '14'): void {
-  const next = pick<(s: GameState) => ToolId | null>({
-    none: () => null, shortcut: () => 'shortcut', fast: () => 'fastTrack',
-    both: (s) => (s.workshop.shortcut * 2 <= s.workshop.fastTrack ? 'shortcut' : 'fastTrack'),
-    tools: (s) => (s.workshop.buyer < 3 ? 'buyer' : !s.workshop.thirdBoost ? 'thirdBoost' : 'fastTrack'),
-  }, toolsName);
+function workshop(toolsName = 'none', who = 'always', hours = '14'): void {
+  const names = toolsName === 'none' ? [] : toolsName.split(',').map((id) => pick(Object.fromEntries(TOOLS.map((each) => [each, each])), id));
+  const next = (s: GameState): ToolId | null => names.map((id) => ({ id, cost: nextToolCost(s, id) ?? Infinity }))
+    .filter(({ cost }) => cost < Infinity).sort((a, b) => a.cost - b.cost)[0]?.id ?? null;
   const [every, end] = [pick(EVERY, who), number(hours) * H];
   let later = false;
   const run = play(end, [end / 4, end / 2, (3 * end) / 4, end], {

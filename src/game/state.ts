@@ -1,4 +1,4 @@
-import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, NEW_RUN_ROOM, payoutJumpHealth, runBonus, runPower, thickness, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, TEAM, TEAM_HELPERS, upgradeDef, type ToolId, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, NEW_RUN_ROOM, payoutJumpHealth, runBonus, runPower, thickness, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, TEAM, TEAM_HELPERS, upgradeDef, type ToolId, type UpgradeId, UPGRADES, wallHealth, WORKSHOP } from './balance.ts';
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { pacesFrom } from './guide.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
@@ -104,7 +104,7 @@ export interface GameState {
   workshopSeen: boolean;
   /** Does the next new run give all spent keystones back? */
   takeBack: boolean;
-  /** May the buyer from the workshop buy? */
+  /** May the Buyer and the Night buyer from the workshop buy? */
   buying: boolean;
   /** How many rooms this run skipped with a shortcut. */
   startedAt: number;
@@ -171,7 +171,7 @@ export function newGame(now: number): GameState {
     paces: [],
     refill: 0,
     keystones: 0,
-    workshop: { shortcut: 0, fastTrack: 0, buyer: 0, thirdBoost: 0 },
+    workshop: Object.fromEntries(Object.keys(WORKSHOP).map((id) => [id, 0])) as Record<ToolId, number>,
     workshopSeen: false,
     takeBack: false,
     buying: true,
@@ -235,7 +235,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
   s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
   s.splitter = int(r.splitter, ballCountAt(s.levels.balls) - s.heavy - s.collector);
-  s.split = Math.min(LONG_SPLIT_SECONDS + TEAM.echo * TEAM_HELPERS, Math.max(0, num(r.split, 0)));
+  s.split = Math.min(LONG_SPLIT_SECONDS + TEAM.echo * (TEAM_HELPERS + 1), Math.max(0, num(r.split, 0)));
   // A save from before there were two mixes: its balls become the playing mix.
   const mixes = (r.mixes ?? {}) as Record<string, unknown>;
   const balls = ballCountAt(s.levels.balls);

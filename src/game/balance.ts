@@ -396,17 +396,41 @@ export const WORKSHOP_RUNS = 2;
 export const OLD_RUNS = 10;
 
 /** What the workshop has. The first level costs `cost`, and each one after it `growth` times as much plus `more`. */
-export type ToolId = 'shortcut' | 'fastTrack' | 'buyer' | 'thirdBoost';
+export type ToolId = 'shortcut' | 'fastTrack' | 'buyer' | 'thirdBoost' | 'veins' | 'pureGold' | 'strong' | 'helper' | 'nightBuyer' | 'nights' | 'hunters' | 'deep';
 export const WORKSHOP: Record<ToolId, { cost: number; growth: number; more: number; maxLevel: number }> = {
   shortcut: { cost: 4, growth: 1.4, more: 0, maxLevel: 30 },
   fastTrack: { cost: 3, growth: 1, more: 1, maxLevel: MANY },
   buyer: { cost: 15, growth: 2, more: 0, maxLevel: 3 },
   thirdBoost: { cost: 25, growth: 1, more: 0, maxLevel: 1 },
+  veins: { cost: 10, growth: 1.8, more: 0, maxLevel: 6 },
+  pureGold: { cost: 5, growth: 1.15, more: 0, maxLevel: MANY },
+  strong: { cost: 6, growth: 1.1, more: 0, maxLevel: MANY },
+  helper: { cost: 30, growth: 1, more: 0, maxLevel: 1 },
+  nightBuyer: { cost: 10, growth: 2, more: 0, maxLevel: 6 },
+  nights: { cost: 8, growth: 1.5, more: 0, maxLevel: 8 },
+  hunters: { cost: 6, growth: 1.3, more: 0, maxLevel: 10 },
+  deep: { cost: 15, growth: 1.35, more: 0, maxLevel: 30 },
 };
 /** Shortcut: every level skips this part of the way that is left to the old record. */
 export const SHORTCUT = 0.07;
 /** Fast track: how much harder all balls hit per level, and from which part of the way to the old record it fades out. */
 export const FAST_TRACK = { gain: 0.2, fades: 0.8 };
+
+/** Gold veins: every level makes the groups of rooms with one golden wall this much smaller. Pure gold: how many times more those pay. */
+export const VEINS = 1;
+export const PURE_GOLD = 1;
+/** Strong balls: how much harder all balls hit, always. */
+export const STRONG = 0.03;
+/** The Night buyer comes only when a time away is at least this long. */
+export const NIGHT_BUYER_FROM = 3600;
+/** Longer nights: how much longer every time away counts. Hunters: how many more gifts heavy balls bring. */
+export const LONGER_NIGHTS = 3600;
+export const HUNTERS = 0.15;
+/**
+ * Soft walls: far in the game, walls get tougher with about this power of the rooms, on top of what upgrades make up
+ * for. Every level takes away this part of what is left of that.
+ */
+export const DEEP = { from: 400, power: 1.6, part: 0.012 };
 
 /** What this level of a tool costs, counted from 1. */
 export function toolCost(id: ToolId, level: number): number {

@@ -2,13 +2,13 @@
 import {
   ballCountAt, BOOST_SECONDS, BREAKTHROUGH, COMPANY_SPEED, EARLY_SPLIT_EVERY, FINDERS_FEE, FIRST_STRIKE, GIANT_DAMAGE, JACKPOT,
   JACKPOT_EVERY, LONG_BOOST, LONG_SPLIT_SECONDS, POWER_HIT, POWER_HIT_EVERY, QUICK_HANDS, RARE_FIND, SHOCKWAVE, SPLIT_SECONDS, STEEL_DRILL,
-  STRONG_PAIR, TEAM, TEAM_HELPERS, TRIPLETS,
+  STRONG_PAIR, TEAM, TRIPLETS,
 } from '../game/balance.ts';
 import { normalBalls, withMix } from '../game/kinds.ts';
 import { formatCount, formatDuration } from '../game/numbers.ts';
 import { furthestRoom, type GameState } from '../game/state.ts';
 import {
-  type Branch, branchOpen, BRANCHES, canChoose, hasTalent, helpers, pointsLeft, talentCost, type TalentId, TALENTS, talentWaiting, type TeamId, toggleTalent,
+  type Branch, branchOpen, BRANCHES, canChoose, hasTalent, helpers, mostHelpers, pointsLeft, talentCost, type TalentId, TALENTS, talentWaiting, type TeamId, toggleTalent,
 } from '../game/talents.ts';
 import { milestoneRoom, zoneOf } from '../game/zones.ts';
 import { $, setText } from './dom.ts';
@@ -23,7 +23,7 @@ const times = (n: number) => (n === 2 ? 'twice' : `${n} times`);
 const team = (id: TeamId, who: string, what: (much: string) => string, amount = percent, away = false) => (s: GameState): string => {
   // Those for time away go by the balls that play then.
   const now = helpers(away ? withMix(s, 'away') : s, id);
-  return `Up to ${TEAM_HELPERS} ${who} help: each ${what(amount(TEAM[id]))}. ${away ? 'Away mix' : 'Your balls'}: ${now}, so ${amount(TEAM[id] * now)}.`;
+  return `Up to ${mostHelpers(s)} ${who} help: each ${what(amount(TEAM[id]))}. ${away ? 'Away mix' : 'Your balls'}: ${now}, so ${amount(TEAM[id] * now)}.`;
 };
 const secs = (n: number): string => `${n} s`;
 

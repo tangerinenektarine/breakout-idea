@@ -3,15 +3,21 @@
  * what they buy stays for good. The tuning is in balance.ts.
  */
 import {
-  BALL_LEVELS_ROOM, expectedBallLevel, expectedLevels, FAST_TRACK, KEYSTONES, OLD_RUNS, SHORTCUT, type ToolId, toolCost, toolsCost, UPGRADES, wallHealth, WORKSHOP, WORKSHOP_RUNS,
+  BALL_LEVELS_ROOM, DEEP, expectedBallLevel, expectedLevels, FAST_TRACK, HUNTERS, KEYSTONES, NIGHT_BUYER_FROM, OLD_RUNS, SHORTCUT, STRONG, type ToolId, toolCost, toolsCost, UPGRADES, wallHealth, WORKSHOP, WORKSHOP_RUNS,
 } from './balance.ts';
 import { KIND_IDS, normalBalls, useMix } from './kinds.ts';
 import { breakerStretches, buyUpgrade, isOpen, levelBall, nextBallLevelCost, nextCost } from './shop.ts';
 import { type GameState, roomOf, SIDES } from './state.ts';
+import { teamWork } from './talents.ts';
 import { keepInRange } from './tokens.ts';
 import { steelEndAfter } from './zones.ts';
 
 export const TOOLS = Object.keys(WORKSHOP) as ToolId[];
+/** The parts of the workshop. */
+export const SHELVES = {
+  start: ['shortcut', 'fastTrack'], tools: ['buyer', 'thirdBoost'], gold: ['veins', 'pureGold'], balls: ['strong', 'helper'], night: ['nightBuyer', 'nights', 'hunters'], deep: ['deep'],
+} as const satisfies Record<string, readonly ToolId[]>;
+export type Shelf = keyof typeof SHELVES;
 
 /** What the first so many rooms are worth. */
 const worth = (rooms: number): number => KEYSTONES.worth * (rooms / KEYSTONES.per) ** KEYSTONES.curve;
@@ -105,6 +111,21 @@ export function fastTrack(state: GameState, layer: number): number {
   return 1 + (fastTrackForce(level) - 1) * Math.min(1, left);
 }
 
+/** Which part of what makes walls tougher far in the game is taken away. */
+const softPart = (level: number): number => 1 - (1 - DEEP.part) ** level;
+
+/** Soft walls: how many times as hard all balls hit in this layer with so many levels. */
+export const softForce = (level: number, layer: number): number => (level > 0 && layer > DEEP.from ? (layer / DEEP.from) ** (DEEP.power * softPart(level)) : 1);
+export const strongForce = (level: number): number => 1 + STRONG * level;
+
+/** How many times as hard all balls hit in this layer, with everything from the workshop. */
+export function workshopForce(state: GameState, layer: number): number {
+  return strongForce(state.workshop.strong) * softForce(state.workshop.deep, layer) * fastTrack(state, layer);
+}
+
+/** The part more gifts that heavy balls bring from time away, with the balls in use now. */
+export const giftTeam = (state: GameState): number => (1 + teamWork(state, 'treasure')) * (1 + HUNTERS * state.workshop.hunters) - 1;
+
 export const buyerWorks = (state: GameState): boolean => state.workshop.buyer > 0 && state.buying;
 
 /**
@@ -113,10 +134,15 @@ export const buyerWorks = (state: GameState): boolean => state.workshop.buyer > 
  * made it get only half as far in an hour. The player can let it save up for that instead.
  */
 export function buyByItself(state: GameState): boolean {
-  if (!buyerWorks(state)) return false;
-  const level = state.workshop.buyer;
-  let bought = false;
-  for (let n = 0; n < MOST_AT_ONCE; n++) {
+  return buyerWorks(state) && buyCheapest(state, state.workshop.buyer, MOST_AT_ONCE) > 0;
+}
+/** At one moment. The rest follows at the next, so that a huge amount never makes the game stutter. */
+const MOST_AT_ONCE = 20;
+
+/** Returns how many were bought. */
+function buyCheapest(state: GameState, level: number, most: number): number {
+  let bought = 0;
+  for (; bought < most; bought++) {
     const offers = UPGRADES.filter(({ id }) => (id === 'power' || level >= 2) && isOpen(state, id))
       .map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
     if (level >= 3 && state.furthest >= BALL_LEVELS_ROOM) {
@@ -124,9 +150,13 @@ export function buyByItself(state: GameState): boolean {
     }
     const pick = offers.reduce((a, b) => (b.cost < a.cost ? b : a));
     if (!pick.buy()) break;
-    bought = true;
   }
   return bought;
 }
-/** At one moment. The rest follows at the next, so that a huge amount never makes the game stutter. */
-const MOST_AT_ONCE = 20;
+
+/** How often the Night buyer buys during so many seconds away. */
+export const nightBuys = (state: GameState, seconds: number): number => (state.buying && seconds >= NIGHT_BUYER_FROM ? state.workshop.nightBuyer : 0);
+
+/** The Night buyer spends all it can, on everything. */
+export const buyAtNight = (state: GameState): number => buyCheapest(state, WORKSHOP.buyer.maxLevel, MOST_AT_NIGHT);
+const MOST_AT_NIGHT = 5000;

@@ -1,6 +1,8 @@
 import { MAX_PERKS, NEW_RUN_ROOM, PERK_ROOMS } from '../game/balance.ts';
 import { GOALS } from '../game/goals.ts';
 import { isUnlocked, SPECIALS } from '../game/kinds.ts';
+import { goldenEvery, goldenTimes } from '../game/golden.ts';
+import { awayCap } from '../game/perks.ts';
 import { formatCount } from '../game/numbers.ts';
 import { ballLevelsUnlocked } from '../game/shop.ts';
 import { furthestRoom, newGame } from '../game/state.ts';
@@ -21,6 +23,9 @@ export function startOver(): void {
 function drawKinds(): void {
   $('help-normal').hidden = !isUnlocked(game.state, 'heavy');
   for (const id of SPECIALS) $(`help-${id}`).hidden = !isUnlocked(game.state, id);
+  setText($('help-hours'), String(awayCap(game.state) / 3600));
+  setText($('help-golden'), String(goldenEvery(game.state)));
+  setText($('help-gold-pay'), formatCount(goldenTimes(game.state)));
   setText($('help-goals'), String(GOALS.length));
   setText($('help-perks'), String(PERK_ROOMS));
   setText($('help-perks-most'), String(MAX_PERKS));

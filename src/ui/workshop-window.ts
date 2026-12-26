@@ -1,8 +1,9 @@
 /** The workshop: what keystones buy, for every run from now on. */
-import type { ToolId } from '../game/balance.ts';
+import { DEEP, GOLDEN, HUNTERS, LONG_AWAY_SECONDS, PURE_GOLD, TEAM_HELPERS, type ToolId, VEINS, WORKSHOP } from '../game/balance.ts';
 import { formatCount } from '../game/numbers.ts';
-import type { GameState } from '../game/state.ts';
-import { buyTool, canBuyTool, fastTrackForce, keystonesLeft, nextToolCost, shortcutRooms, takeShortcut, TOOLS, workshopOpen } from '../game/workshop.ts';
+import { awayCap } from '../game/perks.ts';
+import { furthestRoom, type GameState } from '../game/state.ts';
+import { buyTool, canBuyTool, fastTrackForce, keystonesLeft, nextToolCost, SHELVES, type Shelf, shortcutRooms, softForce, strongForce, takeShortcut, TOOLS, workshopOpen } from '../game/workshop.ts';
 import { $, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, persist, replaceGame } from './session.ts';
@@ -12,18 +13,28 @@ const dialog = $<HTMLDialogElement>('workshop');
 
 export const stoneCount = (n: number): string => `${formatCount(n)} ${n === 1 ? 'keystone' : 'keystones'}`;
 
+const percent = (times: number): string => `${formatCount(Math.round((times - 1) * 100))}%`;
+
 /** What the next level gives and what there is now, or only that at the highest level. */
 const about: Record<ToolId, (state: GameState, level: number, more: boolean) => string> = {
   shortcut: (s, n, more) => {
     const room = (level: number) => formatCount(shortcutRooms(s, level) + 1);
     return `Runs start in room ${room(more ? n + 1 : n)}, with upgrades to match.${more && n > 0 ? ` Now: ${room(n)}.` : ''} Skipped rooms give no keystones.`;
   },
-  fastTrack: (_s, n) => {
-    const percent = (level: number) => `${formatCount(Math.round((fastTrackForce(level) - 1) * 100))}%`;
-    return `All balls hit ${percent(n + 1)} harder until near your record.${n > 0 ? ` Now: ${percent(n)}.` : ''}`;
-  },
+  fastTrack: (_s, n) => `All balls hit ${percent(fastTrackForce(n + 1))} harder until near your record.${n > 0 ? ` Now: ${percent(fastTrackForce(n))}.` : ''}`,
   buyer: (_s, n, more) => (!more ? 'Buys all upgrades and ball levels while you play.'
     : ['Buys Power by itself while you play. Tap Triple speed and it saves up for that.', 'Also buys all other upgrades by itself.', 'Also buys levels for the balls you use.'][n]!),
+  veins: (_s, n, more) => `One in every ${GOLDEN.every - VEINS * (more ? n + 1 : n)} rooms has a golden wall.${more ? ` Now: one in ${GOLDEN.every - VEINS * n}.` : ''}`,
+  pureGold: (_s, n) => `Golden walls pay ${formatCount(GOLDEN.pay + PURE_GOLD * (n + 1))} times as much. Now: ${formatCount(GOLDEN.pay + PURE_GOLD * n)} times.`,
+  strong: (_s, n) => `All balls hit ${percent(strongForce(n + 1))} harder, always.${n > 0 ? ` Now: ${percent(strongForce(n))}.` : ''}`,
+  helper: (_s, _n, more) => (more ? `Team talents count up to ${TEAM_HELPERS + 1} helpers instead of ${TEAM_HELPERS}.` : `Team talents count up to ${TEAM_HELPERS + 1} helpers.`),
+  nightBuyer: (_s, n, more) => `Spends your tokens ${n + (more ? 1 : 0) === 1 ? 'once' : `${n + (more ? 1 : 0)} times`} while you are away for an hour or more.${more && n > 0 ? ` Now: ${n === 1 ? 'once' : `${n} times`}.` : ''}`,
+  nights: (s, _n, more) => (more && awayCap(s) < LONG_AWAY_SECONDS ? `Every time away counts for an hour longer. Now: up to ${awayCap(s) / 3600} hours.` : `Every time away counts for up to ${awayCap(s) / 3600} hours.`),
+  hunters: (_s, n, more) => `Heavy balls bring ${percent(1 + HUNTERS * (more ? n + 1 : n))} more gifts while you are away.${more && n > 0 ? ` Now: ${percent(1 + HUNTERS * n)}.` : ''}`,
+  deep: (s, n, more) => {
+    const at = (level: number) => percent(softForce(level, furthestRoom(s)));
+    return `After room ${DEEP.from}, walls get tougher more slowly. In your record room, that is like hitting ${at(more ? n + 1 : n)} harder.${more && n > 0 ? ` Now: ${at(n)}.` : ''}`;
+  },
   thirdBoost: (_s, _n, more) => (more ? 'Choose each boost of a run out of three instead of two.' : 'You choose each boost of a run out of three.'),
 };
 
@@ -31,23 +42,45 @@ const about: Record<ToolId, (state: GameState, level: number, more: boolean) => 
 let before: GameState['workshop'] | null = null;
 const changed = (): boolean => before !== null && TOOLS.some((id) => game.state.workshop[id] !== before![id]);
 
+const shelves = Object.keys(SHELVES) as Shelf[];
+let shelf: Shelf = 'start';
+const NAMES: Record<ToolId, string> = {
+  shortcut: 'Shortcut', fastTrack: 'Fast track', buyer: 'Buyer', thirdBoost: 'Third choice', veins: 'Gold veins', pureGold: 'Pure gold',
+  strong: 'Strong balls', helper: 'Fifth helper', nightBuyer: 'Night buyer', nights: 'Longer nights', hunters: 'Gift hunters', deep: 'Soft walls',
+};
+
+function build(): void {
+  for (const id of TOOLS) {
+    const root = Object.assign(document.createElement('button'), { type: 'button', id: `tool-${id}`, className: 'talent' });
+    const name = root.appendChild(document.createElement('b'));
+    name.append(NAMES[id], Object.assign(document.createElement('span'), { className: 'level-now' }));
+    for (const className of ['price', 'text']) root.append(Object.assign(document.createElement('span'), { className }));
+    $('workshop-tools').append(root);
+  }
+}
+
 function draw(): void {
   const { state } = game;
   setText($('workshop-left'), formatCount(keystonesLeft(state)));
   $('workshop-have').setAttribute('aria-label', `You have ${stoneCount(keystonesLeft(state))}`);
+  for (const each of shelves) {
+    const tab = $(`shelf-${each}`);
+    tab.setAttribute('aria-pressed', String(each === shelf));
+  }
   for (const id of TOOLS) {
     const button = $(`tool-${id}`);
+    button.hidden = !(SHELVES[shelf] as readonly ToolId[]).includes(id);
     const level = state.workshop[id];
     const cost = nextToolCost(state, id);
     const can = canBuyTool(state, id);
     button.classList.toggle('open', can);
     button.setAttribute('aria-disabled', String(!can));
-    setText(button.querySelector('.level-now')!, level > 0 && id !== 'thirdBoost' ? ` ${formatCount(level)}` : '');
+    setText(button.querySelector('.level-now')!, level > 0 && WORKSHOP[id].maxLevel > 1 ? ` ${formatCount(level)}` : '');
     setText(button.querySelector('.price')!, cost === null ? '✓ Yours' : stoneCount(cost));
     setText(button.querySelector('.text')!, about[id](state, level, cost !== null));
   }
-  $('workshop-buying').hidden = state.workshop.buyer === 0;
-  setText($('workshop-buying'), state.buying ? 'Buyer: on' : 'Buyer: off');
+  $('workshop-buying').hidden = !((state.workshop.buyer > 0 && shelf === 'tools') || (state.workshop.nightBuyer > 0 && shelf === 'night'));
+  setText($('workshop-buying'), state.buying ? 'Buying: on' : 'Buying: off');
   $('workshop-buying').setAttribute('aria-pressed', String(state.buying));
   const spent = keystonesLeft(state) < state.keystones;
   $('workshop-back').hidden = !spent;
@@ -72,6 +105,8 @@ export function setUpWorkshop(): void {
     persist();
     draw();
   });
+  build();
+  for (const each of shelves) change(`shelf-${each}`, () => { shelf = each; });
   for (const id of TOOLS) {
     change(`tool-${id}`, () => {
       if (!buyTool(game.state, id)) return false;
