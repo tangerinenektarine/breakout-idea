@@ -63,7 +63,7 @@ export function setUpBackup(): void {
       return;
     }
     found = result.state;
-    const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens${s.bonus > 1 ? ` and a ×${s.bonus} bonus` : ''}`);
+    const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens, s.unit)} tokens${s.bonus > 1 ? ` and a ×${s.bonus} bonus` : ''}`);
     say(`The text holds ${then}. It replaces what you have now: ${now}.`);
     second.ask();
     setText($('restore'), 'Tap again to replace');

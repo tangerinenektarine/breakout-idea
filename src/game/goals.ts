@@ -5,7 +5,7 @@
  *
  * tally() is called wherever something happens that a goal can count, on screen and while away.
  */
-import { ballCountAt, FAIR_SHARE, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM, RUN_GOAL_MINUTES, RUN_RECORD, upgradeDef, wallHealth } from './balance.ts';
+import { ballCountAt, FAIR_SHARE, GOAL_BONUS, GOAL_REPEAT_MINUTES, GOAL_STAR_EVERY, GOALS_ROOM, RUN_GOAL_MINUTES, RUN_RECORD, lnWallHealth, upgradeDef } from './balance.ts';
 import { isHeavy, type Kind, type KindId, KIND_IDS, NORMAL, normalBalls, SPECIAL } from './kinds.ts';
 import { ballLevelsUnlocked, breakerUnlocked, hasBreaker, plainIncome, plainly } from './shop.ts';
 import { secondsPerRoom } from './sim.ts';
@@ -160,7 +160,7 @@ const opposite = (a: Metric, b: Metric): boolean => OPPOSITE.some((group) => gro
 /** About how many rooms get cleared in this time without buying anything. Every room takes longer than the one before. */
 function roomsWithoutBuying(state: GameState, seconds: number): number {
   const room = roomOf(state);
-  const slower = Math.max(1.01, (wallHealth(room + 20) / wallHealth(room)) ** (1 / 20));
+  const slower = Math.max(1.01, Math.exp((lnWallHealth(room + 20) - lnWallHealth(room)) / 20));
   return Math.log(1 + (seconds * (slower - 1)) / secondsPerRoom(plainly(state))) / Math.log(slower);
 }
 

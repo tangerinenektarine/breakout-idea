@@ -1,5 +1,5 @@
 /** All the tuning numbers. Run `npm run pacing` after changing anything here. */
-import { clamp, MAX } from './numbers.ts';
+import { amount, clamp, unitFor } from './numbers.ts';
 import { isMilestone } from './zones.ts';
 
 /** Inside of the room, in world units. Fixed, so every screen earns the same. */
@@ -109,29 +109,32 @@ export interface UpgradeDef {
   after?: UpgradeId;
 }
 
+/** No highest level, for all anyone will ever notice. */
+const MANY = 1e9;
+
 export const UPGRADES: readonly UpgradeDef[] = [
-  { id: 'power', name: 'Power', baseCost: 15, costGrowth: 1.15, maxLevel: 100_000 },
+  { id: 'power', name: 'Power', baseCost: 15, costGrowth: 1.15, maxLevel: MANY },
   { id: 'balls', name: 'Extra ball', baseCost: 40, costGrowth: 3.5, maxLevel: 29 },
   { id: 'speed', name: 'Speed', baseCost: 30, costGrowth: 2, maxLevel: 25 },
-  { id: 'bounty', name: 'Payout', baseCost: 50, costGrowth: 1.8, maxLevel: 100_000 },
-  { id: 'boostHits', name: 'Smash', baseCost: 2e9, costGrowth: 5, maxLevel: 100_000, after: 'speed' },
-  { id: 'nightPay', name: 'Night', baseCost: 1e17, costGrowth: 5, maxLevel: 100_000, after: 'balls' },
+  { id: 'bounty', name: 'Payout', baseCost: 50, costGrowth: 1.8, maxLevel: MANY },
+  { id: 'boostHits', name: 'Smash', baseCost: 2e9, costGrowth: 5, maxLevel: MANY, after: 'speed' },
+  { id: 'nightPay', name: 'Night', baseCost: 1e17, costGrowth: 5, maxLevel: MANY, after: 'balls' },
 ];
 
 export function upgradeDef(id: UpgradeId): UpgradeDef {
   return UPGRADES.find((u) => u.id === id)!;
 }
 
-export function upgradeCost(id: UpgradeId, level: number): number {
+/** Prices and payments are in the unit that the player's tokens are counted in: see numbers.ts. */
+export function upgradeCost(id: UpgradeId, level: number, unit = 0): number {
   const u = upgradeDef(id);
-  return clamp(Math.round(u.baseCost * u.costGrowth ** level));
+  return amount(() => Math.round(u.baseCost * u.costGrowth ** level), () => Math.log(u.baseCost) + level * Math.log(u.costGrowth), unit);
 }
 
-/** Kept below the top wall health, so walls still take many hits at the very end. */
-export const MAX_DAMAGE = MAX / 1000;
-
+/** The natural logarithm of the damage at a level of Power. */
+export const lnDamageAt = (level: number): number => Math.log(10) + level * Math.log(1.15);
 export function damageAt(level: number): number {
-  return Math.min(MAX_DAMAGE, Math.round(10 * 1.15 ** level));
+  return amount(() => Math.round(10 * 1.15 ** level), () => lnDamageAt(level), 0);
 }
 
 /** World units per second, before any boost. */
@@ -163,21 +166,27 @@ export const PAYOUT_JUMP = 2;
 export function payoutAt(level: number): number {
   return clamp(plainPayout(level) * PAYOUT_JUMP ** Math.floor(level / PAYOUT_JUMP_EVERY));
 }
+export const lnPayoutAt = (level: number): number => Math.log(plainPayout(level)) + Math.floor(level / PAYOUT_JUMP_EVERY) * Math.log(PAYOUT_JUMP);
 
 /**
  * What walls expect of Payout, without steps. On average as much as the jumps give: income decides how fast
  * a player gets stronger, so walls that stay behind would make every later room faster, not only a few.
  */
-function steadyPayout(level: number, jumps = true): number {
-  return plainPayout(level) * (jumps ? clamp(PAYOUT_JUMP ** steadyJumps(level)) : 1);
-}
+const lnSteadyPayout = (level: number, jumps = true): number =>
+  Math.log(plainPayout(level)) + (jumps ? steadyJumps(level) * Math.log(PAYOUT_JUMP) : 0);
+const steadyPayout = (level: number): number => plainPayout(level) * PAYOUT_JUMP ** steadyJumps(level);
 
 /** How many jumps that is. The payout itself also buys levels sooner, which hardly matters between jumps but does for when they come. */
 function steadyJumps(level: number): number {
   return Math.max(0, (level + payoutSooner(level)) / PAYOUT_JUMP_EVERY - 0.5);
 }
-const payoutSooner = (level: number): number =>
-  (Math.log(plainPayout(level)) + (Math.log(PAYOUT_JUMP) * level) / PAYOUT_JUMP_EVERY) / Math.log(upgradeDef('bounty').costGrowth);
+function payoutSooner(level: number): number {
+  const part = Math.log(PAYOUT_JUMP) / PAYOUT_JUMP_EVERY / Math.log(upgradeDef('bounty').costGrowth);
+  // The levels bought sooner buy others sooner in turn. That only matters very far in the game, and is left out
+  // before that, so that no wall that players have already met changes.
+  const inTurn = (Math.max(0, level - 800) * part ** 2) / (1 - part);
+  return Math.log(plainPayout(level)) / Math.log(upgradeDef('bounty').costGrowth) + part * level + inTurn;
+}
 
 /** Walls pay this much more, layer by layer, and need this much more damage. */
 const LAYER_GROWTH = 1.1;
@@ -195,25 +204,32 @@ const roomsPerLevel = Object.fromEntries(
  * is expected to have by that layer. `slowdown` then makes each layer take a
  * little longer than the one before: that is the only long-term brake.
  */
-export function wallHealth(layer: number): number {
+export const wallHealth = (layer: number): number => wallAt(layer).health;
+/** The unit that the health of this layer is counted in, and the damage that is done to it. */
+export const wallUnit = (layer: number): number => wallAt(layer).unit;
+/** The natural logarithm of its health, to compare walls that are far apart. */
+export const lnWallHealth = (layer: number): number => wallAt(layer).ln;
+
+interface WallNumbers { health: number; unit: number; ln: number }
+function wallAt(layer: number): WallNumbers {
   // Asked for on every hit, almost always about the same few layers.
   const known = healths.get(layer);
   if (known !== undefined) return known;
   const expected = (id: UpgradeId) => Math.min(layer / roomsPerLevel[id], upgradeDef(id).maxLevel);
-  const strength =
-    ballCountAt(expected('balls')) *
-    (speedAt(expected('speed')) / speedAt(0)) *
-    steadyPayout(expected('bounty'));
+  const balls = ballCountAt(expected('balls')) * (speedAt(expected('speed')) / speedAt(0));
   const slowdown = (1 + layer / 14) ** 0.6;
   // Up to 60% extra around room 40, to pace the first hour. Gone again after a few hundred rooms.
   const x = layer / 40;
   const early = 1 + 0.6 * x * Math.exp(1 - x);
-  const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early * ballLevelHealth(layer) * thickness(layer)));
+  const ln = Math.log(40) + layer * Math.log(LAYER_GROWTH) + Math.log(balls * slowdown * early * thickness(layer)) + lnSteadyPayout(expected('bounty')) + lnBallLevelHealth(layer);
+  const unit = unitFor(ln / Math.LN10);
+  const health = amount(() => Math.round(40 * LAYER_GROWTH ** layer * balls * steadyPayout(expected('bounty')) * slowdown * early * ballLevelHealth(layer) * thickness(layer)), () => ln, unit);
   if (healths.size > 5000) healths.clear();
-  healths.set(layer, health);
-  return health;
+  const wall = { health, unit, ln };
+  healths.set(layer, wall);
+  return wall;
 }
-const healths = new Map<number, number>();
+const healths = new Map<number, WallNumbers>();
 
 /**
  * After NEW_RUN_ROOM walls get this many times tougher on top, which nothing you buy makes up for: only
@@ -236,20 +252,22 @@ const BALL_LEVEL = { baseCost: 2e10, costGrowth: 1.3, gain: 1.03 };
 /** Every so many levels, a kind also gets this many times better. */
 export const JUMP_EVERY = 25;
 export const JUMP = 2;
-export const MAX_BALL_LEVEL = 100_000;
+export const MAX_BALL_LEVEL = MANY;
 
 /** Levels up to those of your best kind cost this part of the price, so that a second kind can catch up. */
 const CATCH_UP_PRICE = 0.1;
 
 /** The price of the level after this one, when your best kind has level `best`. */
-export function ballLevelCost(level: number, best = level): number {
-  return clamp(Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level * (level < best ? CATCH_UP_PRICE : 1)));
+export function ballLevelCost(level: number, best = level, unit = 0): number {
+  const base = BALL_LEVEL.baseCost * (level < best ? CATCH_UP_PRICE : 1);
+  return amount(() => Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level * (level < best ? CATCH_UP_PRICE : 1)), () => Math.log(base) + level * Math.log(BALL_LEVEL.costGrowth), unit);
 }
 
 /** How many times as strong this level makes a ball. */
 export function ballStrength(level: number): number {
   return clamp(BALL_LEVEL.gain ** level * JUMP ** Math.floor(level / JUMP_EVERY));
 }
+export const lnBallStrength = (level: number): number => level * Math.log(BALL_LEVEL.gain) + Math.floor(level / JUMP_EVERY) * Math.log(JUMP);
 
 const steadyPayoutLevel = (layer: number): number => Math.min(upgradeDef('bounty').maxLevel, layer / roomsPerLevel.bounty);
 
@@ -257,7 +275,7 @@ const steadyPayoutLevel = (layer: number): number => Math.min(upgradeDef('bounty
 function steadyBallLevel(layer: number, jumps = true): number {
   if (layer < BALL_LEVELS_ROOM) return 0;
   const power = upgradeDef('power');
-  const level = layer / roomsPerLevel.power + Math.log(steadyPayout(steadyPayoutLevel(layer), jumps)) / Math.log(power.costGrowth);
+  const level = layer / roomsPerLevel.power + lnSteadyPayout(steadyPayoutLevel(layer), jumps) / Math.log(power.costGrowth);
   const cost = Math.log(power.baseCost) + level * Math.log(power.costGrowth);
   return Math.min(MAX_BALL_LEVEL, Math.max(0, (cost - Math.log(BALL_LEVEL.baseCost)) / Math.log(BALL_LEVEL.costGrowth)));
 }
@@ -272,11 +290,15 @@ export function ballLevelHealth(layer: number, jumps = true): number {
   const level = steadyBallLevel(layer, jumps);
   return clamp(Math.max(1, BALL_LEVEL.gain ** (level - 1) * JUMP ** (level / JUMP_EVERY - 1)));
 }
+export function lnBallLevelHealth(layer: number, jumps = true): number {
+  const level = steadyBallLevel(layer, jumps);
+  return Math.max(0, (level - 1) * Math.log(BALL_LEVEL.gain) + (level / JUMP_EVERY - 1) * Math.log(JUMP));
+}
 
 /** How many times as tough the jumps of Payout made the walls of this layer. */
 export function payoutJumpHealth(layer: number): number {
   const level = steadyPayoutLevel(layer);
-  return clamp((steadyPayout(level) / steadyPayout(level, false)) * (ballLevelHealth(layer) / ballLevelHealth(layer, false)));
+  return clamp(Math.exp(lnSteadyPayout(level) - lnSteadyPayout(level, false) + lnBallLevelHealth(layer) - lnBallLevelHealth(layer, false)));
 }
 
 /**
@@ -296,7 +318,7 @@ export function expectedLevels(layer: number): Record<UpgradeId, number> {
     Math.min(upgradeDef(id).maxLevel, Math.round(layer / roomsPerLevel[id] + extra));
   const bounty = level('bounty', payoutSooner(steadyPayoutLevel(layer)));
   // A higher payout buys power sooner.
-  const sooner = Math.log(payoutAt(bounty)) / Math.log(upgradeDef('power').costGrowth);
+  const sooner = lnPayoutAt(bounty) / Math.log(upgradeDef('power').costGrowth);
   // Those that come later start where the first one ends, at a price of their own.
   const late = (id: 'boostHits' | 'nightPay') => {
     const { after, baseCost, costGrowth } = upgradeDef(id);
@@ -307,9 +329,10 @@ export function expectedLevels(layer: number): Record<UpgradeId, number> {
   return { power: level('power', sooner), balls: level('balls'), speed: level('speed'), bounty, boostHits: late('boostHits'), nightPay: late('nightPay') };
 }
 
-export function wallReward(layer: number, payoutLevel: number): number {
-  return clamp(Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)));
+export function wallReward(layer: number, payoutLevel: number, unit = 0): number {
+  return amount(() => Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)), () => lnWallReward(layer, payoutLevel), unit);
 }
+export const lnWallReward = (layer: number, payoutLevel: number): number => Math.log(5) + layer * Math.log(LAYER_GROWTH) + lnPayoutAt(payoutLevel);
 
 /** This part of what a wall pays comes bit by bit while it wears down, and the rest when it breaks. */
 const WEAR_PAY = 0.5;
@@ -323,17 +346,17 @@ export function paidByWear(total: number, left: number): number {
 }
 
 /** Paid once all four walls of a room are gone. */
-export function roomBonus(room: number, payoutLevel: number): number {
-  return clamp(2 * wallReward(room, payoutLevel));
+export function roomBonus(room: number, payoutLevel: number, unit = 0): number {
+  return clamp(2 * wallReward(room, payoutLevel, unit));
 }
 
 /** A milestone pays this many normal rooms on top (a room pays four walls and its bonus). */
 const MILESTONE_ROOMS = 5;
 
 /** Extra tokens for clearing a room: 0 unless it is a milestone. */
-export function milestoneBonus(room: number, payoutLevel: number): number {
+export function milestoneBonus(room: number, payoutLevel: number, unit = 0): number {
   if (!isMilestone(room)) return 0;
-  return clamp(MILESTONE_ROOMS * (4 * wallReward(room, payoutLevel) + roomBonus(room, payoutLevel)));
+  return clamp(MILESTONE_ROOMS * (4 * wallReward(room, payoutLevel, unit) + roomBonus(room, payoutLevel, unit)));
 }
 
 /** Clearing this room unlocks New run. */
@@ -383,10 +406,10 @@ export function boostCost(incomePerSecond: number, recent = 0): number {
 const BREAKER_PRICE = 0.25;
 
 /** For the steel rooms from layer `from` up to, but not including, `to`. */
-export function steelBreakerCost(from: number, to: number): number {
+export function steelBreakerCost(from: number, to: number, unit = 0): number {
   const { bounty } = expectedLevels(from);
   let pay = 0;
-  for (let layer = from; layer < to; layer++) pay += 4 * wallReward(layer, bounty) + roomBonus(layer, bounty);
+  for (let layer = from; layer < to; layer++) pay += 4 * wallReward(layer, bounty, unit) + roomBonus(layer, bounty, unit);
   return clamp(Number((pay * BREAKER_PRICE).toPrecision(2)));
 }
 

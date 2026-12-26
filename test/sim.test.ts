@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   ballCountAt,
-  BALL_R, BOOST_SECONDS, COLLECTOR, damageAt, GOLDEN, HEAVY, milestoneBonus, OFFLINE_CAP_SECONDS, paidByWear, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
+  BALL_R, BOOST_SECONDS, COLLECTOR, GOLDEN, HEAVY, lnDamageAt, lnWallHealth, milestoneBonus, OFFLINE_CAP_SECONDS, paidByWear, ROOM_H, ROOM_W, roomBonus, upgradeCost, wallHealth, wallReward,
 } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { goldenSide } from '../src/game/golden.ts';
@@ -445,9 +445,9 @@ test('numbers stay finite and readable at the extremes', () => {
   fastForward(s, OFFLINE_CAP_SECONDS);
   assert.ok(Number.isFinite(s.tokens) && Number.isFinite(incomePerSecond(s)));
   assert.ok(s.walls.every((w) => Number.isFinite(w.hp) && w.hp > 0));
-  assert.ok(wallHealth(1e6) / damageAt(1e5) >= 100);
+  assert.ok(lnWallHealth(1e6) - lnDamageAt(1e5) >= Math.log(100));
   assert.deepEqual(
-    [0, 999, 1000, 999_499, 999_999, 48_100_000, 3.4e18, 3.4e45, Infinity, NaN].map(format),
+    [0, 999, 1000, 999_499, 999_999, 48_100_000, 3.4e18, 3.4e45, Infinity, NaN].map((x) => format(x)),
     ['0', '999', '1.00K', '999K', '1.00M', '48.1M', '3.40Qi', '3.40e45', '1.0e300', '0'],
   );
 });

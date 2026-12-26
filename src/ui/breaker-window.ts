@@ -45,7 +45,7 @@ export function drawBreaker(): void {
   const buy = $<HTMLButtonElement>('breaker-buy');
   buy.hidden = has;
   buy.setAttribute('aria-disabled', String(!can));
-  setText($('breaker-cost'), format(currentBreakerCost(state)));
+  setText($('breaker-cost'), format(currentBreakerCost(state), state.unit));
 }
 
 export function setUpBreaker(): void {

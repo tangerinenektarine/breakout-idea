@@ -6,6 +6,7 @@ import { clamp } from './numbers.ts';
 import { type PerkId, setPerks } from './perks.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
 import { setTalents, type TalentId } from './talents.ts';
+import { keepInRange } from './tokens.ts';
 import { steelCleared, steelEndAfter } from './zones.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
@@ -28,6 +29,8 @@ export type MixId = 'playing' | 'away';
 export interface GameState {
   version: 1;
   tokens: number;
+  /** Tokens are counted in 10 to the power of this: see numbers.ts. */
+  unit: number;
   wallsBroken: number;
   levels: Record<UpgradeId, number>;
   /** Are the walls and levels from after Payout got its jumps? Older saves are brought in line once. */
@@ -117,6 +120,7 @@ export function newGame(now: number): GameState {
   return {
     version: 1,
     tokens: 0,
+    unit: 0,
     wallsBroken: 0,
     levels: { power: 0, speed: 0, balls: 0, bounty: 0, boostHits: 0, nightPay: 0 },
     payoutJumps: true,
@@ -183,7 +187,7 @@ export function isWaiting(state: GameState, side: Side): boolean {
   return state.walls[side].layer > roomOf(state);
 }
 
-export const MAX_LAYER = 1_000_000;
+export const MAX_LAYER = 1e9;
 
 const num = (x: unknown, fallback: number): number =>
   typeof x === 'number' && Number.isFinite(x) ? x : fallback;
@@ -205,6 +209,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   if (r.version !== 1 || !Array.isArray(r.walls) || r.walls.length !== 4) return null;
   const s = newGame(now);
   s.tokens = clamp(num(r.tokens, 0));
+  s.unit = int(r.unit, MAX_LAYER);
   s.wallsBroken = clamp(Math.floor(num(r.wallsBroken, 0)));
   const levels = (r.levels ?? {}) as Record<string, unknown>;
   for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
@@ -278,5 +283,6 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
   s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
   s.countedTo = num(r.countedTo, now);
+  keepInRange(s);
   return s;
 }

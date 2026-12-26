@@ -6,6 +6,7 @@ import { BALL_LEVELS_ROOM, GUIDE, UPGRADES, wallHealth } from './balance.ts';
 import { canStartNewRun, nextBonus, startNewRun } from './runs.ts';
 import { buyUpgrade, canBuyMany, isOpen, levelBall, nextBallLevelCost, nextCost, plainly } from './shop.ts';
 import { incomePerSecond, secondsPerRoom } from './sim.ts';
+import { keepInRange } from './tokens.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
 
 /** Is another new run a real step? Before that, the game suggests to wait. */
@@ -50,13 +51,16 @@ const MOST_PACES = 1000;
  * About how many seconds of play it takes to get back to the furthest room, for a player who keeps buying whatever
  * is cheapest, with normal balls and without Triple speed. Null when that takes too long to say.
  */
+/** Working it out takes too long for more rooms than this. */
+const MOST_ROOMS = 5000;
 export function wayBack(from: GameState): number | null {
   const state = structuredClone(from);
   const goal = furthestRoom(state);
-  if (!startNewRun(state)) return null;
+  if (goal > MOST_ROOMS || !startNewRun(state)) return null;
   let seconds = 0;
   for (let layer = 0; layer < goal; layer++) {
     state.walls = state.walls.map(() => ({ layer, hp: wallHealth(layer) })) as GameState['walls'];
+    keepInRange(state);
     for (;;) {
       const offers = UPGRADES.filter(({ id }) => isOpen(state, id)).map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
       if (layer >= BALL_LEVELS_ROOM) offers.push({ cost: nextBallLevelCost(state, 'normal'), buy: () => levelBall(state, 'normal') });

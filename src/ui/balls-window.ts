@@ -39,7 +39,7 @@ const drawLevels = () => {
     const now = state.ballLevels[id];
     button.hidden = !open;
     setText(level!, `${now < 1000 ? 'Level' : 'Lv'} ${now}`);
-    setText(cost!, format(nextBallLevelCost(state, id)));
+    setText(cost!, format(nextBallLevelCost(state, id), state.unit));
     // A kind that is behind catches up for a lower price. The others show how far away their next jump is.
     const behind = now < best;
     setText(cheap!, behind ? (best < 100 ? `Cheap to ${best}` : 'Catch up') : '');
@@ -83,7 +83,7 @@ const drawChoice = () => {
   $('mix-gifts-row').hidden = !away;
   if (away) {
     const ahead = lookAhead(state, hours * 3600);
-    setText($('mix-income'), format(ahead.tokens));
+    setText($('mix-income'), format(ahead.tokens, state.unit));
     setText($('mix-room'), formatCount(ahead.rooms));
     setText($('mix-gifts'), nightGifts(ahead.rooms, hours * 3600, state.heavy / ballCountAt(state.levels.balls), teamWork(state, 'treasure')).toFixed(1).replace('.0', ''));
     return;
@@ -92,7 +92,7 @@ const drawChoice = () => {
     const end = boosted ? '-boosted' : '';
     const time = secondsPerRoom(state, boosted);
     const income = incomePerSecond(state, boosted);
-    setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
+    setText($(`mix-income${end}`), income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit));
     setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : 'over a day');
   }
 };

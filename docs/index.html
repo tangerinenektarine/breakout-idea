@@ -275,7 +275,27 @@ dialog button.quiet{background:none;color:#ff8a80}
     return Math.min(x, MAX);
   }
   var UNITS = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
-  function format(value) {
+  var inUnit = (ln, unit) => clamp(Math.exp(Math.min(ln - unit * Math.LN10, 700)));
+  function amount(plain, ln, unit) {
+    const x = unit === 0 ? plain() : MAX;
+    return x < MAX ? x : inUnit(ln(), unit);
+  }
+  var TOO_LARGE = 250;
+  var STEP = 100;
+  var unitFor = (log10, now = 0) => log10 - now > TOO_LARGE ? STEP * Math.floor(log10 / STEP - 1) : now;
+  var formatLn = (ln) => {
+    const unit = unitFor(ln / Math.LN10);
+    return format(inUnit(ln, unit), unit);
+  };
+  function format(value, unit = 0) {
+    if (unit > 0 && value > 0) {
+      const log10 = Math.log10(value) + unit;
+      if (log10 < 299) return format(10 ** log10 * (1 + 1e-9));
+      const exp2 = Math.floor(log10 + 1e-9);
+      const digits = 10 ** (log10 - exp2);
+      if (exp2 < 1e3) return digits < 9.95 ? `${digits.toFixed(1)}e${exp2}` : `1.0e${exp2 + 1}`;
+      return `e${formatCount(exp2)}`;
+    }
     const x = clamp(value);
     if (x < 1e3) return String(Math.floor(x));
     let exp = Math.floor(Math.log10(x) / 3);
@@ -284,9 +304,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       exp += 1;
       scaled = 1;
     }
-    const unit = UNITS[exp];
-    if (unit === void 0) return x.toExponential(x < 1e100 ? 2 : 1).replace("e+", "e");
-    return scaled.toFixed(scaled < 9.995 ? 2 : scaled < 99.95 ? 1 : 0) + unit;
+    const name = UNITS[exp];
+    if (name === void 0) return x.toExponential(x < 1e100 ? 2 : 1).replace("e+", "e");
+    return scaled.toFixed(scaled < 9.995 ? 2 : scaled < 99.95 ? 1 : 0) + name;
   }
   function formatCount(value) {
     return value < 1e6 ? String(Math.floor(value)) : format(value);
@@ -382,24 +402,25 @@ dialog button.quiet{background:none;color:#ff8a80}
   function boostRestLeft(recent) {
     return Math.max(0, recent - (BOOSTS_AT_REST - 1)) * BOOST_REST_SECONDS / BOOSTS_AT_REST;
   }
+  var MANY = 1e9;
   var UPGRADES = [
-    { id: "power", name: "Power", baseCost: 15, costGrowth: 1.15, maxLevel: 1e5 },
+    { id: "power", name: "Power", baseCost: 15, costGrowth: 1.15, maxLevel: MANY },
     { id: "balls", name: "Extra ball", baseCost: 40, costGrowth: 3.5, maxLevel: 29 },
     { id: "speed", name: "Speed", baseCost: 30, costGrowth: 2, maxLevel: 25 },
-    { id: "bounty", name: "Payout", baseCost: 50, costGrowth: 1.8, maxLevel: 1e5 },
-    { id: "boostHits", name: "Smash", baseCost: 2e9, costGrowth: 5, maxLevel: 1e5, after: "speed" },
-    { id: "nightPay", name: "Night", baseCost: 1e17, costGrowth: 5, maxLevel: 1e5, after: "balls" }
+    { id: "bounty", name: "Payout", baseCost: 50, costGrowth: 1.8, maxLevel: MANY },
+    { id: "boostHits", name: "Smash", baseCost: 2e9, costGrowth: 5, maxLevel: MANY, after: "speed" },
+    { id: "nightPay", name: "Night", baseCost: 1e17, costGrowth: 5, maxLevel: MANY, after: "balls" }
   ];
   function upgradeDef(id) {
     return UPGRADES.find((u) => u.id === id);
   }
-  function upgradeCost(id, level) {
+  function upgradeCost(id, level, unit = 0) {
     const u = upgradeDef(id);
-    return clamp(Math.round(u.baseCost * u.costGrowth ** level));
+    return amount(() => Math.round(u.baseCost * u.costGrowth ** level), () => Math.log(u.baseCost) + level * Math.log(u.costGrowth), unit);
   }
-  var MAX_DAMAGE = MAX / 1e3;
+  var lnDamageAt = (level) => Math.log(10) + level * Math.log(1.15);
   function damageAt(level) {
-    return Math.min(MAX_DAMAGE, Math.round(10 * 1.15 ** level));
+    return amount(() => Math.round(10 * 1.15 ** level), () => lnDamageAt(level), 0);
   }
   function speedAt(level) {
     return 70 * (1 + 0.08 * level);
@@ -418,29 +439,39 @@ dialog button.quiet{background:none;color:#ff8a80}
   function payoutAt(level) {
     return clamp(plainPayout(level) * PAYOUT_JUMP ** Math.floor(level / PAYOUT_JUMP_EVERY));
   }
-  function steadyPayout(level, jumps2 = true) {
-    return plainPayout(level) * (jumps2 ? clamp(PAYOUT_JUMP ** steadyJumps(level)) : 1);
-  }
+  var lnPayoutAt = (level) => Math.log(plainPayout(level)) + Math.floor(level / PAYOUT_JUMP_EVERY) * Math.log(PAYOUT_JUMP);
+  var lnSteadyPayout = (level, jumps2 = true) => Math.log(plainPayout(level)) + (jumps2 ? steadyJumps(level) * Math.log(PAYOUT_JUMP) : 0);
+  var steadyPayout = (level) => plainPayout(level) * PAYOUT_JUMP ** steadyJumps(level);
   function steadyJumps(level) {
     return Math.max(0, (level + payoutSooner(level)) / PAYOUT_JUMP_EVERY - 0.5);
   }
-  var payoutSooner = (level) => (Math.log(plainPayout(level)) + Math.log(PAYOUT_JUMP) * level / PAYOUT_JUMP_EVERY) / Math.log(upgradeDef("bounty").costGrowth);
+  function payoutSooner(level) {
+    const part = Math.log(PAYOUT_JUMP) / PAYOUT_JUMP_EVERY / Math.log(upgradeDef("bounty").costGrowth);
+    const inTurn = Math.max(0, level - 800) * part ** 2 / (1 - part);
+    return Math.log(plainPayout(level)) / Math.log(upgradeDef("bounty").costGrowth) + part * level + inTurn;
+  }
   var LAYER_GROWTH = 1.1;
   var roomsPerLevel = Object.fromEntries(
     UPGRADES.map((u) => [u.id, Math.log(u.costGrowth) / Math.log(LAYER_GROWTH)])
   );
-  function wallHealth(layer) {
+  var wallHealth = (layer) => wallAt(layer).health;
+  var wallUnit = (layer) => wallAt(layer).unit;
+  var lnWallHealth = (layer) => wallAt(layer).ln;
+  function wallAt(layer) {
     const known = healths.get(layer);
     if (known !== void 0) return known;
     const expected = (id) => Math.min(layer / roomsPerLevel[id], upgradeDef(id).maxLevel);
-    const strength = ballCountAt(expected("balls")) * (speedAt(expected("speed")) / speedAt(0)) * steadyPayout(expected("bounty"));
+    const balls = ballCountAt(expected("balls")) * (speedAt(expected("speed")) / speedAt(0));
     const slowdown = (1 + layer / 14) ** 0.6;
     const x = layer / 40;
     const early2 = 1 + 0.6 * x * Math.exp(1 - x);
-    const health = clamp(Math.round(40 * LAYER_GROWTH ** layer * strength * slowdown * early2 * ballLevelHealth(layer) * thickness(layer)));
+    const ln = Math.log(40) + layer * Math.log(LAYER_GROWTH) + Math.log(balls * slowdown * early2 * thickness(layer)) + lnSteadyPayout(expected("bounty")) + lnBallLevelHealth(layer);
+    const unit = unitFor(ln / Math.LN10);
+    const health = amount(() => Math.round(40 * LAYER_GROWTH ** layer * balls * steadyPayout(expected("bounty")) * slowdown * early2 * ballLevelHealth(layer) * thickness(layer)), () => ln, unit);
     if (healths.size > 5e3) healths.clear();
-    healths.set(layer, health);
-    return health;
+    const wall = { health, unit, ln };
+    healths.set(layer, wall);
+    return wall;
   }
   var healths = /* @__PURE__ */ new Map();
   var THICK = { rooms: 400, times: 2.5 };
@@ -453,19 +484,21 @@ dialog button.quiet{background:none;color:#ff8a80}
   var BALL_LEVEL = { baseCost: 2e10, costGrowth: 1.3, gain: 1.03 };
   var JUMP_EVERY = 25;
   var JUMP = 2;
-  var MAX_BALL_LEVEL = 1e5;
+  var MAX_BALL_LEVEL = MANY;
   var CATCH_UP_PRICE = 0.1;
-  function ballLevelCost(level, best = level) {
-    return clamp(Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level * (level < best ? CATCH_UP_PRICE : 1)));
+  function ballLevelCost(level, best = level, unit = 0) {
+    const base = BALL_LEVEL.baseCost * (level < best ? CATCH_UP_PRICE : 1);
+    return amount(() => Math.round(BALL_LEVEL.baseCost * BALL_LEVEL.costGrowth ** level * (level < best ? CATCH_UP_PRICE : 1)), () => Math.log(base) + level * Math.log(BALL_LEVEL.costGrowth), unit);
   }
   function ballStrength(level) {
     return clamp(BALL_LEVEL.gain ** level * JUMP ** Math.floor(level / JUMP_EVERY));
   }
+  var lnBallStrength = (level) => level * Math.log(BALL_LEVEL.gain) + Math.floor(level / JUMP_EVERY) * Math.log(JUMP);
   var steadyPayoutLevel = (layer) => Math.min(upgradeDef("bounty").maxLevel, layer / roomsPerLevel.bounty);
   function steadyBallLevel(layer, jumps2 = true) {
     if (layer < BALL_LEVELS_ROOM) return 0;
     const power2 = upgradeDef("power");
-    const level = layer / roomsPerLevel.power + Math.log(steadyPayout(steadyPayoutLevel(layer), jumps2)) / Math.log(power2.costGrowth);
+    const level = layer / roomsPerLevel.power + lnSteadyPayout(steadyPayoutLevel(layer), jumps2) / Math.log(power2.costGrowth);
     const cost = Math.log(power2.baseCost) + level * Math.log(power2.costGrowth);
     return Math.min(MAX_BALL_LEVEL, Math.max(0, (cost - Math.log(BALL_LEVEL.baseCost)) / Math.log(BALL_LEVEL.costGrowth)));
   }
@@ -476,9 +509,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     const level = steadyBallLevel(layer, jumps2);
     return clamp(Math.max(1, BALL_LEVEL.gain ** (level - 1) * JUMP ** (level / JUMP_EVERY - 1)));
   }
+  function lnBallLevelHealth(layer, jumps2 = true) {
+    const level = steadyBallLevel(layer, jumps2);
+    return Math.max(0, (level - 1) * Math.log(BALL_LEVEL.gain) + (level / JUMP_EVERY - 1) * Math.log(JUMP));
+  }
   function payoutJumpHealth(layer) {
     const level = steadyPayoutLevel(layer);
-    return clamp(steadyPayout(level) / steadyPayout(level, false) * (ballLevelHealth(layer) / ballLevelHealth(layer, false)));
+    return clamp(Math.exp(lnSteadyPayout(level) - lnSteadyPayout(level, false) + lnBallLevelHealth(layer) - lnBallLevelHealth(layer, false)));
   }
   function levelsForJumps(layer) {
     return {
@@ -489,7 +526,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function expectedLevels(layer) {
     const level = (id, extra = 0) => Math.min(upgradeDef(id).maxLevel, Math.round(layer / roomsPerLevel[id] + extra));
     const bounty = level("bounty", payoutSooner(steadyPayoutLevel(layer)));
-    const sooner = Math.log(payoutAt(bounty)) / Math.log(upgradeDef("power").costGrowth);
+    const sooner = lnPayoutAt(bounty) / Math.log(upgradeDef("power").costGrowth);
     const late = (id) => {
       const { after, baseCost, costGrowth } = upgradeDef(id);
       if (level(after) < upgradeDef(after).maxLevel) return 0;
@@ -498,20 +535,21 @@ dialog button.quiet{background:none;color:#ff8a80}
     };
     return { power: level("power", sooner), balls: level("balls"), speed: level("speed"), bounty, boostHits: late("boostHits"), nightPay: late("nightPay") };
   }
-  function wallReward(layer, payoutLevel) {
-    return clamp(Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)));
+  function wallReward(layer, payoutLevel, unit = 0) {
+    return amount(() => Math.round(5 * LAYER_GROWTH ** layer * payoutAt(payoutLevel)), () => lnWallReward(layer, payoutLevel), unit);
   }
+  var lnWallReward = (layer, payoutLevel) => Math.log(5) + layer * Math.log(LAYER_GROWTH) + lnPayoutAt(payoutLevel);
   var WEAR_PAY = 0.5;
   function paidByWear(total, left) {
     return Math.round(total * WEAR_PAY * (1 - Math.max(0, left)));
   }
-  function roomBonus(room, payoutLevel) {
-    return clamp(2 * wallReward(room, payoutLevel));
+  function roomBonus(room, payoutLevel, unit = 0) {
+    return clamp(2 * wallReward(room, payoutLevel, unit));
   }
   var MILESTONE_ROOMS = 5;
-  function milestoneBonus(room, payoutLevel) {
+  function milestoneBonus(room, payoutLevel, unit = 0) {
     if (!isMilestone(room)) return 0;
-    return clamp(MILESTONE_ROOMS * (4 * wallReward(room, payoutLevel) + roomBonus(room, payoutLevel)));
+    return clamp(MILESTONE_ROOMS * (4 * wallReward(room, payoutLevel, unit) + roomBonus(room, payoutLevel, unit)));
   }
   var NEW_RUN_ROOM = 300;
   var RUN_BONUS_START = 2;
@@ -529,10 +567,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     return clamp(Number(raw.toPrecision(2)));
   }
   var BREAKER_PRICE = 0.25;
-  function steelBreakerCost(from, to) {
+  function steelBreakerCost(from, to, unit = 0) {
     const { bounty } = expectedLevels(from);
     let pay = 0;
-    for (let layer = from; layer < to; layer++) pay += 4 * wallReward(layer, bounty) + roomBonus(layer, bounty);
+    for (let layer = from; layer < to; layer++) pay += 4 * wallReward(layer, bounty, unit) + roomBonus(layer, bounty, unit);
     return clamp(Number((pay * BREAKER_PRICE).toPrecision(2)));
   }
   var TEAM_HELPERS = 4;
@@ -725,14 +763,23 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/game/tokens.ts
   var EARNED = /* @__PURE__ */ new Set(["wall", "room", "milestone", "hit"]);
   var earnBonus = (state) => state.bonus * goalBonus(state) * perkEffect(state, "pay");
-  function grantTokens(state, amount, source) {
-    const granted = clamp(EARNED.has(source) ? Math.round(amount * earnBonus(state)) : amount);
+  function keepInRange(state) {
+    const most = Math.max(lnWallReward(roomOf(state), state.levels.bounty) / Math.LN10, state.tokens > 0 ? Math.log10(state.tokens) + state.unit : 0);
+    const unit = unitFor(most, state.unit);
+    if (unit === state.unit) return 1;
+    const factor = 10 ** (state.unit - unit);
+    state.unit = unit;
+    state.tokens *= factor;
+    return factor;
+  }
+  function grantTokens(state, amount2, source) {
+    const granted = clamp(EARNED.has(source) ? Math.round(amount2 * earnBonus(state)) : amount2);
     state.tokens = clamp(state.tokens + granted);
     return granted;
   }
-  function spendTokens(state, amount) {
-    if (!(amount >= 0) || state.tokens < amount) return false;
-    state.tokens = clamp(state.tokens - amount);
+  function spendTokens(state, amount2) {
+    if (!(amount2 >= 0) || state.tokens < amount2) return false;
+    state.tokens = clamp(state.tokens - amount2);
     return true;
   }
 
@@ -797,13 +844,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (!isWaiting(state, side)) return side;
     return SIDES.filter((s) => !isWaiting(state, s)).reduce((a, b) => state.walls[b].hp > state.walls[a].hp ? b : a);
   }
-  var power = (state, kind) => Math.min(MAX_DAMAGE, damageAt(state.levels.power) * strengthOf(state, kind));
+  var power = (state, kind, layer) => amount(() => damageAt(state.levels.power) * strengthOf(state, kind), () => lnDamageAt(state.levels.power) + lnStrengthOf(state, kind), wallUnit(layer));
   var teamForce = (state, kind) => 1 + (kind === NORMAL ? teamWork(state, "opener") : isHeavy(kind) ? teamWork(state, "cheer") : kind === SPLITTER ? teamWork(state, "tailwind") : 0);
   function hitDamage(state, kind, layer) {
     const steel2 = !isSteel(layer) ? 1 : isHeavy(kind) && hasTalent(state, "steelDrill") ? STEEL_DRILL : layer >= state.breaker ? kind.steel : 1;
     const first = isHeavy(kind) && state.runs === 0 ? firstHeavy(layer) : 1;
     const perks = perkForce(state, kind) * perkEffect(state, "force") * (isSteel(layer) ? perkEffect(state, "steel") : 1);
-    return Math.max(1, Math.round(power(state, kind) * carriedPower(state, layer) * kind.damage * steel2 * first * perks * teamForce(state, kind)));
+    return Math.max(1, Math.round(power(state, kind, layer) * carriedPower(state, layer) * kind.damage * steel2 * first * perks * teamForce(state, kind)));
   }
   var FRESH = 0.5;
   var strikesFirst = (state, kind) => isHeavy(kind) && hasTalent(state, "firstStrike");
@@ -813,24 +860,25 @@ dialog button.quiet{background:none;color:#ff8a80}
   var isJackpot = (state, kind, hit) => kind === COLLECTOR && hit % JACKPOT_EVERY === 0 && hasTalent(state, "jackpot");
   var breakPay = (state, kind) => kind === COLLECTOR && hasTalent(state, "findersFee") ? FINDERS_FEE : 1;
   function wearPay(state, side, layer, before, after, extra) {
-    const total = Math.round(wallReward(layer, state.levels.bounty) * goldenPay(state, side, layer) * extra);
+    const total = Math.round(wallReward(layer, state.levels.bounty, state.unit) * goldenPay(state, side, layer) * extra);
     const health = wallHealth(layer);
     return paidByWear(total, after / health) - paidByWear(total, before / health);
   }
   function restPay(state, side, kind, layer, extra) {
-    const total = wallReward(layer, state.levels.bounty) * goldenPay(state, side, layer) * extra;
+    const total = wallReward(layer, state.levels.bounty, state.unit) * goldenPay(state, side, layer) * extra;
     return Math.round(total * breakPay(state, kind)) - paidByWear(Math.round(total), 0);
   }
   var freshWall = (layer, lost) => Math.max(1, Math.ceil(wallHealth(layer) * (1 - lost)));
   function hitPay(state, kind, layer) {
     if (kind.pay === 0) return 0;
-    const ahead = strengthOf(state, kind) / ballLevelHealth(layer);
-    const part = Math.min(1, damageAt(state.levels.power) * carriedPower(state, layer) * ballLevelHealth(layer) / wallHealth(layer));
+    const lnLevels = lnBallLevelHealth(layer);
+    const ahead = Math.exp(lnStrengthOf(state, kind) - lnLevels);
+    const part = Math.min(1, carriedPower(state, layer) * Math.exp(lnDamageAt(state.levels.power) + lnLevels - lnWallHealth(layer)));
     const rare = hasTalent(state, "rareFind") ? 1 + RARE_FIND * (1 - state.collector / ballCountAt(state.levels.balls)) : 1;
     const first = state.runs === 0 ? firstCollector(layer) : 1;
-    return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, "collector") * (1 + teamWork(state, "shaker")) * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty)));
+    return Math.max(1, Math.round(kind.pay * rare * first * perkEffect(state, "collector") * (1 + teamWork(state, "shaker")) * part ** COLLECTOR_CURVE * ahead ** COLLECTOR_LEVEL_CURVE * wallReward(layer, state.levels.bounty, state.unit)));
   }
-  var milestonePay = (state, room) => milestoneBonus(room, state.levels.bounty) * perkEffect(state, "milestones");
+  var milestonePay = (state, room) => milestoneBonus(room, state.levels.bounty, state.unit) * perkEffect(state, "milestones");
   function openPay(state, open) {
     return open ? 1 + OPEN_BONUS * normalBalls(state) / ballCountAt(state.levels.balls) : nightPay(state);
   }
@@ -882,7 +930,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     events.push({ type: "break", side, at, layer, reward, paid, worn, start: start2, golden: isGolden(state, side, layer) });
     if (roomOf(state) > roomBefore) {
       tallyRoom(state, roomBefore, state.boostSeconds > 0);
-      const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty) * extra), "room");
+      const bonus = grantTokens(state, Math.round(roomBonus(roomBefore, state.levels.bounty, state.unit) * extra), "room");
       const milestone = grantTokens(state, milestonePay(state, roomBefore) * (open ? 1 : nightPay(state)), "milestone");
       events.push({ type: "room", side, at, room: roomBefore + 1, bonus, milestone, stars: steelCleared(furthestRoom(state)) - starsBefore });
     }
@@ -891,6 +939,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return speedAt(state.levels.speed) * kind.speed * (boosted && kind.boosts ? BOOST_MULTIPLIER : 1) * (kind === NORMAL ? companySpeed(state) : kind === COLLECTOR && hasTalent(state, "quickHands") ? QUICK_HANDS : 1);
   }
   function step(state, balls, seconds, open = true) {
+    keepInRange(state);
     state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
     noteMix(state);
     const events = [];
@@ -1009,12 +1058,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     const { bounty } = state.levels;
     const rates = splitRates(state, boosted);
     const fee = sum(breakShares(state, rates).map((part, i) => part * breakPay(state, KIND_LIST[i])));
-    const pay = 4 * wallReward(room, bounty) * fee + roomBonus(room, bounty);
+    const pay = 4 * wallReward(room, bounty, state.unit) * fee + roomBonus(room, bounty, state.unit);
     const jackpot = hasTalent(state, "jackpot") ? 1 + (JACKPOT - 1) / JACKPOT_EVERY : 1;
     const fromHits = jackpot * sum(rates.map((rate, i) => rate * hitPay(state, KIND_LIST[i], room)));
     return clamp((pay * openPay(state, open) / secondsPerRoom(state, boosted) + fromHits * (open ? 1 : nightHits(state))) * earnBonus(state));
   }
   function fastForward(state, seconds) {
+    keepInRange(state);
     state.recentBoosts = recentBoostsAfter(state.recentBoosts, seconds);
     if (seconds > 0) noteMix(state);
     const wallsBefore = state.wallsBroken;
@@ -1056,6 +1106,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (roomOf(state) > room) {
         tallyRoom(state, room, boosted > seconds / 2);
         room = roomOf(state);
+        tokens *= keepInRange(state);
         damage = KIND_LIST.map((each) => hitDamage(state, each, room));
         pay = KIND_LIST.map((each) => hitPay(state, each, room));
       }
@@ -1098,7 +1149,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const roomAfter = roomOf(state);
     const milestones = [];
     for (let r = roomBefore; r < roomAfter; r++) {
-      tokens += grantTokens(state, Math.round(roomBonus(r, state.levels.bounty) * night), "room");
+      tokens += grantTokens(state, Math.round(roomBonus(r, state.levels.bounty, state.unit) * night), "room");
       if (isMilestone(r)) {
         tokens += grantTokens(state, milestonePay(state, r) * night, "milestone");
         milestones.push(r + 1);
@@ -1125,7 +1176,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const part = Math.min(1, left / time);
       tokens += incomePerSecond(there, false, false) * time * part;
       if (part === 1 && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
-      if (goldenSide(there, layer) !== null) tokens += part * (GOLDEN.pay - 1) * wallReward(layer, there.levels.bounty) * nightPay(there) * earnBonus(there);
+      if (goldenSide(there, layer) !== null) tokens += part * (GOLDEN.pay - 1) * wallReward(layer, there.levels.bounty, there.unit) * nightPay(there) * earnBonus(there);
       rooms += part;
       left -= time;
     }
@@ -1149,6 +1200,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (awayMix) useMix(state, "away");
     if (awayMix && seconds >= AWAY_NOTICED) state.awayMet = true;
     const share = awayMix ? state.heavy / ballCountAt(state.levels.balls) : 0;
+    const unitBefore = state.unit;
     const heavyTeam = awayMix ? teamWork(state, "treasure") : 0;
     const rest = fastForward(state, seconds - boosted);
     Object.assign(state, { mix, heavy, collector, splitter });
@@ -1157,7 +1209,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       walls: first.walls + rest.walls,
       rooms: first.rooms + rest.rooms,
       milestones: [...first.milestones, ...rest.milestones],
-      tokens: clamp(first.tokens + rest.tokens),
+      tokens: clamp(first.tokens * 10 ** (unitBefore - state.unit) + rest.tokens),
       golden: first.golden + rest.golden,
       away,
       capped: away > cap,
@@ -1182,11 +1234,11 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   var discount = (state, cost) => Math.round(cost * perkEffect(state, "discount"));
   function nextCost(state, id) {
-    return discount(state, upgradeCost(id, state.levels[id]));
+    return discount(state, upgradeCost(id, state.levels[id], state.unit));
   }
   function canBuyMany(state, id, times2) {
     let cost = 0;
-    for (let n = 0; n < times2; n++) cost += discount(state, upgradeCost(id, state.levels[id] + n));
+    for (let n = 0; n < times2; n++) cost += discount(state, upgradeCost(id, state.levels[id] + n, state.unit));
     return isOpen(state, id) && state.levels[id] + times2 <= upgradeDef(id).maxLevel && cost <= state.tokens;
   }
   function buyUpgrade(state, id) {
@@ -1205,7 +1257,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return Math.max(...KIND_IDS.map((id) => state.ballLevels[id]));
   }
   function nextBallLevelCost(state, id) {
-    return discount(state, ballLevelCost(state.ballLevels[id], bestBallLevel(state)));
+    return discount(state, ballLevelCost(state.ballLevels[id], bestBallLevel(state), state.unit));
   }
   function canLevelBall(state, id) {
     return ballLevelsUnlocked(state) && (id === "normal" || isUnlocked(state, id)) && state.ballLevels[id] < MAX_BALL_LEVEL && state.tokens >= nextBallLevelCost(state, id);
@@ -1246,7 +1298,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function currentBreakerCost(state) {
     const room = roomOf(state);
-    return steelBreakerCost(nextSteel(room), steelEnd(room));
+    return steelBreakerCost(nextSteel(room), steelEnd(room), state.unit);
   }
   function buyBreaker(state) {
     if (!breakerUnlocked(state) || hasBreaker(state) || !spendTokens(state, currentBreakerCost(state))) return false;
@@ -1372,6 +1424,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return {
       version: 1,
       tokens: 0,
+      unit: 0,
       wallsBroken: 0,
       levels: { power: 0, speed: 0, balls: 0, bounty: 0, boostHits: 0, nightPay: 0 },
       payoutJumps: true,
@@ -1431,7 +1484,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   function isWaiting(state, side) {
     return state.walls[side].layer > roomOf(state);
   }
-  var MAX_LAYER = 1e6;
+  var MAX_LAYER = 1e9;
   var num = (x, fallback) => typeof x === "number" && Number.isFinite(x) ? x : fallback;
   var int = (x, max) => Math.min(max, Math.max(0, Math.floor(num(x, 0))));
   function mixFrom(raw) {
@@ -1447,6 +1500,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (r.version !== 1 || !Array.isArray(r.walls) || r.walls.length !== 4) return null;
     const s = newGame(now);
     s.tokens = clamp(num(r.tokens, 0));
+    s.unit = int(r.unit, MAX_LAYER);
     s.wallsBroken = clamp(Math.floor(num(r.wallsBroken, 0)));
     const levels = r.levels ?? {};
     for (const u of UPGRADES) s.levels[u.id] = int(levels[u.id], u.maxLevel);
@@ -1510,6 +1564,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     s.boostSeconds = Math.min(boostMax, Math.max(0, num(r.boostSeconds, 0)));
     s.recentBoosts = Math.min(MAX_RECENT_BOOSTS, Math.max(0, num(r.recentBoosts, 0)));
     s.countedTo = num(r.countedTo, now);
+    keepInRange(s);
     return s;
   }
 
@@ -1611,6 +1666,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var perkForce = (state, kind) => kind === COLLECTOR ? 1 : perkEffect(state, idOf(kind));
   var carriedPower = (state, layer) => state.thinWalls ? Math.max(state.carried, thickness(layer)) : state.carried;
   var strengthOf = (state, kind) => ballStrength(state.ballLevels[idOf(kind)]);
+  var lnStrengthOf = (state, kind) => lnBallStrength(state.ballLevels[idOf(kind)]);
   function isUnlocked(state, id) {
     return furthestRoom(state) >= SPECIAL[id].unlockRoom;
   }
@@ -1627,7 +1683,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   var TOO_WEAK = 1 / 3;
   function suggestedAway(state) {
-    const strength = (id) => ballStrength(state.ballLevels[id]);
+    const top = Math.max(...KIND_IDS.map((id) => lnBallStrength(state.ballLevels[id])));
+    const strength = (id) => Math.exp(lnBallStrength(state.ballLevels[id]) - top);
     const heavy = strength("heavy") * HEAVY.damage * HEAVY.speed;
     const splitter = isUnlocked(state, "splitter") ? strength("splitter") : 0;
     const best = Math.max(heavy, strength("normal"), splitter);
@@ -1803,7 +1860,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var opposite = (a, b) => OPPOSITE.some((group) => group.includes(a) && group.includes(b));
   function roomsWithoutBuying(state, seconds) {
     const room = roomOf(state);
-    const slower = Math.max(1.01, (wallHealth(room + 20) / wallHealth(room)) ** (1 / 20));
+    const slower = Math.max(1.01, Math.exp((lnWallHealth(room + 20) - lnWallHealth(room)) / 20));
     return Math.log(1 + seconds * (slower - 1) / secondsPerRoom(plainly(state))) / Math.log(slower);
   }
   var PER_ROOM = { walls: 4, byHeavy: 2, byCollector: 1.5, bySplitter: 2, whileSplit: 2 };
@@ -2148,13 +2205,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     return Array.from(raw.slice(0, MOST_PACES), (x) => typeof x === "number" && x > 0 && Number.isFinite(x) ? x : 0);
   }
   var MOST_PACES = 1e3;
+  var MOST_ROOMS = 5e3;
   function wayBack(from) {
     const state = structuredClone(from);
     const goal2 = furthestRoom(state);
-    if (!startNewRun(state)) return null;
+    if (goal2 > MOST_ROOMS || !startNewRun(state)) return null;
     let seconds = 0;
     for (let layer = 0; layer < goal2; layer++) {
       state.walls = state.walls.map(() => ({ layer, hp: wallHealth(layer) }));
+      keepInRange(state);
       for (; ; ) {
         const offers = UPGRADES.filter(({ id }) => isOpen(state, id)).map(({ id }) => ({ cost: nextCost(state, id), buy: () => buyUpgrade(state, id) }));
         if (layer >= BALL_LEVELS_ROOM) offers.push({ cost: nextBallLevelCost(state, "normal"), buy: () => levelBall(state, "normal") });
@@ -2447,7 +2506,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         if (e.type === "hit") {
           const drained = drain(view.bricks, e.at / sideLength(e.side), e.share);
           if (!calm) for (const i of drained) view.flash[i] = 1;
-          if (e.special && e.paid > 0) this.popup(e.side, e.at, `+${format(e.paid)}`);
+          if (e.special && e.paid > 0) this.popup(e.side, e.at, `+${format(e.paid, state.unit)}`);
           if (!calm) {
             this.walls[e.bounced].kick = 1;
             if (helpsNow(state, idOf(e.kind))) Object.assign(view, { glow: 1, glowColor: isHeavy(e.kind) ? "#e3e9f3" : e.kind === COLLECTOR ? COIN : e.kind === SPLITTER ? SPLIT : BALL });
@@ -2460,7 +2519,7 @@ dialog button.quiet{background:none;color:#ff8a80}
           view.bricks = fullWall();
           view.flash = [];
           if (e.start > 0) drain(view.bricks, e.at / sideLength(e.side), e.start);
-          this.popup(e.side, e.at, `+${format(e.reward)}`, e.golden ? 9 : void 0);
+          this.popup(e.side, e.at, `+${format(e.reward, state.unit)}`, e.golden ? 9 : void 0);
           if (!calm) {
             view.slide = SLIDE_TIME;
             this.shake = Math.max(this.shake, 0.6);
@@ -2470,7 +2529,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         }
         if (e.milestone > 0) {
           this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 4, size: 9 });
-          this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone)} bonus`, life: 4, size: 9 });
+          this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone, state.unit)} bonus`, life: 4, size: 9 });
         }
         if (e.stars > 0) this.announce("★ You got a star");
         if (!calm) {
@@ -2688,7 +2747,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2) * (1 - view.dim * 2);
       ctx.translate(x, y);
       if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
-      this.label(format(Math.ceil(hp)), 0, 0.3, 4.6);
+      this.label(format(Math.ceil(hp), wallUnit(layer)), 0, 0.3, 4.6);
       ctx.restore();
     }
     /** The walls behind the front one: two normally, about a thousand when zoomed out. */
@@ -3199,7 +3258,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const buy = $("breaker-buy");
     buy.hidden = has;
     buy.setAttribute("aria-disabled", String(!can));
-    setText($("breaker-cost"), format(currentBreakerCost(state)));
+    setText($("breaker-cost"), format(currentBreakerCost(state), state.unit));
   }
   function setUpBreaker() {
     const open = () => {
@@ -3307,13 +3366,13 @@ dialog button.quiet{background:none;color:#ff8a80}
   var HOUR = 3600;
   var about2 = {
     breaker: (s) => !breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? "You already have one." : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`,
-    income: (s) => `${format(treatIncome(s))} tokens at once, counted with normal balls only. Upgrades raise it.`,
+    income: (s) => `${format(treatIncome(s), s.unit)} tokens at once, counted with normal balls only. Upgrades raise it.`,
     longer: (s) => s.longAway ? `Ready. Used up when you are away for ${awayCap(s) > LONG_AWAY_FROM ? `more than ${awayCap(s) / HOUR} hours` : `${LONG_AWAY_FROM / HOUR} hours or more`}.` : awayCap(s) >= LONG_AWAY_SECONDS ? `Your boosts already count ${awayCap(s) / HOUR} hours.` : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${awayCap(s) / HOUR}.`,
     fourth: (s) => s.goals.fourth ? "You have it, for good. It always gives double." : "One more goal at a time, which always gives double. For good."
   };
   var thanks = {
     breaker: () => "You have a steel breaker.",
-    income: (tokens) => `You got ${format(tokens)} tokens.`,
+    income: (tokens) => `You got ${format(tokens, game.state.unit)} tokens.`,
     longer: () => "Ready for your next long time away.",
     fourth: () => "A fourth goal is open, and gives double."
   };
@@ -3323,7 +3382,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const open = $("stars-open");
     open.hidden = starsEarned(state) === 0;
     open.setAttribute("aria-label", `You have ${starCount(left)}`);
-    setText($("stars-count"), formatCount(left));
+    setText($("stars-count"), left < 1e4 ? formatCount(left) : format(left));
     if (!dialog3.open) return;
     setText($("stars-left"), starCount(left));
     setText($("stars-next"), formatCount(steelEnd(furthestRoom(state))));
@@ -3415,7 +3474,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var percent = (part) => `${Math.round(part * 100)}%`;
   function rewardText(open) {
     const { bonus, tokens, star } = rewardOf(game.state, open);
-    return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens)} tokens${star ? " and ★" : ""}${open.run ? " and a boost" : ""}`}`;
+    return `${bonus > 0 ? `+${percent(bonus)} for good` : `${format(tokens, game.state.unit)} tokens${star ? " and ★" : ""}${open.run ? " and a boost" : ""}`}`;
   }
   function paused(open) {
     const each = neededOfEach(game.state, metricOf(open));
@@ -3559,7 +3618,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("surprise").addEventListener("click", () => {
       const got = openSurprise(game.state);
       if (!got) return;
-      renderer.announce(got.id === "star" ? "★ You got a star" : `+${format(got.tokens)} tokens`);
+      renderer.announce(got.id === "star" ? "★ You got a star" : `+${format(got.tokens, game.state.unit)} tokens`);
       hearTap("surprise");
       $("surprise").hidden = true;
       persist();
@@ -3568,16 +3627,21 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/hud.ts
-  var more = (id) => (n) => `+${Math.round((lateAt(id, n) - 1) * 100)}%`;
+  var more = (id) => (n) => {
+    const times2 = lateAt(id, n);
+    return times2 < 11 ? `+${Math.round((times2 - 1) * 100)}%` : `×${times2 < 1e3 ? times2.toFixed(1) : format(times2)}`;
+  };
   var effect = {
-    power: (n) => format(damageAt(n) * game.state.carried),
+    power: (n) => n < 1e3 ? format(damageAt(n) * game.state.carried) : formatLn(lnDamageAt(n) + Math.log(game.state.carried)),
     balls: (n) => String(ballCountAt(n)),
     speed: (n) => `${Math.round(speedAt(n) / speedAt(0) * 100)}%`,
-    bounty: (n) => `×${payoutAt(n) < 1e3 ? payoutAt(n) : format(payoutAt(n))}`,
+    // There is a bar next to it, so very large numbers only say how many digits they have.
+    bounty: (n) => `×${payoutAt(n) < 1e3 ? payoutAt(n) : payoutAt(n) < 1e100 ? format(payoutAt(n)) : `e${Math.floor(lnPayoutAt(n) / Math.LN10)}`}`,
     boostHits: more("boostHits"),
     nightPay: more("nightPay")
   };
   var SAY_JUMP_FROM = 10;
+  var heldBuys = (times2) => times2 < 15 ? 1 : times2 < 30 ? 3 : times2 < 45 ? 10 : 50;
   function makeButton(id, name, sound, buy, jumped = () => false) {
     const root = document.createElement("button");
     root.type = "button";
@@ -3593,6 +3657,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     b.name.textContent = name;
     onTapOrHold(root, (times2) => {
       if (!buy()) return;
+      for (let n = sound === "buy" ? heldBuys(times2) : 1; n > 1 && !jumped() && buy(); n--) ;
       if (times2 >= 3) {
         game.state.holdTold = true;
         holdUntil = 0;
@@ -3610,10 +3675,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   var holdUntil = 0;
   var HOLD_HINT_MS = 2e4;
-  var MANY = 10;
+  var MANY2 = 10;
   function sayHold() {
     const { state } = game;
-    if (state.holdTold || !UPGRADES.some((u) => canBuyMany(state, u.id, MANY))) return;
+    if (state.holdTold || !UPGRADES.some((u) => canBuyMany(state, u.id, MANY2))) return;
     state.holdTold = true;
     holdUntil = performance.now() + HOLD_HINT_MS;
   }
@@ -3656,7 +3721,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const can = cost !== null && game.state.tokens >= cost;
     ui.root.classList.toggle("can", can);
     ui.root.setAttribute("aria-disabled", String(!can));
-    const text2 = cost === null ? noCost : format(cost);
+    const text2 = cost === null ? noCost : format(cost, game.state.unit);
     if (ui.cost.dataset.text !== text2) {
       ui.cost.dataset.text = text2;
       ui.cost.textContent = text2;
@@ -3675,13 +3740,14 @@ dialog button.quiet{background:none;color:#ff8a80}
   var goldShown = false;
   function drawHud() {
     const { state } = game;
-    const tokens = format(state.tokens);
+    const tokens = format(state.tokens, state.unit);
     setText($("token-count"), tokens);
-    $("tokens").classList.toggle("long", tokens.length > 6);
+    const room = `Room ${formatCount(roomOf(state) + 1)}`;
+    $("tokens").classList.toggle("long", tokens.length > 6 || tokens.length + room.length > 14);
     const boosting = state.boostSeconds > 0;
     const income = incomePerSecond(state, boosting);
-    setText($("rate"), `${income < 10 ? income.toFixed(1) : format(income)} / sec`);
-    setText($("room"), `Room ${formatCount(roomOf(state) + 1)}`);
+    setText($("rate"), `${income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit)} / sec`);
+    setText($("room"), room);
     $("back").hidden = !renderer.zoomedOut;
     const hold = performance.now() < holdUntil;
     const gold = !state.goldenSeen && goldenHere(state);
@@ -3759,7 +3825,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/ui/away.ts
   function showAway(r, gifts) {
     if (r.seconds < AWAY_NOTICED || r.walls === 0 && r.tokens <= 0) return;
-    setText($("away-tokens"), `+${format(r.tokens)}`);
+    setText($("away-tokens"), `+${format(r.tokens, game.state.unit)}`);
     const walls = `${formatCount(r.walls)} ${r.walls === 1 ? "wall" : "walls"} broken`;
     setText($("away-walls"), r.walls === 0 ? "No wall broke yet, but they are wearing down." : r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? "room" : "rooms"} further in.` : `${walls}.`);
     const passed = r.milestones.map(formatCount);
@@ -3847,7 +3913,7 @@ dialog button.quiet{background:none;color:#ff8a80}
         return;
       }
       found = result.state;
-      const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens)} tokens${s.bonus > 1 ? ` and a ×${s.bonus} bonus` : ""}`);
+      const [then, now] = [found, game.state].map((s) => `room ${formatCount(roomOf(s) + 1)} with ${format(s.tokens, s.unit)} tokens${s.bonus > 1 ? ` and a ×${s.bonus} bonus` : ""}`);
       say2(`The text holds ${then}. It replaces what you have now: ${now}.`);
       second3.ask();
       setText($("restore"), "Tap again to replace");
@@ -3877,7 +3943,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const now = state.ballLevels[id];
       button2.hidden = !open;
       setText(level, `${now < 1e3 ? "Level" : "Lv"} ${now}`);
-      setText(cost, format(nextBallLevelCost(state, id)));
+      setText(cost, format(nextBallLevelCost(state, id), state.unit));
       const behind = now < best;
       setText(cheap, behind ? best < 100 ? `Cheap to ${best}` : "Catch up" : "");
       cheap.hidden = !behind;
@@ -3915,7 +3981,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("mix-gifts-row").hidden = !away;
     if (away) {
       const ahead = lookAhead(state, hours2 * 3600);
-      setText($("mix-income"), format(ahead.tokens));
+      setText($("mix-income"), format(ahead.tokens, state.unit));
       setText($("mix-room"), formatCount(ahead.rooms));
       setText($("mix-gifts"), nightGifts(ahead.rooms, hours2 * 3600, state.heavy / ballCountAt(state.levels.balls), teamWork(state, "treasure")).toFixed(1).replace(".0", ""));
       return;
@@ -3924,7 +3990,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const end = boosted ? "-boosted" : "";
       const time = secondsPerRoom(state, boosted);
       const income = incomePerSecond(state, boosted);
-      setText($(`mix-income${end}`), income < 10 ? income.toFixed(1) : format(income));
+      setText($(`mix-income${end}`), income < 10 && state.unit === 0 ? income.toFixed(1) : format(income, state.unit));
       setText($(`mix-room${end}`), time < 86400 ? formatDuration(Math.max(1, time)) : "over a day");
     }
   };
@@ -4129,9 +4195,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/ui/talents-window.ts
   var percent2 = (part) => `${Number((part * 100).toFixed(1))}%`;
   var times = (n) => n === 2 ? "twice" : `${n} times`;
-  var team = (id, who, what, amount = percent2, away = false) => (s) => {
+  var team = (id, who, what, amount2 = percent2, away = false) => (s) => {
     const now = helpers(away ? withMix(s, "away") : s, id);
-    return `Up to ${TEAM_HELPERS} ${who} help: each ${what(amount(TEAM[id]))}. ${away ? "Away mix" : "Your balls"}: ${now}, so ${amount(TEAM[id] * now)}.`;
+    return `Up to ${TEAM_HELPERS} ${who} help: each ${what(amount2(TEAM[id]))}. ${away ? "Away mix" : "Your balls"}: ${now}, so ${amount2(TEAM[id] * now)}.`;
   };
   var secs = (n) => `${n} s`;
   var about4 = {
@@ -4281,6 +4347,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.refill = 0;
     state.wallsBroken = layer * 4;
     state.tokens = 0;
+    state.unit = 0;
+    keepInRange(state);
     state.boostSeconds = 0;
     state.recentBoosts = 0;
   }

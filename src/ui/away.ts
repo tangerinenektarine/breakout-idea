@@ -10,7 +10,7 @@ import { starCount } from './stars-window.ts';
 /** `gifts`: how many the heavy balls brought. */
 export function showAway(r: AwayReport, gifts: number): void {
   if (r.seconds < AWAY_NOTICED || (r.walls === 0 && r.tokens <= 0)) return;
-  setText($('away-tokens'), `+${format(r.tokens)}`);
+  setText($('away-tokens'), `+${format(r.tokens, game.state.unit)}`);
   const walls = `${formatCount(r.walls)} ${r.walls === 1 ? 'wall' : 'walls'} broken`;
   setText($('away-walls'), r.walls === 0 ? 'No wall broke yet, but they are wearing down.' : r.rooms > 0 ? `${walls}, ${formatCount(r.rooms)} ${r.rooms === 1 ? 'room' : 'rooms'} further in.` : `${walls}.`);
   const passed = r.milestones.map(formatCount);

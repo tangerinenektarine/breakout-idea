@@ -27,7 +27,7 @@ const HOUR = 3600;
 const about: Record<Offer, (state: GameState) => string> = {
   breaker: (s) => (!breakerUnlocked(s) ? `Unlocks when you clear room ${steelEnd(STEEL_AFTER)}.` : hasBreaker(s) ? 'You already have one.'
     : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`),
-  income: (s) => `${format(treatIncome(s))} tokens at once, counted with normal balls only. Upgrades raise it.`,
+  income: (s) => `${format(treatIncome(s), s.unit)} tokens at once, counted with normal balls only. Upgrades raise it.`,
   longer: (s) => (s.longAway ? `Ready. Used up when you are away for ${awayCap(s) > LONG_AWAY_FROM ? `more than ${awayCap(s) / HOUR} hours` : `${LONG_AWAY_FROM / HOUR} hours or more`}.`
     : awayCap(s) >= LONG_AWAY_SECONDS ? `Your boosts already count ${awayCap(s) / HOUR} hours.`
     : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${awayCap(s) / HOUR}.`),
@@ -36,7 +36,7 @@ const about: Record<Offer, (state: GameState) => string> = {
 
 const thanks: Record<Offer, (tokens: number) => string> = {
   breaker: () => 'You have a steel breaker.',
-  income: (tokens) => `You got ${format(tokens)} tokens.`,
+  income: (tokens) => `You got ${format(tokens, game.state.unit)} tokens.`,
   longer: () => 'Ready for your next long time away.',
   fourth: () => 'A fourth goal is open, and gives double.',
 };
@@ -48,7 +48,7 @@ export function drawStars(): void {
   const open = $('stars-open');
   open.hidden = starsEarned(state) === 0;
   open.setAttribute('aria-label', `You have ${starCount(left)}`);
-  setText($('stars-count'), formatCount(left));
+  setText($('stars-count'), left < 10_000 ? formatCount(left) : format(left));
 
   if (!dialog.open) return;
   setText($('stars-left'), starCount(left));

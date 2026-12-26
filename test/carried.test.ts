@@ -7,7 +7,7 @@ import { isRealStep } from '../src/game/guide.ts';
 import { NORMAL, setKind } from '../src/game/kinds.ts';
 import { nextPower, startNewRun } from '../src/game/runs.ts';
 import { type Ball, fastForward, hitDamage, hitPay, scatterBalls, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
-import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
+import { type GameState, MAX_LAYER, newGame, restore, roomOf } from '../src/game/state.ts';
 
 const H = 3600;
 const at = (room: number, change: Partial<GameState> = {}): GameState => {
@@ -92,7 +92,7 @@ test('someone in a later run gets the power that goes with it, and odd values ar
   assert.equal(older(at(100, { runs: 2, furthest: 600, bonus: 4.2 })).carried, runPower(600));
   const s = at(100, { runs: 1, furthest: 300, bonus: 3, carried: 5 });
   assert.equal(restore(JSON.parse(JSON.stringify(s)), 0, 300)!.carried, 5);
-  for (const [odd, good] of [[-3, 1], ['x', 1], [null, 1], [1e99, runPower(1_000_000)]]) assert.equal(restore({ ...JSON.parse(JSON.stringify(s)), carried: odd }, 0, 300)!.carried, good);
+  for (const [odd, good] of [[-3, 1], ['x', 1], [null, 1], [1e99, runPower(MAX_LAYER)]]) assert.equal(restore({ ...JSON.parse(JSON.stringify(s)), carried: odd }, 0, 300)!.carried, good);
 });
 
 test('the first run slows down after room 300 but goes on, and the second one races through those rooms', () => {
