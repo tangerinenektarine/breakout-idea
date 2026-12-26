@@ -1,13 +1,12 @@
 /** The window where you choose your kinds of balls. */
 import { ballCountAt, COLLECTOR_LEVEL_CURVE, FIRST_COLLECTOR, FIRST_HEAVY, firstCollector, firstHeavy, JUMP, JUMP_EVERY } from '../game/balance.ts';
-import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type Special, withMix } from '../game/kinds.ts';
+import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type Special, useMix, withMix } from '../game/kinds.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
 import { awayCap } from '../game/perks.ts';
 import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLevelCost } from '../game/shop.ts';
 import { incomePerSecond, lookAhead, secondsPerRoom } from '../game/sim.ts';
 import { type MixId, roomOf } from '../game/state.ts';
 import { nightGifts } from '../game/surprises.ts';
-import { pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
 import { giftTeam } from '../game/workshop.ts';
 import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
@@ -59,9 +58,10 @@ const drawChoice = () => {
   for (const id of ['playing', 'away'] as const) $(`use-${id}`).setAttribute('aria-pressed', String(shown === id));
   // The mixes and talents come one after another, after the first special balls.
   for (const id of ['mix-tabs', 'mix-note']) $(id).hidden = !game.state.awaySeen;
-  $('talents-open').hidden = !talentsUnlocked(game.state);
   setText($('mix-note'), shown === game.state.mix ? 'The away mix takes over when you leave.'
     : shown === 'away' ? 'For when you leave. Your game keeps the playing mix until then.' : 'Your game is using the away mix now.');
+  $('mix-use').hidden = !game.state.awaySeen || shown === game.state.mix;
+  setText($('mix-use'), shown === 'away' ? 'Use the away mix now' : 'Use the playing mix again');
   $('mix').classList.toggle('away', shown === 'away');
   setText($('normal-count'), String(normalBalls(state)));
   for (const id of SPECIALS) {
@@ -70,7 +70,6 @@ const drawChoice = () => {
     slider(id).value = String(state[id]);
     setText($(`${id}-count`), String(state[id]));
   }
-  setText($('talents-open'), talentWaiting(state) ? `Talents (${pointsLeft(state)})` : 'Talents');
   setText($('heavy-about'), shown === 'away' ? 'Hit hard, and bring gifts for the rooms they clear.' : state.runs === 0 && firstHeavy(roomOf(state)) > 1
     ? `Slow, but hit much harder. Extra strong until room ${FIRST_HEAVY.until}.` : 'Slow, but hit much harder.');
   setText($('collector-about'), state.runs === 0 && firstCollector(roomOf(state)) > 1
@@ -154,6 +153,11 @@ export function setUpBalls(): void {
       drawChoice();
     });
   }
-  $('balls-close').addEventListener('click', () => $<HTMLDialogElement>('balls').close());
+  $('mix-use').addEventListener('click', () => {
+    useMix(game.state, shown);
+    persist();
+    drawChoice();
+    drawHud();
+  });
   $('balls').addEventListener('close', () => persist());
 }
