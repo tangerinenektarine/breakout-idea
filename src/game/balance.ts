@@ -390,8 +390,32 @@ export function steelBreakerCost(from: number, to: number): number {
   return clamp(Number((pay * BREAKER_PRICE).toPrecision(2)));
 }
 
-/** Points for a talent on the first, second and last step of a branch. */
-export const TALENT_COSTS = [1, 2, 3];
+/**
+ * Team talents: each of the first few balls of another kind, the helpers, makes the kind of the branch this much
+ * better. More helpers than that add nothing, so a few of them among many others are best.
+ */
+export const TEAM_HELPERS = 4;
+export const TEAM = {
+  /** Heavy balls help: normal balls hit harder. */
+  opener: 0.08,
+  /** Splitters help: normal balls hit harder while Triple speed runs. */
+  sparks: 0.09,
+  /** Normal balls help: heavy balls hit harder. */
+  cheer: 0.1,
+  /** Collectors help: heavy balls bring more gifts for time away. */
+  treasure: 0.15,
+  /** Heavy balls help: collectors find more. */
+  shaker: 0.06,
+  /** Splitters help: collectors find more while the game is closed. */
+  lanterns: 0.08,
+  /** Normal balls help: splitters hit harder. */
+  tailwind: 0.09,
+  /** Collectors help: splitters stay split longer, in seconds. */
+  echo: 2,
+};
+
+/** Points for a talent on the first, second and third step of a branch, and for a team talent at its end. */
+export const TALENT_COSTS = [1, 2, 3, 3];
 /** Power hit: every so many hits of a normal ball, one is this many times as hard. */
 export const POWER_HIT_EVERY = 10;
 export const POWER_HIT = 2;

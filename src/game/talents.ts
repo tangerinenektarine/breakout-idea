@@ -5,14 +5,16 @@
  */
 import { isUnlocked, normalBalls, type Special } from './kinds.ts';
 import { tally } from './goals.ts';
-import { COMPANY_SPEED, LONG_BOOST, LONG_SPLIT_SECONDS, SPLIT_SECONDS, TALENT_COSTS, TALENTS_ROOM, TRIPLETS } from './balance.ts';
+import { COMPANY_SPEED, LONG_BOOST, LONG_SPLIT_SECONDS, SPLIT_SECONDS, TALENT_COSTS, TALENTS_ROOM, TEAM, TEAM_HELPERS, TRIPLETS } from './balance.ts';
 import { furthestRoom, type GameState } from './state.ts';
 import { zoneOf } from './zones.ts';
 
 export type TalentId = 'powerHit' | 'breakthrough' | 'longBoost' | 'company'
   | 'firstStrike' | 'steelDrill' | 'shockwave' | 'giant'
   | 'jackpot' | 'findersFee' | 'quickHands' | 'rareFind'
-  | 'longSplit' | 'strongPair' | 'triplets' | 'earlySplit';
+  | 'longSplit' | 'strongPair' | 'triplets' | 'earlySplit'
+  | TeamId;
+export type TeamId = keyof typeof TEAM;
 /** One branch for each kind of ball. */
 export type Branch = 'normal' | Special;
 export const BRANCHES: readonly Branch[] = ['normal', 'heavy', 'collector', 'splitter'];
@@ -21,8 +23,10 @@ export interface Talent {
   id: TalentId;
   branch: Branch;
   /** Steps open from 1 up. Talents on the same step of a branch exclude each other. */
-  step: 1 | 2 | 3;
+  step: 1 | 2 | 3 | 4;
   name: string;
+  /** For a team talent: the other kind, that helps the kind of this branch. */
+  helper?: Branch;
 }
 
 export const TALENTS: readonly Talent[] = [
@@ -42,6 +46,14 @@ export const TALENTS: readonly Talent[] = [
   { id: 'strongPair', branch: 'splitter', step: 2, name: 'Strong pair' },
   { id: 'triplets', branch: 'splitter', step: 3, name: 'Triplets' },
   { id: 'earlySplit', branch: 'splitter', step: 3, name: 'Early split' },
+  { id: 'opener', branch: 'normal', step: 4, name: 'Wall openers', helper: 'heavy' },
+  { id: 'sparks', branch: 'normal', step: 4, name: 'Sparks', helper: 'splitter' },
+  { id: 'cheer', branch: 'heavy', step: 4, name: 'Cheering', helper: 'normal' },
+  { id: 'treasure', branch: 'heavy', step: 4, name: 'Treasure hunt', helper: 'collector' },
+  { id: 'shaker', branch: 'collector', step: 4, name: 'Coin shakers', helper: 'heavy' },
+  { id: 'lanterns', branch: 'collector', step: 4, name: 'Lanterns', helper: 'splitter' },
+  { id: 'tailwind', branch: 'splitter', step: 4, name: 'Tailwind', helper: 'normal' },
+  { id: 'echo', branch: 'splitter', step: 4, name: 'Echo', helper: 'collector' },
 ];
 
 export const talentCost = (talent: Talent): number => TALENT_COSTS[talent.step - 1]!;
@@ -70,7 +82,7 @@ export function branchOpen(state: GameState, branch: Branch): boolean {
 /** Can this talent be chosen now, if need be in place of the other one on its step? */
 export function canChoose(state: GameState, talent: Talent): boolean {
   const { branch, step } = talent;
-  if (hasTalent(state, talent.id) || !branchOpen(state, branch) || (step > 1 && !chosenAt(state, branch, step - 1))) return false;
+  if (hasTalent(state, talent.id) || !branchOpen(state, branch) || (talent.helper && !branchOpen(state, talent.helper)) || (step > 1 && !chosenAt(state, branch, step - 1))) return false;
   const other = chosenAt(state, branch, step);
   return pointsLeft(state) + (other ? talentCost(other) : 0) >= talentCost(talent);
 }
@@ -114,6 +126,21 @@ export function companySpeed(state: GameState): number {
   return hasTalent(state, 'company') ? 1 + COMPANY_SPEED * Math.max(0, normalBalls(state) - 1) : 1;
 }
 
+/** How many balls help for this team talent now, chosen or not. */
+export function helpers(state: GameState, id: TeamId): number {
+  const helper = HELPER[id];
+  return Math.min(TEAM_HELPERS, helper === 'normal' ? normalBalls(state) : state[helper]);
+}
+const HELPER = Object.fromEntries(TALENTS.filter((t) => t.helper).map((t) => [t.id, t.helper])) as Record<TeamId, Branch>;
+
+/** Do balls of this kind help another kind now, on screen? */
+export const helpsNow = (state: GameState, kind: Branch): boolean =>
+  TALENTS.some((t) => t.helper === kind && hasTalent(state, t.id) && !(t.id === 'sparks' && state.boostSeconds <= 0) && t.id !== 'lanterns' && t.id !== 'treasure'
+    && (t.branch === 'normal' ? normalBalls(state) : state[t.branch]) > 0);
+
+/** What this team talent adds now: a part, or seconds for Echo. */
+export const teamWork = (state: GameState, id: TeamId): number => (hasTalent(state, id) ? TEAM[id] * helpers(state, id) : 0);
+
 /** Triple speed is used up this fast. Long boost slows that down, instead of adding time to a purchase. */
 export function boostDrain(state: GameState): number {
   return hasTalent(state, 'longBoost') ? 1 / LONG_BOOST : 1;
@@ -126,7 +153,7 @@ export function boostTimeLeft(state: GameState): number {
 
 /** How long splitters stay split. */
 export function splitSeconds(state: GameState): number {
-  return hasTalent(state, 'longSplit') ? LONG_SPLIT_SECONDS : SPLIT_SECONDS;
+  return (hasTalent(state, 'longSplit') ? LONG_SPLIT_SECONDS : SPLIT_SECONDS) + teamWork(state, 'echo');
 }
 
 /** Into how many balls a splitter splits. */

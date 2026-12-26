@@ -30,14 +30,14 @@ export function wasAway(state: GameState, seconds: number, random: () => number)
   playOn(state, seconds * SURPRISE_AWAY, random);
 }
 
-/** How many gifts heavy balls find in this many rooms and seconds away, when this part of the balls is heavy. */
-export function nightGifts(rooms: number, seconds: number, heavy: number): number {
-  return heavy ** 2 * Math.min(rooms / NIGHT_GIFT_ROOMS, seconds / NIGHT_GIFT_SECONDS);
+/** How many gifts heavy balls find in this many rooms and seconds away, when this part of the balls is heavy. `team`: the part more with Treasure hunt. */
+export function nightGifts(rooms: number, seconds: number, heavy: number, team = 0): number {
+  return (1 + team) * heavy ** 2 * Math.min(rooms / NIGHT_GIFT_ROOMS, seconds / NIGHT_GIFT_SECONDS);
 }
 
 /** They wait in the room, one after the other. The part of a gift that is left counts next time, so that short times away also add up. They never give more than a long one. Returns how many there are. */
-export function bringGifts(state: GameState, rooms: number, seconds: number, heavy: number, random: () => number): number {
-  state.giftPart += nightGifts(rooms, seconds, heavy);
+export function bringGifts(state: GameState, rooms: number, seconds: number, heavy: number, random: () => number, team = 0): number {
+  state.giftPart += nightGifts(rooms, seconds, heavy, team);
   let found = 0;
   for (; state.giftPart >= 1; state.giftPart -= 1) {
     if (state.gifts.length + (state.surprise ? 1 : 0) >= MAX_GIFTS) continue;

@@ -103,7 +103,7 @@ let lastHud = 0;
 function comeBack(): void {
   const report = catchUp(game.state, Date.now());
   wasAway(game.state, report.seconds, Math.random);
-  const gifts = bringGifts(game.state, report.heavyRooms, report.heavySeconds, report.heavy, Math.random);
+  const gifts = bringGifts(game.state, report.heavyRooms, report.heavySeconds, report.heavy, Math.random, report.heavyTeam);
   placeBalls();
   renderer.reset(game.state);
   persist();

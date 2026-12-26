@@ -1,4 +1,4 @@
-import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, NEW_RUN_ROOM, payoutJumpHealth, runBonus, runPower, thickness, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, NEW_RUN_ROOM, payoutJumpHealth, runBonus, runPower, thickness, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, TEAM, TEAM_HELPERS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { pacesFrom } from './guide.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
@@ -212,7 +212,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.heavy = int(r.heavy, ballCountAt(s.levels.balls));
   s.collector = int(r.collector, ballCountAt(s.levels.balls) - s.heavy);
   s.splitter = int(r.splitter, ballCountAt(s.levels.balls) - s.heavy - s.collector);
-  s.split = Math.min(LONG_SPLIT_SECONDS, Math.max(0, num(r.split, 0)));
+  s.split = Math.min(LONG_SPLIT_SECONDS + TEAM.echo * TEAM_HELPERS, Math.max(0, num(r.split, 0)));
   // A save from before there were two mixes: its balls become the playing mix.
   const mixes = (r.mixes ?? {}) as Record<string, unknown>;
   const balls = ballCountAt(s.levels.balls);
