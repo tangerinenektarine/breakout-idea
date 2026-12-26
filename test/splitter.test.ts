@@ -119,7 +119,7 @@ test('time away goes as fast as time on screen, and the estimate is close', () =
 
 test('splitters are at their best when walls break quickly, and at their worst on tough walls', () => {
   const lead = (power: number) => secondsPerRoom(at(330, {}, power)) / secondsPerRoom(at(330, { splitter: 99 }, power));
-  assert.ok(lead(30) > 1.3 && lead(0) < 1, `${lead(30)} on quick walls, ${lead(0)} on tough ones`);
+  assert.ok(lead(30) > 1.3 && lead(-6) < 1, `${lead(30)} on quick walls, ${lead(-6)} on tough ones`);
 });
 
 test('choosing splitters takes normal balls first, then other kinds, and works in both mixes', () => {

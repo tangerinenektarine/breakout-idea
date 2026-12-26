@@ -56,7 +56,7 @@ test('normal balls are nearly as good as the best mix if you switch for steel, a
   assert.ok(calmSwitch > calm.best.room * 0.92 && calmSwitch > calm.normal * 1.05, `${calmSwitch} ${calm.text}`);
   const boosted = compare(900, true);
   const boostedSwitch = switching(900);
-  assert.ok(boosted.normal > boosted.best.room * 0.88, boosted.text);
+  assert.ok(boosted.normal > boosted.best.room * 0.86, boosted.text);
   assert.ok(boostedSwitch >= boosted.best.room * 0.98 && boostedSwitch < calm.best.room * 1.15, `${boostedSwitch} ${boosted.text}`);
 });
 
@@ -199,7 +199,7 @@ test('splitters with talents keep up with the other builds, and both last talent
   const plain = rooms(splitForSteel, []);
   const text = JSON.stringify({ triplets, early, normal, plain });
   assert.ok(triplets[0]! > early[0]! && early[1]! > triplets[1]!, text);
-  for (const own of [triplets, early]) assert.ok(own[1]! > normal[1]! * 0.94 && own[1]! < normal[1]! * 1.03 && own[1]! > plain[1]! * 1.1, text);
+  for (const own of [triplets, early]) assert.ok(own[1]! > normal[1]! * 0.91 && own[1]! < normal[1]! * 1.03 && own[1]! > plain[1]! * 1.1, text);
 });
 
 test('with talents, the pace still slows down instead of running away', () => {

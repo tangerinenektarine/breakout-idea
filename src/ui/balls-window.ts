@@ -6,7 +6,7 @@ import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLev
 import { incomePerSecond, secondsPerRoom } from '../game/sim.ts';
 import { type MixId, roomOf } from '../game/state.ts';
 import { pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
-import { $, onTapOrHold, setText } from './dom.ts';
+import { $, flash, onTapOrHold, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
@@ -112,9 +112,7 @@ export function setUpBalls(): void {
       hearTap(jumped ? 'milestone' : 'buy');
       persist();
       if (jumped) {
-        button.classList.remove('jumped');
-        void button.offsetWidth; // starts the flash again
-        button.classList.add('jumped');
+        flash(button);
       }
       drawChoice();
       drawHud();

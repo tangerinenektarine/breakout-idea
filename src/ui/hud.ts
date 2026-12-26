@@ -1,6 +1,6 @@
 /** The shop, and the numbers around the room. */
 import {
-  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, payoutAt, speedAt, UPGRADES, type UpgradeId,
+  BOOST_SECONDS, boostPriceFactor, boostRestLeft, ballCountAt, damageAt, PAYOUT_JUMP_EVERY, payoutAt, speedAt, UPGRADES, type UpgradeId,
 } from '../game/balance.ts';
 import { goalsUnlocked } from '../game/goals.ts';
 import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
@@ -15,7 +15,7 @@ import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
 import { drawGoals } from './goals-window.ts';
-import { $, onTapOrHold, setText } from './dom.ts';
+import { $, flash, onTapOrHold, setText } from './dom.ts';
 import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
 import { drawStars } from './stars-window.ts';
@@ -29,10 +29,12 @@ const effect: Record<UpgradeId, (level: number) => string> = {
   speed: (n) => `${Math.round((speedAt(n) / speedAt(0)) * 100)}%`,
   bounty: (n) => `×${payoutAt(n) < 1000 ? payoutAt(n) : format(payoutAt(n))}`,
 };
+/** From this level on, Payout says how far away its next jump is. Before that, new players see what a level does. */
+const SAY_JUMP_FROM = 10;
 
 interface BuyButton { root: HTMLButtonElement; name: HTMLElement; cost: HTMLElement; what: HTMLElement; fill: HTMLElement }
 
-function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () => boolean): BuyButton {
+function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () => boolean, jumped: () => boolean = () => false): BuyButton {
   const root = document.createElement('button');
   root.type = 'button';
   root.id = id;
@@ -52,10 +54,14 @@ function makeButton(id: string, name: string, sound: 'buy' | 'boost', buy: () =>
       game.state.holdTold = true;
       holdUntil = 0;
     }
-    hearTap(sound);
+    const jump = jumped();
+    hearTap(jump ? 'milestone' : sound);
     persist(); // so that another tab that takes over has it
     drawHud();
+    if (jump) flash(root);
+    return !jump; // holding stops at a jump, so that it is seen before more is spent
   });
+  root.addEventListener('animationend', () => root.classList.remove('jumped'));
   $('shop').append(root);
   return b;
 }
@@ -72,7 +78,8 @@ export function sayHold(): void {
   holdUntil = performance.now() + HOLD_HINT_MS;
 }
 
-const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, 'buy', () => buyUpgrade(game.state, u.id)) }));
+const upgradeButtons = UPGRADES.map((u) => ({ id: u.id, ui: makeButton(`buy-${u.id}`, u.name, 'buy', () => buyUpgrade(game.state, u.id),
+  () => u.id === 'bounty' && game.state.levels.bounty % PAYOUT_JUMP_EVERY === 0) }));
 const boostButton = makeButton('boost', 'Triple speed', 'boost', () => buyBoost(game.state));
 
 const mixButton = document.createElement('button');
@@ -133,7 +140,8 @@ export function drawHud(): void {
   for (const { id, ui } of upgradeButtons) {
     const level = state.levels[id];
     const maxed = isMaxed(state, id);
-    drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
+    drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level)
+      : id === 'bounty' && level >= SAY_JUMP_FROM ? `${effect[id](level)}, jump in ${PAYOUT_JUMP_EVERY - (level % PAYOUT_JUMP_EVERY)}` : `${effect[id](level)} → ${effect[id](level + 1)}`);
   }
   const unlocked = isUnlocked(state, 'heavy');
   $('balls-open').hidden = !unlocked;

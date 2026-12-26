@@ -1,5 +1,5 @@
 /** A simple pretend player, used by the pacing report and the tests. */
-import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, payoutAt, speedAt, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
+import { ballCountAt, damageAt, LONG_AWAY_FROM, LONG_AWAY_SECONDS, PAYOUT_JUMP_EVERY, payoutAt, speedAt, upgradeCost, UPGRADES, type UpgradeId } from '../src/game/balance.ts';
 import { canReplace, collectGoal, fillGoals, metricOf, sortOf, swapGoal } from '../src/game/goals.ts';
 import { type KindId, KIND_IDS, normalBalls, setKind, useMix } from '../src/game/kinds.ts';
 import { awayCap, choosePerk, type PerkId, perkOffer } from '../src/game/perks.ts';
@@ -21,7 +21,13 @@ function value(state: GameState, id: UpgradeId): number {
     balls: (n + 2) / (n + 1),
     bounty: payoutAt(n + 1) / payoutAt(n),
   }[id];
-  return (gain - 1) / nextCost(state, id);
+  const now = (gain - 1) / nextCost(state, id);
+  if (id !== 'bounty') return now;
+  // Or everything up to the next jump, as one deal.
+  const jump = n - (n % PAYOUT_JUMP_EVERY) + PAYOUT_JUMP_EVERY;
+  let cost = 0;
+  for (let level = n; level < jump; level++) cost += upgradeCost(id, level);
+  return Math.max(now, (payoutAt(jump) / payoutAt(n) - 1) / cost);
 }
 
 /** Which part of the balls is of this kind. */

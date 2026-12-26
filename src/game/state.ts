@@ -1,4 +1,4 @@
-import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, MAX_RECENT_BOOSTS, runBonus, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
+import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levelsForJumps, MAX_RECENT_BOOSTS, payoutJumpHealth, runBonus, LONG_SPLIT_SECONDS, STAR_BREAKER_STRETCHES, SURPRISE_FIRST_SECONDS, upgradeDef, type UpgradeId, UPGRADES, wallHealth } from './balance.ts';
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
 import { clamp } from './numbers.ts';
@@ -29,6 +29,8 @@ export interface GameState {
   tokens: number;
   wallsBroken: number;
   levels: Record<UpgradeId, number>;
+  /** Are the walls and levels from after Payout got its jumps? Older saves are brought in line once. */
+  payoutJumps: boolean;
   /** The level of each kind of ball. A new run starts them over. */
   ballLevels: Record<KindId, number>;
   /** Has the player opened the balls since their levels unlocked? */
@@ -101,6 +103,7 @@ export function newGame(now: number): GameState {
     tokens: 0,
     wallsBroken: 0,
     levels: { power: 0, speed: 0, balls: 0, bounty: 0 },
+    payoutJumps: true,
     ballLevels: { normal: 0, heavy: 0, collector: 0, splitter: 0 },
     ballLevelsSeen: false,
     heavy: 0,
@@ -202,13 +205,21 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.bonus = Math.min(runBonus(MAX_LAYER), Math.max(1, num(r.bonus, 1)));
   s.newRunSeen = r.newRunSeen === true;
   s.refill = int(r.refill, ballCountAt(upgradeDef('balls').maxLevel));
+  const old = r.payoutJumps !== true;
   for (const side of SIDES) {
     const w = (r.walls[side] ?? {}) as Record<string, unknown>;
     const layer = int(w.layer, MAX_LAYER);
     const full = wallHealth(layer);
-    // Walls became tougher when the levels came: the same part of it stays.
-    const hp = num(w.hp, full) * (r.ballLevels === undefined ? ballLevelHealth(layer) : 1);
+    // Walls became tougher when the levels came, and again with the jumps of Payout: the same part of it stays.
+    const hp = num(w.hp, full) * (r.ballLevels === undefined ? ballLevelHealth(layer, false) : 1) * (old ? payoutJumpHealth(layer) : 1);
     s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
+  }
+  if (old) {
+    // No wall takes longer than it did, and the tokens in hand still buy as much Power.
+    const { bounty, power } = levelsForJumps(roomOf(s));
+    s.levels.bounty = Math.max(s.levels.bounty, bounty);
+    s.levels.power = Math.min(upgradeDef('power').maxLevel, s.levels.power + power);
+    s.tokens = clamp(s.tokens * payoutJumpHealth(roomOf(s)));
   }
   // A save from before ball levels gets those that match how far it is, so that no wall is harder than it was.
   const ballLevels = (r.ballLevels ?? {}) as Record<string, unknown>;
