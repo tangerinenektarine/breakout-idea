@@ -141,3 +141,25 @@ export function kindOfBall(state: GameState, index: number): Kind {
   if (index < state.heavy + state.splitter || index >= balls) return SPLITTER;
   return index >= balls - state.collector ? COLLECTOR : NORMAL;
 }
+
+/** What a mix was at some moment, to go back to. */
+export interface MixBefore { mix: Mix | null; refill: number }
+export const rememberMix = (state: GameState, id: MixId): MixBefore => ({ mix: state.mixes[id] && { ...state.mixes[id] }, refill: state.refill });
+
+/** Puts a mix back as it was. */
+export function restoreMix(state: GameState, id: MixId, { mix, refill }: MixBefore): void {
+  if (id === 'away') state.mixes.away = mix && { ...mix };
+  else {
+    state.mixes.playing = { ...mix! };
+    state.refill = refill;
+  }
+  if (state.mix === id) applyMix(state);
+}
+
+/** The game as it would be with a mix as it was before. */
+export function withMixBefore(state: GameState, id: MixId, before: MixBefore): GameState {
+  const other = { ...state, mixes: { ...state.mixes } };
+  restoreMix(other, id, before);
+  useMix(other, id);
+  return other;
+}
