@@ -641,10 +641,29 @@ describe('on a phone', { concurrency: 3 }, () => {
       for (const id of ['longSplit', 'strongPair', 'triplets', 'earlySplit']) await tap(`#talent-${id}`);
       assert.deepEqual((await saved()).talents, ['longSplit', 'strongPair', 'earlySplit']);
     });
-    await withPhone({ save: gameAt(32, { heavySeen: true }) }, async ({ page, tap }) => {
+    await withPhone({ save: gameAt(36, { heavySeen: true }) }, async ({ page, tap, text }) => {
       await tap('#new-talents');
+      assert.ok(await page.isVisible('#talent-opener'));
+      assert.ok(!(await page.isVisible('#talent-sparks')), 'nothing about splitters yet');
+      assert.equal(await text('#talents-later'), 'More after room 150.');
       assert.ok(await page.isVisible('#branch-heavy'));
       assert.ok(!(await page.isVisible('#branch-collector')));
+    });
+  });
+
+  test('early on, the "New:" buttons come some rooms apart, and stars wait until they are useful', async () => {
+    await withPhone({ save: gameAt(26, { starsFound: 1 }) }, async ({ page, tap }) => {
+      await tap('#new-balls');
+      await tap('#balls-close');
+      await page.waitForTimeout(300);
+      assert.ok(!(await page.isVisible('#new-stars')) && !(await page.isVisible('#new-talents')), 'one thing at a time');
+      assert.ok(await page.isVisible('#stars-open'), 'the stars are there for who looks');
+    });
+    await withPhone({ save: gameAt(40, { heavySeen: true, talentsSeen: true, awayMet: false, starsFound: 1 }) }, async ({ page }) => {
+      assert.ok(!(await page.isVisible('#new-stars')), 'one star buys nothing useful before the first time away');
+    });
+    await withPhone({ save: gameAt(40, { heavySeen: true, talentsSeen: true, starsFound: 1 }) }, async ({ page }) => {
+      assert.ok(await page.isVisible('#new-stars'));
     });
   });
 
@@ -686,7 +705,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(after.surprise === null && after.tokens > before + 5000, `${before} ${after.tokens}`);
       assert.ok(!(await page.isVisible('#surprise')));
     });
-    await withPhone({ save: gameAt(50, { surprise: 'star' }), calm: true, width: 320, height: 568 }, async ({ page, tap, text }) => {
+    await withPhone({ save: gameAt(50, { surprise: 'star', awayMet: false }), calm: true, width: 320, height: 568 }, async ({ page, tap, text }) => {
       assert.equal(await page.$eval('#surprise', (e) => getComputedStyle(e).animationName), 'none');
       const boxes = await page.evaluate(() => ['surprise', 'new-balls', 'stage'].map((id) => document.getElementById(id)!.getBoundingClientRect().toJSON()));
       const [gift, pill, stage] = boxes as DOMRect[];
@@ -695,7 +714,8 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#surprise'); // a real tap: nothing lies over it
       assert.equal(await text('#stars-count'), '1');
       await tap('#stars-open');
-      assert.equal(await text('#treat-breaker .text'), 'Unlocks when you clear room 120.');
+      assert.ok(!(await page.isVisible('#treat-breaker')), 'nothing about steel yet');
+      assert.ok(!(await page.isVisible('#treat-longer')), 'nor about time away');
     });
     await withPhone({ save: gameAt(5), hash: '#test' }, async ({ page, tap }) => {
       assert.ok(!(await page.isVisible('#surprise')));

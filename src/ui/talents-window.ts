@@ -4,13 +4,13 @@ import {
   JACKPOT_EVERY, LONG_BOOST, LONG_SPLIT_SECONDS, POWER_HIT, POWER_HIT_EVERY, QUICK_HANDS, RARE_FIND, SHOCKWAVE, SPLIT_SECONDS, STEEL_DRILL,
   STRONG_PAIR, TEAM, TRIPLETS,
 } from '../game/balance.ts';
-import { normalBalls, withMix } from '../game/kinds.ts';
+import { normalBalls, SPECIAL, withMix } from '../game/kinds.ts';
 import { formatCount, formatDuration } from '../game/numbers.ts';
 import { furthestRoom, type GameState } from '../game/state.ts';
 import {
-  type Branch, branchOpen, BRANCHES, canChoose, hasTalent, helpers, mostHelpers, pointsLeft, talentCost, type TalentId, TALENTS, talentWaiting, type TeamId, toggleTalent,
+  type Branch, branchOpen, BRANCHES, canChoose, hasTalent, helpers, mostHelpers, pointsLeft, type Talent, talentCost, type TalentId, TALENTS, talentWaiting, type TeamId, toggleTalent,
 } from '../game/talents.ts';
-import { milestoneRoom, zoneOf } from '../game/zones.ts';
+import { milestoneRoom, STEEL_AFTER, zoneOf } from '../game/zones.ts';
 import { $, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist } from './session.ts';
@@ -82,6 +82,13 @@ const cards = TALENTS.map((talent) => {
 
 let branch: Branch = 'normal';
 
+/** Talents are not shown before the player has met what they are about. After clearing which room is that? 0 when it is now. */
+function comesAfter(state: GameState, talent: Talent): number {
+  if (hasTalent(state, talent.id)) return 0;
+  const room = talent.id === 'steelDrill' ? STEEL_AFTER : talent.helper && talent.helper !== 'normal' ? SPECIAL[talent.helper].unlockRoom : 0;
+  return furthestRoom(state) >= room ? 0 : room;
+}
+
 function draw(): void {
   const { state } = game;
   setText($('talent-points'), `${pointsText(pointsLeft(state))} to spend`);
@@ -96,7 +103,11 @@ function draw(): void {
     tab.classList.toggle('dot', talentWaiting(state, [id]));
     $(`tree-${id}`).hidden = id !== branch;
   }
+  const later = cards.filter(({ talent }) => talent.branch === branch).map(({ talent }) => comesAfter(state, talent)).filter((room) => room > 0);
+  $('talents-later').hidden = later.length === 0;
+  setText($('talents-later'), `More after room ${Math.min(...later)}.`);
   for (const { talent, root, cost, text } of cards) {
+    root.hidden = comesAfter(state, talent) > 0;
     const chosen = hasTalent(state, talent.id);
     const can = canChoose(state, talent);
     root.setAttribute('aria-pressed', String(chosen));

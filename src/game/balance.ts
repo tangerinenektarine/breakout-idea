@@ -593,7 +593,10 @@ export const RUN_RECORD = 1.1;
 export const FAIR_SHARE = 0.5;
 
 /** Talents open once this many rooms are cleared: a little after the first heavy balls, so that not all comes at once. */
-export const TALENTS_ROOM = 31;
+export const TALENTS_ROOM = 35;
+/** In the first run, until this many rooms are cleared, two announcements are at least so many rooms apart. */
+export const NEWS_CALM_UNTIL = 100;
+export const NEWS_ROOMS = 10;
 
 /** After the goals of a run, every so many rooms past the old record give one more boost for that run. */
 export const PERK_ROOMS = 100;
