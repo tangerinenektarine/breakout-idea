@@ -147,10 +147,11 @@ test('the suggested away mix uses the kinds that have levels', () => {
     useMix(s, 'away');
     return s.mixes.away === null ? [s.heavy, s.collector, s.splitter] : [];
   };
-  assert.deepEqual(away({}), [15, 15, 0]);
-  assert.deepEqual(away({ normal: 90 }), [0, 0, 0]);
+  assert.deepEqual(away({}), [0, 30, 0]);
+  assert.deepEqual(away({ normal: 90 }), [0, 15, 0], 'collectors far behind get help');
   assert.deepEqual(away({ heavy: 90 }), [30, 0, 0]);
-  assert.deepEqual(away({ splitter: 90, collector: 80 }), [0, 15, 15]);
+  assert.deepEqual(away({ splitter: 90, collector: 80 }), [0, 30, 0]);
+  assert.deepEqual(away({ splitter: 90, collector: 40 }), [0, 26, 4]);
 });
 
 test('at the far end nothing becomes infinite, and walls still take many hits', () => {

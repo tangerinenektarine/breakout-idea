@@ -917,7 +917,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await text('#hint'), 'Golden wall: pays 10 times as much');
       await until('the end of it', async () => !(await page.isVisible('#hint')));
     });
-    await withPhone({ save: gameAt(230, { ...seen, countedTo: Date.now() - 8 * HOUR }), width: 320, height: 568 }, async ({ page, text }) => {
+    await withPhone({ save: gameAt(230, { ...seen, mixes: { playing: { heavy: 0, collector: 0, splitter: 0 }, away: { heavy: 1, collector: 0, splitter: 0 } }, countedTo: Date.now() - 8 * HOUR }), width: 320, height: 568 }, async ({ page, text }) => {
       assert.match(await text('#away-golden'), /^\d+ golden walls broken\.$/);
       assert.deepEqual(await page.$eval('#away', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
       await page.click('#away-close');
@@ -1034,7 +1034,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await text('.goal.run b'), 'Reach room 70');
       assert.match(await text('.goal.run small'), /^New run 1\/4 · 70 \/ 70 · .* tokens and a boost$/);
       await tap('.goal.run .act');
-      assert.deepEqual([await text('#perks-title'), await text('#perk-0 b'), await text('#perk-1 b')], ['Choose a boost', 'Harder normal balls', 'Heavier balls']);
+      assert.deepEqual([await text('#perks-title'), await text('#perk-0 b'), await text('#perk-1 b')], ['Choose a boost', 'Harder normal balls', 'Better finds']);
       await tap('#perk-0');
       assert.ok(await page.isVisible('#perk-0'), 'a quick double tap chooses nothing');
       await tap('#perks-close');
@@ -1066,11 +1066,11 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#new-perk');
       await tapAgain('#perk-1');
       assert.equal(await text('#perk-0 b'), 'Cheap Triple speed', 'the next choice');
-      assert.match(await text('#perks-have'), /^Heavier balls: Heavy balls hit 50% harder\.$/);
+      assert.match(await text('#perks-have'), /^Better finds: Hits by collectors pay 50% more\.$/);
       const price = await text('#boost .cost');
       await tapAgain('#perk-0');
       assert.ok(!(await page.isVisible('#perks')) && !(await page.isVisible('#new-perk')));
-      assert.deepEqual((await saved()).perks, ['heavy', 'cheapTriple']);
+      assert.deepEqual((await saved()).perks, ['collector', 'cheapTriple']);
       assert.notEqual(await text('#boost .cost'), price);
       await page.reload();
       await tap('#menu-open');
@@ -1375,7 +1375,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await text('#stars-count'), '0');
       assert.ok(!(await page.isVisible('#new-stars')));
     });
-    await withPhone({ save: gameAt(119, { ...seen, countedTo: Date.now() - 3600_000 }) }, async ({ page, text }) => {
+    await withPhone({ save: gameAt(119, { ...seen, mixes: { playing: { heavy: 0, collector: 0, splitter: 0 }, away: { heavy: 1, collector: 0, splitter: 0 } }, countedTo: Date.now() - 3600_000 }) }, async ({ page, text }) => {
       assert.equal(await page.isVisible('#away-stars'), true);
       assert.equal(await text('#away-stars'), '★ You got 1 star for clearing steel.');
     });

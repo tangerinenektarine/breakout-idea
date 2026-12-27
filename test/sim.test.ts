@@ -232,7 +232,7 @@ test('two mixes are kept apart, and a bought ball is always normal', () => {
   assert.equal(normalBalls(s), 10);
   for (const w of s.walls) w.layer = 60;
   useMix(s, 'away');
-  assert.deepEqual([s.heavy, s.collector], [5, 5]);
+  assert.deepEqual([s.heavy, s.collector], [0, 10]);
   setKind(s, 'collector', 3);
   setKind(s, 'heavy', 7);
   assert.equal(buyUpgrade(s, 'balls'), true);
@@ -279,8 +279,9 @@ test('a mix that is not in use can be seen and changed without touching the ball
   setKind(s, 'heavy', 4);
   s.refill = 30;
   const room = (g: GameState) => [g.mix, g.heavy, g.collector, normalBalls(g)];
-  assert.deepEqual(room(withMix(s, 'away')), ['away', 5, 5, 0]);
+  assert.deepEqual(room(withMix(s, 'away')), ['away', 0, 10, 0]);
   assert.equal(s.mixes.away, null, 'looking changes nothing');
+  setKindIn(s, 'away', 'heavy', 5);
   setKindIn(s, 'away', 'collector', 2);
   assert.deepEqual(room(s), ['playing', 4, 0, 6]);
   assert.equal(s.refill, 30);

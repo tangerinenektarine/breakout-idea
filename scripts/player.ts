@@ -96,7 +96,7 @@ export const mixOf = (heavy: number, collector: number, splitter = 0) => (state:
   setKind(state, 'splitter', Math.min(balls - state.heavy - state.collector, Math.round(balls * splitter)));
 };
 
-/** Normal balls, but half heavy and half collectors, like the suggested away mix, in steel rooms. */
+/** Normal balls, but half heavy and half collectors in steel rooms. */
 export const switchForSteel = (state: GameState): void =>
   (isSteel(roomOf(state)) ? mixOf(0.5, 0.5) : mixOf(0, 0))(state);
 

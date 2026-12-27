@@ -85,7 +85,7 @@ test('older saves start with none', () => {
 });
 
 const far = (o: Partial<Options>, visits = false) => meanFurthest(play(visits ? 96 * H : 4 * H, Array.from({ length: 8 }, (_, i) => (i + 1) * (visits ? 12 : 0.5) * H), {
-  style: 'cheapest', mix: switchForSteel, goals: true, newRun: (s) => s.runs === 0, ...(visits && { cap: true, autoAway: true, present: (t: number) => t < H || t % (12 * H) < 300 }), ...o,
+  style: 'cheapest', mix: switchForSteel, goals: true, newRun: (s) => s.runs === 0, ...(visits && { cap: true, autoAway: true, present: (t: number) => t < H || t % (8 * H) < 300 }), ...o,
 }));
 
 test('each is good for its own way to play, and buying both or never boosting is fine too', () => {

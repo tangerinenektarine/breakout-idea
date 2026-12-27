@@ -1,5 +1,6 @@
 /** The kinds of balls. Numbers are relative to a normal ball; the tuning is in balance.ts. */
 import { BALL_R, ballCountAt, ballStrength, COLLECTOR, GIANT_DAMAGE, GIANT_RADIUS, HEAVY, lnBallStrength, SPLITTER, STEEL_DAMAGE, thickness } from './balance.ts';
+import { suggestedAway } from './away.ts';
 import { perkEffect } from './perks.ts';
 import { furthestRoom, type GameState, type Mix, type MixId } from './state.ts';
 
@@ -55,21 +56,6 @@ export function setKind(state: GameState, id: Special, count: number): void {
   for (const other of SPECIALS) if (other !== id) state[other] += Math.min(0, Math.max(-state[other], normalBalls(state)));
   if (state.mix === 'playing') state.refill = 0; // a new choice: from here on, bought balls are normal
   state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls, splitter: state.splitter / balls };
-}
-
-/** Collectors take part in the suggested away mix unless they are this much weaker than the rest. */
-const TOO_WEAK = 1 / 3;
-
-/** Until the player sets the away mix: half collectors, and half of the kind that hits hardest without a boost. */
-function suggestedAway(state: GameState): Mix {
-  // Next to the best one, because only how they compare matters.
-  const top = Math.max(...KIND_IDS.map((id) => lnBallStrength(state.ballLevels[id])));
-  const strength = (id: KindId) => Math.exp(lnBallStrength(state.ballLevels[id]) - top);
-  const heavy = strength('heavy') * HEAVY.damage * HEAVY.speed;
-  const splitter = isUnlocked(state, 'splitter') ? strength('splitter') : 0;
-  const best = Math.max(heavy, strength('normal'), splitter);
-  const collector = isUnlocked(state, 'collector') && strength('collector') > best * TOO_WEAK ? 0.5 : 0;
-  return { heavy: heavy === best ? 1 - collector : 0, collector, splitter: splitter === best ? 1 - collector : 0 };
 }
 
 /** A kind with fewer of the balls than this is not really in use. */

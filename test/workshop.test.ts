@@ -10,7 +10,7 @@ import { type Ball, catchUp, fastForward, hitDamage, lookAhead, secondsPerRoom, 
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
 import { isMilestone } from '../src/game/zones.ts';
 import { helpers } from '../src/game/talents.ts';
-import { NORMAL } from '../src/game/kinds.ts';
+import { NORMAL, withMix } from '../src/game/kinds.ts';
 import {
   buyByItself, buyTool, canBuyTool, fastTrack, giftTeam, keystonesLeft, nextKeystoneRoom, nextKeystones, nextToolCost, oldKeystones, SHELVES, shortcutRooms, softForce, takeShortcut, TOOLS,
 } from '../src/game/workshop.ts';
@@ -271,7 +271,7 @@ test('the Night buyer gets you further while away, in what the window says and i
   let last = 0;
   for (const level of [0, 1, 3, 6]) {
     const s = at(level);
-    const said = lookAhead(s, night);
+    const said = lookAhead(withMix(s, 'away'), night);
     assert.deepEqual(s, at(level), 'looking changes nothing');
     const report = catchUp(s, night * 1000);
     assert.ok(report.rooms > 1.1 * last, `${report.rooms} rooms with level ${level}`);

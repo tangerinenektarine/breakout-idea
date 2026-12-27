@@ -75,6 +75,7 @@ test('time away finds the same golden walls and earns the same as on screen', ()
   assert.ok(Math.abs(shown.tokens / away.tokens - 1) < 0.04, `${shown.tokens / away.tokens}`);
   assert.ok(Math.abs(ahead.tokens / real.tokens - 1) < 0.08, `${ahead.tokens / real.tokens}`);
   const visit = make();
+  visit.mixes.away = { ...visit.mixes.playing };
   assert.equal(catchUp(visit, 2 * H * 1000).golden, real.golden);
 });
 
