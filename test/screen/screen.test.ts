@@ -12,6 +12,18 @@ const HOUR = 3_600_000;
 
 const seenAll = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true };
 
+/** Runs in the page. Keeps the size on the screen of the smallest number that is drawn on a wall, in CSS pixels. */
+function watchNumbers(): void {
+  const all = window as unknown as { smallest: number };
+  all.smallest = Infinity;
+  const draw = CanvasRenderingContext2D.prototype.strokeText;
+  CanvasRenderingContext2D.prototype.strokeText = function (text, x, y) {
+    const { a, b } = this.getTransform();
+    all.smallest = Math.min(all.smallest, (parseFloat(/([\d.]+)px/.exec(this.font)![1]!) * Math.hypot(a, b)) / devicePixelRatio);
+    draw.call(this, text, x, y);
+  };
+}
+
 /** How many shakes are going on, anywhere or in one place. */
 const shakes = (page: Page, where?: string): Promise<number> =>
   page.evaluate((w) => document.getAnimations().filter((a) => a.id === 'nudge' && (!w || (a.effect as KeyframeEffect).target!.matches(w))).length, where);
@@ -336,7 +348,7 @@ describe('on a phone', { concurrency: 3 }, () => {
 
   test('no button covers a wall, every button has a name, and the tokens stay large', async () => {
     const save = gameAt(845, { ...seenAll, heavySeen: false, runs: 1, furthest: 900, tokens: 1.23e90, ballLevelsSeen: false });
-    for (const [width, height] of [[320, 568], [375, 667], [393, 852]] as const) await withPhone({ save, width, height }, async ({ page }) => {
+    for (const [width, height] of [[320, 568], [375, 548], [375, 667], [393, 852]] as const) await withPhone({ save, width, height, prepare: watchNumbers }, async ({ page }) => {
       const seen = await page.evaluate(() => {
         const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
         const stage = box('stage');
@@ -355,7 +367,9 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(seen.over[0]!.bottom < seen.stage.bottom - seen.floor, 'above the bottom wall');
       assert.deepEqual(seen.names, height > 740 ? ['Balls', 'Talents', 'Stars'] : ['Goals', 'Balls', 'Talents', 'Stars']);
       assert.ok(seen.tokens >= (width === 320 ? 20 : 24) && seen.tokens > seen.title, `${seen.tokens}`);
-      if (width === 375) assert.ok(seen.room >= 0.85 * 340, `the room is ${seen.room} wide, and was 340`);
+      if (width === 375) assert.ok(seen.room >= (height === 667 ? 0.85 * 340 : 240), `the room is ${seen.room} wide`);
+      const smallest = await page.evaluate(() => (window as unknown as { smallest: number }).smallest);
+      assert.ok(smallest >= 10.9 && smallest < 20, `the numbers on the walls are ${smallest} px high`);
     });
   });
 
@@ -1722,7 +1736,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       { id: 'threeKinds10', goal: 10, have: 10, again: false }, { id: 'roomsBoost10', goal: 30, have: 3, again: true },
     ],
   };
-  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 760], [375, 812], [430, 932]] as const) for (const wide of [false, true]) {
+  for (const [width, height] of [[320, 568], [375, 548], [360, 640], [375, 667], [390, 760], [375, 812], [430, 932]] as const) for (const wide of [false, true]) {
     test(`"Your balls" fits with four kinds at ${width} by ${height}${wide ? ' with a wider font' : ''}`, () => withPhone({
       save: gameAt(1330, { heavySeen: true, collectorSeen: true, splitterSeen: true, heavy: 10, splitter: 10, ballLevels: { normal: 1234, heavy: 1233, collector: 0, splitter: 7 } }), width, height,
     }, async ({ page, tap }) => {

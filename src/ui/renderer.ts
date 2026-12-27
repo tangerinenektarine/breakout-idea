@@ -14,6 +14,8 @@ import { BALL, FLOOR, GROUND, distantWallColor, MILESTONE, RIVET, ROOM_NUMBER, S
 const EDGES = [0, 7, 9.6, 11.4];
 const MARGIN = 11.4;
 const VIEW_W = ROOM_W + 2 * MARGIN;
+/** In CSS pixels: the numbers on the walls stay readable in a small room. */
+const SMALLEST_NUMBER = 11;
 const VIEW_H = ROOM_H + 2 * MARGIN;
 
 /** Zoomed out, every wall ahead is equally thick, and about this many fit on the screen. */
@@ -375,7 +377,8 @@ export class Renderer {
     ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2) * (1 - view.dim * 2);
     ctx.translate(x, y);
     if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
-    this.label(format(Math.ceil(hp), wallUnit(layer)), 0, 0.3, 4.6);
+    const pixels = this.scale / Math.min(window.devicePixelRatio || 1, 2);
+    this.label(format(Math.ceil(hp), wallUnit(layer)), 0, 0.3, Math.max(4.6, SMALLEST_NUMBER / pixels));
     ctx.restore();
   }
 
