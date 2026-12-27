@@ -6,7 +6,7 @@ import { formatCount } from '../game/numbers.ts';
 import { perksWaiting } from '../game/perks.ts';
 import { canStartNewRun, nextBonus, nextPower, roomForMoreThan, startNewRun } from '../game/runs.ts';
 import { hasBreaker } from '../game/shop.ts';
-import { furthestRoom } from '../game/state.ts';
+import { furthestRoom, roomOf } from '../game/state.ts';
 import { keystonesLeft, nextKeystoneRoom, nextKeystones, shortcutRooms } from '../game/workshop.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
@@ -31,8 +31,17 @@ function draw(): void {
   const can = canStartNewRun(state);
   const bonus = nextBonus(state);
   const record = formatCount(furthestRoom(state) + 1);
-  setText($('run-bonus'), `×${bonus} tokens`);
-  setText($('run-what'), !can ? `This is your bonus on all tokens you earn${state.carried > 1 ? `, and your balls hit ×${state.carried} as hard` : ''}. Clear room ${formatCount(roomForMoreThan(state.bonus))} to get more with a new run.`
+  setText($('run-bonus'), `×${bonus}`);
+  // While there is nothing to gain yet, first what is missing.
+  $('run-wait').hidden = can;
+  $('run-bonus').parentElement!.hidden = !can;
+  if (!can) {
+    const room = roomForMoreThan(state.bonus);
+    setText($('run-room'), formatCount(room));
+    $('run-wait').querySelector<HTMLElement>('.bar span')!.style.transform = `scaleX(${Math.min(1, roomOf(state) / room)})`;
+  }
+  setText($('run-get'), can ? 'You get' : 'You would get now');
+  setText($('run-what'), !can ? `Then a new run gives more than you have now: ×${state.bonus} tokens${state.carried > 1 ? ` and ×${state.carried} power` : ''}.`
     : state.runs === 0 ? `Race back to room ${record}${back}, and go further: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.`
     : `Get back to room ${record}${back}, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}.`);
   setText($('run-most'), String(MAX_PERKS));
