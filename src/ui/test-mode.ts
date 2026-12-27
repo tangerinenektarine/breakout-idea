@@ -2,7 +2,7 @@
 import { finishGoals, giveTokens, jumpToRoom, makeSurprise, pretendAway } from '../game/cheats.ts';
 import { $ } from './dom.ts';
 import { refresh } from './hud.ts';
-import { startOver } from './menu.ts';
+import { startOver } from './backup.ts';
 import { game } from './session.ts';
 
 export function setUpTestMode(comeBack: () => void): void {
@@ -15,7 +15,6 @@ export function setUpTestMode(comeBack: () => void): void {
   });
   $('test-open').hidden = false;
   $('test-open').addEventListener('click', () => dialog.showModal());
-  tool('test-close', () => {});
   tool('test-tokens', () => { giveTokens(game.state); refresh(); });
   tool('test-surprise', () => { makeSurprise(game.state, Math.random); refresh(); });
   tool('test-goals', () => { finishGoals(game.state); refresh(); });

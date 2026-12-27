@@ -30,5 +30,4 @@ export function setUpSteel(): void {
     persist();
     dialog.showModal();
   });
-  $('steel-close').addEventListener('click', () => dialog.close());
 }

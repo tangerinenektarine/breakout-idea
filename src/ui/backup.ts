@@ -1,10 +1,11 @@
-/** Copying progress as text, and restoring it. */
+/** Copying progress as text, restoring it, and erasing it. */
 import { format, formatCount } from '../game/numbers.ts';
 import { fromText, toText } from '../game/save.ts';
-import { type GameState, roomOf } from '../game/state.ts';
+import { type GameState, newGame, roomOf } from '../game/state.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { refresh } from './hud.ts';
 import { game, replaceGame, saveKey, testMode } from './session.ts';
+import { stayWhile } from './windows.ts';
 
 const backup = $<HTMLDialogElement>('backup');
 const backupText = $<HTMLTextAreaElement>('backup-text');
@@ -16,15 +17,26 @@ const forget = () => {
   setText($('restore'), 'Restore progress');
 };
 
+const ERASE = 'Erase all progress';
+const restart = $('restart');
+const secondErase = secondTap();
+
+/** Erases everything, also the bonus. Not to be confused with a new run. */
+export function startOver(): void {
+  replaceGame(newGame(Date.now()));
+  refresh();
+}
+
 export function setUpBackup(): void {
   $('backup-open').addEventListener('click', () => {
     $<HTMLDialogElement>('menu').close();
     backupText.value = '';
     say('');
     forget();
+    setText(restart, ERASE);
     backup.showModal();
   });
-  $('backup-close').addEventListener('click', () => backup.close());
+  stayWhile('backup', () => backupText.value !== '');
   backupText.addEventListener('input', () => {
     forget();
     say('');
@@ -67,5 +79,15 @@ export function setUpBackup(): void {
     say(`The text holds ${then}. It replaces what you have now: ${now}.`);
     second.ask();
     setText($('restore'), 'Tap again to replace');
+  });
+  restart.addEventListener('click', () => {
+    if (restart.textContent === ERASE) {
+      setText(restart, 'Tap again to erase everything');
+      secondErase.ask();
+      return;
+    }
+    if (secondErase.tooSoon()) return;
+    startOver();
+    backup.close();
   });
 }

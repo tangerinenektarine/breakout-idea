@@ -154,6 +154,5 @@ export function setUpBalls(): void {
       drawChoice();
     });
   }
-  $('balls-close').addEventListener('click', () => $<HTMLDialogElement>('balls').close());
   $('balls').addEventListener('close', () => persist());
 }
