@@ -4,15 +4,15 @@ import {
 } from '../game/balance.ts';
 import { goldenHere, goldenTimes } from '../game/golden.ts';
 import { goalsUnlocked, wantsBoost } from '../game/goals.ts';
-import { isUnlocked, KIND_IDS, normalBalls, useMix } from '../game/kinds.ts';
+import { isUnlocked, normalBalls } from '../game/kinds.ts';
 import { format, formatCount, formatLn } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
 import { nextBonus } from '../game/runs.ts';
-import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, canLevelBall, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
+import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, breakerUnlocked, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
-import { furthestRoom, type GameState, type MixId, roomOf } from '../game/state.ts';
+import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
 import { starsEarned } from '../game/stars.ts';
-import { boostDrain, boostTimeLeft, talentWaiting } from '../game/talents.ts';
+import { boostDrain, boostTimeLeft, pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
 import { buyByItself, buyerWorks, workshopOpen } from '../game/workshop.ts';
 import { STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker } from './breaker-window.ts';
@@ -131,20 +131,6 @@ export function letBuyerBuy(): void {
   }
 }
 
-const mixButton = document.createElement('button');
-mixButton.type = 'button';
-mixButton.id = 'mix-switch';
-mixButton.className = 'buy';
-mixButton.innerHTML = '<b></b><svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13l-3-3M16 11H3l3 3"/></svg><span class="what"></span>';
-mixButton.addEventListener('click', () => chooseMix(game.state.mix === 'away' ? 'playing' : 'away'));
-$('shop').append(mixButton);
-
-function chooseMix(id: MixId): void {
-  useMix(game.state, id);
-  persist();
-  drawHud();
-}
-
 function drawButton(ui: BuyButton, cost: number | null, what: string, fill?: number, noCost = 'Max'): void {
   const can = cost !== null && game.state.tokens >= cost;
   ui.root.classList.toggle('can', can);
@@ -218,21 +204,20 @@ export function drawHud(): void {
   const remind = state.guided !== null && state.newRunSeen;
   $('menu-open').classList.toggle('dot', remind);
   $('run-open').classList.toggle('now', remind);
-  // A dot when there is a talent to choose; the tree opens from the window with the balls.
-  $('balls-open').classList.toggle('dot', talentWaiting(state));
-  // Blue, like the shop, when there is a level to buy for a kind in use.
-  $('balls-open').classList.toggle('can', KIND_IDS.some((id) => (id === 'normal' ? normalBalls(state) : state[id]) > 0 && canLevelBall(state, id)));
+  setText($('balls-open').querySelector('.label')!, state.mix === 'away' ? 'Away mix' : 'Balls');
+  $('talents-open').hidden = !unlocked || !talentsUnlocked(state);
+  // Only a number on a button says that something waits. That a ball level can be bought is almost always true, so it is no news.
+  setText($('talents-open').querySelector('.waiting')!, talentWaiting(state) ? String(pointsLeft(state)) : '');
   // The other mix is explained after it was used for the first time.
   const mixes = unlocked && state.awayMet;
-  mixButton.hidden = !mixes;
-  $('shop').classList.toggle('mixes', mixes);
-  const [now, next] = state.mix === 'away' ? ['Away', 'Playing'] : ['Playing', 'Away'];
-  setText(mixButton.querySelector('b')!, `${now} mix`);
-  setText(mixButton.querySelector('.what')!, `Tap for ${next}`);
   drawBreaker();
   drawStars();
   drawGoals();
   drawSurprise();
+  const bar = $('bar');
+  const windows = [...bar.children].filter((button) => !(button as HTMLElement).hidden);
+  bar.hidden = windows.length === 0;
+  bar.classList.toggle('solo', windows.length === 1 && windows[0]!.id === 'goals-open');
   // One announcement at a time, in the order things unlock.
   const balls = isUnlocked(state, 'collector') && !state.collectorSeen && !state.heavySeen ? 'New: two kinds of balls'
     : isUnlocked(state, 'collector') && !state.collectorSeen ? 'New: collector balls'

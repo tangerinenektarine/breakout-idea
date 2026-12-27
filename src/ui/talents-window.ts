@@ -139,7 +139,6 @@ export function setUpTalents(): void {
     persist();
     draw();
     drawHud();
-    $<HTMLDialogElement>('balls').close();
     dialog.showModal();
   };
   $('new-talents').addEventListener('click', open);

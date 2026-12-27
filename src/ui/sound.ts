@@ -1,7 +1,7 @@
 /** Plays the sounds, and the button that turns them off. */
 import type { GameEvent } from '../game/sim.ts';
 import { deviceStore } from '../game/save.ts';
-import { $ } from './dom.ts';
+import { $, setText } from './dom.ts';
 import { type Heard, SoundPicker } from './sound-picker.ts';
 import { render, SOUND_IDS, type SoundId } from './synth.ts';
 
@@ -110,6 +110,7 @@ export function setUpSound(): void {
   const button = $('sound');
   const draw = () => {
     button.setAttribute('aria-pressed', String(on));
+    setText(button.querySelector('.state')!, on ? 'On' : 'Off');
   };
   draw();
   if (on) window.setTimeout(prepare, 300);

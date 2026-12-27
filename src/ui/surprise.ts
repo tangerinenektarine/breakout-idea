@@ -13,7 +13,7 @@ export function drawSurprise(): void {
   if (show && gift.hidden) {
     // Somewhere around the middle, away from the buttons at the bottom of the room.
     gift.style.left = `${25 + 50 * Math.random()}%`;
-    gift.style.top = `${26 + 26 * Math.random()}%`;
+    gift.style.top = `${25 + 20 * Math.random()}%`;
   }
   gift.hidden = !show;
 }

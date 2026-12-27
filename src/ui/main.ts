@@ -87,6 +87,7 @@ applyMotion();
 const fit = () => {
   const box = $('stage').getBoundingClientRect();
   renderer.resize(box.width, box.height);
+  $('stage').style.setProperty('--floor', `${renderer.floorSpace}px`);
 };
 new ResizeObserver(() => {
   fit();

@@ -173,7 +173,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.ok(!(await page.isVisible('#away-tip')), 'no word of stars before the first one');
     await tap('#away-close');
     assert.ok(!(await page.isVisible('#away')));
-    assert.equal(await text('#mix-switch b'), 'Playing mix');
+    assert.equal(await text('#balls-open .label'), 'Balls');
   }));
 
   test('a long time away says what was not counted, and that a star helps', () => withPhone({
@@ -261,8 +261,6 @@ describe('on a phone', { concurrency: 3 }, () => {
     const levels = { normal: 24, heavy: 3, collector: 20, splitter: 0 };
     await withPhone({ save: gameAt(210, { ...seen, ballLevels: levels, tokens: 5e13 }) }, async ({ page, text, tap, saved, until }) => {
       assert.equal(await text('#new-balls'), 'New: ball levels');
-      const blue = () => page.$eval('#balls-open', (e) => e.classList.contains('can'));
-      assert.ok(await blue(), 'the room shows that there is a level to buy');
       await tap('#new-balls');
       assert.ok(await page.isVisible('#level-note'));
       assert.match(await text('#normal-level'), /^Level 24\s+\S+\s+×2$/);
@@ -297,7 +295,6 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await text('#heavy-level b'), `Level ${heavy}`);
     });
     await withPhone({ save: gameAt(210, { ...seen, ballLevelsSeen: true, tokens: 0, levels: { power: 0, balls: 0, speed: 0, bounty: 0, boostHits: 0, nightPay: 0 } }) }, async ({ page, text, tap }) => {
-      assert.ok(!(await page.$eval('#balls-open', (e) => e.classList.contains('can'))));
       await tap('#balls-open');
       const before = await text('#normal-level b');
       await page.tap('#normal-level', { force: true });
@@ -305,14 +302,47 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
-  test('the mix button switches between playing and away', () => withPhone({ save: gameAt(60) }, async ({ text, tap }) => {
-    assert.equal(await text('#mix-switch b'), 'Playing mix');
-    await tap('#mix-switch');
-    assert.equal(await text('#mix-switch b'), 'Away mix');
+  test('the away mix can be put to use from Your balls, and the button then says so', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap }) => {
+    await tap('#balls-open');
+    assert.ok(!(await page.isVisible('#mix-use')));
+    await tap('#use-away');
+    await tap('#mix-use');
+    assert.ok(!(await page.isVisible('#mix-use')));
+    await tap('#balls-close');
+    assert.equal(await text('#balls-open .label'), 'Away mix');
     assert.equal(await text('#boost .what'), 'Normal balls only');
-    await tap('#mix-switch');
-    assert.equal(await text('#mix-switch b'), 'Playing mix');
+    await tap('#balls-open');
+    await tap('#use-playing');
+    assert.equal(await text('#mix-use'), 'Use the playing mix again');
+    await tap('#mix-use');
+    await tap('#balls-close');
+    assert.equal(await text('#balls-open .label'), 'Balls');
   }));
+
+  test('no button covers a wall, every button has a name, and the tokens stay large', async () => {
+    const save = gameAt(845, { ...seenAll, heavySeen: false, runs: 1, furthest: 900, tokens: 1.23e90, ballLevelsSeen: false });
+    for (const [width, height] of [[320, 568], [375, 667], [393, 852]] as const) await withPhone({ save, width, height }, async ({ page }) => {
+      const seen = await page.evaluate(() => {
+        const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+        const stage = box('stage');
+        const floor = parseFloat(document.getElementById('stage')!.style.getPropertyValue('--floor'));
+        const buttons = [...document.querySelectorAll<HTMLElement>('#app button')].filter((b) => b.offsetHeight > 0);
+        return {
+          floor, stage: stage.toJSON() as DOMRect, room: Math.min(stage.width / 122.8, stage.height / 138.8) * 122.8,
+          over: buttons.filter((b) => { const r = b.getBoundingClientRect(); return r.bottom > stage.top && r.top < stage.bottom; }).map((b) => b.getBoundingClientRect().toJSON() as DOMRect),
+          small: buttons.filter((b) => b.offsetHeight < 44 || b.offsetWidth < 44).map((b) => b.id),
+          names: [...document.querySelectorAll<HTMLElement>('#bar button')].filter((b) => b.offsetHeight > 0).map((b) => (b.querySelector('.label') as HTMLElement).innerText),
+          tokens: parseFloat(getComputedStyle(document.getElementById('tokens')!).fontSize), title: parseFloat(getComputedStyle(document.getElementById('room')!).fontSize),
+        };
+      });
+      assert.deepEqual(seen.small, []);
+      assert.equal(seen.over.length, 1, 'only the news');
+      assert.ok(seen.over[0]!.bottom < seen.stage.bottom - seen.floor, 'above the bottom wall');
+      assert.deepEqual(seen.names, height > 740 ? ['Balls', 'Talents', 'Stars'] : ['Goals', 'Balls', 'Talents', 'Stars']);
+      assert.ok(seen.tokens >= (width === 320 ? 20 : 24) && seen.tokens > seen.title, `${seen.tokens}`);
+      if (width === 375) assert.ok(seen.room >= 0.85 * 340, `the room is ${seen.room} wide, and was 340`);
+    });
+  });
 
   test('erasing everything takes two taps', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, tapAgain }) => {
     const open = async () => { await tap('#menu-open'); await tap('#backup-open'); };
@@ -337,7 +367,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   }, async ({ page, tap }) => {
     const open = (id: string) => page.locator(`#${id}`).evaluate((e) => (e as HTMLDialogElement).open);
     const beside = () => page.touchscreen.tap(160, 3);
-    const windows: [string, string[]][] = [['menu', ['#menu-open']], ['balls', ['#balls-open']], ['talents', ['#balls-open', '#talents-open']], ['goals', ['#goals-open']],
+    const windows: [string, string[]][] = [['menu', ['#menu-open']], ['balls', ['#balls-open']], ['talents', ['#talents-open']], ['goals', ['#goals-open']],
       ['stars', ['#stars-open']], ['breaker', ['#where']], ['backup', ['#menu-open', '#backup-open']], ['workshop', ['#menu-open', '#workshop-open']], ['perks', ['#menu-open', '#perks-open']]];
     const places = new Set<number>();
     for (const [id, taps] of windows) {
@@ -440,7 +470,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await page.fill('#heavy', '2');
     await page.fill('#collector', '1');
     await tap('#balls-close');
-    assert.equal(await text('#mix-switch b'), 'Playing mix');
+    assert.equal(await text('#balls-open .label'), 'Balls');
     await until('the save', async () => (await saved()).mixes.away !== null);
     const now = await saved();
     assert.deepEqual([now.mix, now.heavy, now.collector], ['playing', 0, 0]);
@@ -542,7 +572,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
     await withPhone({ save: gameAt(201, { ballLevelsSeen: true, heavySeen: true, collectorSeen: true, splitterSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true }) }, async ({ page, text, tap, saved }) => {
       const chosen = (id: string) => page.getAttribute(`#talent-${id}`, 'aria-pressed');
-      const dot = () => page.$eval('#balls-open', (e) => e.classList.contains('dot'));
+      const dot = () => page.isVisible('#talents-open .badge');
       assert.equal(await dot(), true);
       await tap('#new-talents');
       assert.equal(await text('#talent-points'), '6 points to spend');
@@ -556,7 +586,6 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(!(await page.isVisible('#new-talents')));
       assert.equal(await dot(), false);
       await page.reload();
-      await tap('#balls-open');
       await tap('#talents-open');
       assert.equal(await chosen('longBoost'), 'true');
       await tap('#talent-company');
@@ -592,6 +621,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#balls-open');
     await tap('#use-playing');
     const before = await text('#mix-room');
+    await tap('#balls-close');
     await tap('#talents-open');
     assert.match(await text('#talent-opener .text'), /^Up to 4 heavy balls help: each makes normal balls hit 8% harder\. Your balls: 2, so 16%\.$/);
     await tap('#talent-opener');
@@ -622,9 +652,9 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
     await withPhone({ save: gameAt(50, { surprise: 'star' }), calm: true, width: 320, height: 568 }, async ({ page, tap, text }) => {
       assert.equal(await page.$eval('#surprise', (e) => getComputedStyle(e).animationName), 'none');
-      const boxes = await page.evaluate(() => ['surprise', 'sound', 'new-balls', 'stage'].map((id) => document.getElementById(id)!.getBoundingClientRect().toJSON()));
-      const [gift, sound, pill, stage] = boxes as DOMRect[];
-      assert.ok(gift!.width >= 44 && gift!.top > stage!.top + 20 && gift!.bottom < Math.min(sound!.top, pill!.top));
+      const boxes = await page.evaluate(() => ['surprise', 'new-balls', 'stage'].map((id) => document.getElementById(id)!.getBoundingClientRect().toJSON()));
+      const [gift, pill, stage] = boxes as DOMRect[];
+      assert.ok(gift!.width >= 44 && gift!.top > stage!.top + 20 && gift!.bottom < pill!.top);
       assert.ok(gift!.left > stage!.left + 20 && gift!.right < stage!.right - 20);
       await tap('#surprise'); // a real tap: nothing lies over it
       assert.equal(await text('#stars-count'), '1');
@@ -756,7 +786,6 @@ describe('on a phone', { concurrency: 3 }, () => {
   }, async ({ page, tap }) => {
     const color = (id: string) => page.$eval(id, (e) => getComputedStyle(e).backgroundColor);
     const blue = await color('#buy-power');
-    await tap('#balls-open');
     await tap('#talents-open');
     for (const id of ['#talents-close', '#branch-normal', '#hint', '#new-steel']) assert.notEqual(await color(id), blue, id);
     // The walls are clearly darker than the shop.
@@ -894,9 +923,8 @@ describe('on a phone', { concurrency: 3 }, () => {
     const early = { heavySeen: false, awayMet: false, awaySeen: false };
     await withPhone({ save: gameAt(27, early) }, async ({ page, text, tap }) => {
       assert.equal(await text('#new-balls'), 'New: heavy balls');
-      assert.ok(!(await page.isVisible('#mix-switch')));
       await tap('#new-balls');
-      for (const id of ['#mix-tabs', '#mix-note', '#talents-open']) assert.ok(!(await page.isVisible(id)), id);
+      for (const id of ['#mix-tabs', '#mix-note', '#mix-use']) assert.ok(!(await page.isVisible(id)), id);
       await tap('#balls-close');
       assert.ok(!(await page.isVisible('#new-balls')) && !(await page.isVisible('#new-talents')));
     });
@@ -904,7 +932,6 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await text('#away-time'), 'Counted 1 h.', 'not before it is explained');
       await page.click('#away-close');
       await page.waitForTimeout(500);
-      assert.ok(await page.isVisible('#mix-switch'));
       assert.equal(await text('#new-balls'), 'New: away mix');
       await tap('#new-balls');
       assert.equal(await page.getAttribute('#use-away', 'aria-pressed'), 'true');
@@ -987,8 +1014,8 @@ describe('on a phone', { concurrency: 3 }, () => {
     for (const height of [667, 812]) {
       await withPhone({ save, height }, async ({ page, text, tap, tapAgain, saved }) => {
         assert.equal(await page.getAttribute('#goals-open', 'aria-label'), 'Goals: 1 done');
-        // In the room on a small phone, above it on a tall one.
-        assert.equal(await page.locator('#stage #goals-open').count(), height === 667 ? 1 : 0);
+        // Next to the other buttons on a small phone, and above the room on a tall one.
+        assert.equal(await page.locator('#bar #goals-open').count(), height === 667 ? 1 : 0);
         await tap('#goals-open');
         assert.equal(await text('#goals-bonus'), '+0% tokens');
         assert.equal(await text('.goal:nth-child(1) b'), 'Break 150 walls');
@@ -1410,8 +1437,10 @@ describe('on a phone', { concurrency: 3 }, () => {
     await background(false);
     await until('sound again', async () => (await audio()) === 'running');
 
+    await tap('#menu-open');
     await tap('#sound');
     assert.equal(await pressed(), 'false');
+    await tap('#menu-close');
     await until('off', async () => (await audio()) === 'suspended');
     await tap('#buy-power');
     await silent();
@@ -1420,6 +1449,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#buy-power');
     await silent();
     assert.equal(await audio(), 'none');
+    await tap('#menu-open');
     await tap('#sound');
     await until('on again', async () => (await played()) > 3);
     assert.equal(await pressed(), 'true');
@@ -1432,6 +1462,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     const before = await text('#buy-power .what');
     await tap('#buy-power');
     assert.notEqual(await text('#buy-power .what'), before);
+    await tap('#menu-open');
     await tap('#sound');
     await tap('#sound');
   }));
@@ -1541,7 +1572,6 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.deepEqual(await cut('#stars'), [0, 0]);
       await tap('#stars-close');
       assert.deepEqual(await outside('#app'), []);
-      await tap('#balls-open');
       await tap('#talents-open');
       assert.deepEqual(await outside('#talents'), []);
       for (const id of ['powerHit', 'breakthrough', 'longBoost']) await tap(`#talent-${id}`);
