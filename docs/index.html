@@ -111,6 +111,11 @@ dialog button.quiet{background:none;color:#ff8a80}
 @media (max-width:374px),(orientation:landscape) and (max-width:700px){
 #workshop .tabs{padding:3px}#workshop .tabs button{font-size:13px;padding:0}#talents{--py:14px;--px:14px}#talents .tabs button{font-size:13px;padding:0 1px}
 #talents .tabs{gap:0;padding:3px}#talents .tabs button{font-size:14px}.kind{gap:0 7px}.kind .about b{font-size:15px}.kind .about span{margin-left:1px;font-size:12px}#normal-row{min-height:29px}.kind .count{min-width:22px}#mix{padding-inline:8px}#mix th{font-size:12.5px}#mix td{font-size:13px;padding-left:2px}#mix td::before{margin-right:3px;border-width:0 4px}header{gap:6px}#tokens{font-size:23px;gap:5px}#room{font-size:15px;white-space:nowrap}.buy{padding:8px 6px}.buy b,.buy .cost{font-size:14px}.buy .what{font-size:13px}.buy .next{right:6px}.buy .cost{gap:3px}.buy .coin{width:10px;height:10px}#walls,#rate{font-size:13px}#rate::before{content:none}}
+/* A small phone with the bars of its browser on the screen: everything around the room is a little lower, so that the room stays large. */
+@media (max-height:600px) and (orientation:portrait){
+#app{gap:6px;padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}#tokens,#tokens.long{height:26px}#tokens:not(.long){font-size:26px}#rate{margin-top:1px;line-height:17px}
+#bar:not(.solo)>button{height:44px}#shop{gap:6px}.buy,#boost{min-height:44px;padding-block:3px;gap:0 6px}.buy :is(b,.cost){font-size:14px;line-height:19px}.buy .what{font-size:13px;line-height:17px}.buy .next{bottom:4px}
+#balls{--py:6px}#balls .top{margin-bottom:0;padding-top:4px}#balls .tabs{margin-bottom:3px;padding:2px}#mix-panel p{margin-bottom:3px}#normal-row{min-height:28px}#mix-panel .pair button{margin-top:0;min-height:44px}#mix{padding-block:3px;margin-bottom:4px}}
 @media (orientation:landscape) and (max-height:520px){
 #app{max-width:900px;display:grid;grid-template:auto auto auto auto 1fr/1.1fr 1fr;gap:8px 14px}
 #stage{grid-area:1/1/6/2}#bar{grid-column:2}#test-open{grid-column:2}#warning{grid-column:2}#shop{align-content:start}}
@@ -2767,6 +2772,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var EDGES = [0, 7, 9.6, 11.4];
   var MARGIN = 11.4;
   var VIEW_W = ROOM_W + 2 * MARGIN;
+  var SMALLEST_NUMBER = 11;
   var VIEW_H = ROOM_H + 2 * MARGIN;
   var RING = 7;
   var ROOMS_AHEAD = 1e3;
@@ -3081,7 +3087,8 @@ dialog button.quiet{background:none;color:#ff8a80}
       ctx.globalAlpha = Math.min(1, (this.zoom - 0.6) / 0.2) * (1 - view.dim * 2);
       ctx.translate(x, y);
       if (side % 2 === 1) ctx.rotate(side === 1 ? Math.PI / 2 : -Math.PI / 2);
-      this.label(format(Math.ceil(hp), wallUnit(layer)), 0, 0.3, 4.6);
+      const pixels = this.scale / Math.min(window.devicePixelRatio || 1, 2);
+      this.label(format(Math.ceil(hp), wallUnit(layer)), 0, 0.3, Math.max(4.6, SMALLEST_NUMBER / pixels));
       ctx.restore();
     }
     /** The walls behind the front one: two normally, about a thousand when zoomed out. */
