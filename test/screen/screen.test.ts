@@ -1390,11 +1390,11 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.ok(have > 60);
     assert.ok(!(await page.isVisible('#workshop-undo')) && !(await page.isVisible('#workshop-back')));
     assert.equal(await text('#workshop-note'), 'What you choose stays, in every run.');
-    assert.match(await text('#tool-shortcut'), /You go there when you close this window\./, 'before it is bought');
+    assert.match(await text('#tool-shortcut'), /You go there when you close this\./, 'before it is bought');
     await tap('#tool-shortcut');
     await tap('#tool-shortcut');
     assert.equal(await text('#workshop-left'), String(have - 4), 'a double tap buys one');
-    assert.match(await text('#workshop-note'), /^Final when you close this window\. You then go to room 8\d\.$/);
+    assert.match(await text('#workshop-note'), /^Final when you close this\. You go to room 8\d\.$/);
     await page.waitForTimeout(550);
     await tap('#tool-shortcut');
     await page.waitForTimeout(550);
@@ -1404,7 +1404,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#workshop-left'), String(have));
     await page.waitForTimeout(550);
     await tap('#tool-shortcut');
-    assert.match(await text('#tool-shortcut'), /^Shortcut 1\s+6 keystones\s+Runs start in room 1\d\d, .* Now: 8\d\./);
+    assert.match(await text('#tool-shortcut'), /^Shortcut 1\/30\s+6 keystones\s+Runs start in room 1\d\d, .* Now: 8\d\./);
     assert.match(await text('#room'), /^Room \d$/, 'not yet');
     await tap('#workshop-close');
     await until('the shortcut', async () => /^Room (8|9)\d$/.test(await text('#room')));
@@ -1426,7 +1426,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#workshop-open');
     assert.doesNotMatch(await text('#tool-shortcut'), /You go there/);
     await tap('#tool-shortcut');
-    assert.equal(await text('#workshop-note'), 'Final when you close this window.');
+    assert.equal(await text('#workshop-note'), 'Final when you close this.');
     await page.waitForTimeout(550);
     assert.equal(await shakes(page), 0);
     await page.touchscreen.tap(160, 3);
@@ -1483,7 +1483,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal(await text('#boost .what'), 'Saving up for this');
     await tap('#menu-open');
     await tap('#workshop-open');
-    await tap('#shelf-tools');
+    await tap('#shelf-help');
     assert.equal(await text('#workshop-buying'), 'Buying: on');
     await tap('#workshop-buying');
     assert.equal(await text('#workshop-buying'), 'Buying: off');
@@ -1504,7 +1504,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#menu-open');
     await tap('#workshop-open');
     assert.ok(!(await page.isVisible('#workshop-buying')));
-    await tap('#shelf-night');
+    await tap('#shelf-help');
     assert.equal(await text('#workshop-buying'), 'Buying: on');
   }));
 
@@ -1519,6 +1519,32 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal((await saved()).perks.length, 1);
   }));
 
+  test('the workshop stays still, and a dot says which tabs have something to buy', async () => {
+    for (const [width, height] of [[320, 568], [375, 667], [393, 852]] as const) await withPhone({
+      save: gameAt(1, { ...seenAll, runs: 2, furthest: 900, keystones: 12, workshopSeen: true }), width, height,
+    }, async ({ page, tap }) => {
+      await tap('#menu-open');
+      await tap('#workshop-open');
+      const places = () => page.evaluate(() => [...document.querySelectorAll('#workshop .tabs button, #workshop-close')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.left)]; }));
+      await page.addStyleTag({ content: 'button { scale: none !important }' });
+      const before = await places();
+      for (const shelf of ['balls', 'help', 'runs']) {
+        await tap(`#shelf-${shelf}`);
+        assert.deepEqual(await places(), before, shelf);
+        assert.equal(await page.locator('#workshop-tools button:visible').count(), 4);
+      }
+      const dots = () => page.$$eval('#workshop .tabs button', (all) => all.map((b) => b.classList.contains('dot')));
+      assert.deepEqual(await dots(), [true, true, true]);
+      assert.equal(await page.textContent('#tool-buyer .level-now'), ' 0/3');
+      await tap('#tool-shortcut');
+      assert.deepEqual(await places(), before, 'also after buying');
+      await page.waitForTimeout(550);
+      await tap('#tool-shortcut');
+      assert.deepEqual(await dots(), [false, false, false], 'two keystones left');
+      assert.ok(await page.$$eval('#workshop .tabs button', (all) => all.every((b) => (b as HTMLElement).offsetWidth >= 44 && (b as HTMLElement).offsetHeight >= 44)));
+    });
+  });
+
   test('the whole workshop can be seen on the smallest phone', async () => {
     const most = Object.fromEntries(Object.entries(WORKSHOP).map(([id, { maxLevel }]) => [id, Math.min(maxLevel, 100)]));
     for (const levels of [{}, Object.fromEntries(Object.keys(WORKSHOP).map((id) => [id, 1])), most]) {
@@ -1528,7 +1554,7 @@ describe('on a phone', { concurrency: 3 }, () => {
         await tap('#menu-open');
         await tap('#workshop-open');
         await tap('#tool-fastTrack');
-        for (const shelf of ['start', 'tools', 'gold', 'balls', 'night', 'deep']) {
+        for (const shelf of ['runs', 'balls', 'help']) {
           await tap(`#shelf-${shelf}`);
           assert.deepEqual(await page.$eval('#workshop', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
           assert.deepEqual(await page.$$eval('#workshop button:not([hidden])', (all: HTMLElement[]) => all.filter((b) => b.scrollWidth > b.clientWidth || b.offsetHeight < 40).map((b) => `${b.id} ${b.scrollWidth} ${b.clientWidth} ${b.offsetHeight}`)), []);

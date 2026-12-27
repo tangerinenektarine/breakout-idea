@@ -15,7 +15,9 @@ import { steelEndAfter } from './zones.ts';
 export const TOOLS = Object.keys(WORKSHOP) as ToolId[];
 /** The parts of the workshop. */
 export const SHELVES = {
-  start: ['shortcut', 'fastTrack'], tools: ['buyer', 'thirdBoost'], gold: ['veins', 'pureGold'], balls: ['strong', 'helper'], night: ['nightBuyer', 'nights', 'hunters'], deep: ['deep'],
+  runs: ['shortcut', 'fastTrack', 'thirdBoost', 'strong'],
+  balls: ['helper', 'veins', 'pureGold', 'deep'],
+  help: ['buyer', 'nightBuyer', 'nights', 'hunters'],
 } as const satisfies Record<string, readonly ToolId[]>;
 export type Shelf = keyof typeof SHELVES;
 
