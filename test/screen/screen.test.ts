@@ -396,7 +396,10 @@ describe('on a phone', { concurrency: 3 }, () => {
   }));
 
   test('every window closes with the cross at the top right, also after scrolling, or with a tap next to it', () => withPhone({
-    save: gameAt(730, { ...seenAll, runs: 2, furthest: 900, keystones: 40, workshopSeen: true, newRunSeen: true }), width: 320, height: 568,
+    save: gameAt(730, {
+      ...seenAll, runs: 2, furthest: 900, keystones: 40, workshopSeen: true, newRunSeen: true, perks: ['heavy'],
+      goals: { ...newGoals(), seen: true, runDone: 1, open: [{ id: 'runKinds', goal: 20, have: 0, again: false, run: true }, { id: 'walls150', goal: 9999, have: 0, again: false }, { id: 'buy25', goal: 25, have: 0, again: false }] },
+    }), width: 320, height: 568,
   }, async ({ page, tap }) => {
     const open = (id: string) => page.locator(`#${id}`).evaluate((e) => (e as HTMLDialogElement).open);
     const beside = () => page.touchscreen.tap(160, 3);
@@ -850,7 +853,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     save.goals.seen = false;
     await withPhone({ save: { ...save, goals: { ...save.goals, done: [], aside: { id: 'rooms25', goal: 25, have: 3, again: false } } } }, async ({ text, tap }) => {
       await tap('#new-goals');
-      assert.equal(await text('#goals-swap'), 'One goal waits until the four of this run are done. You can swap one goal for free.');
+      assert.equal(await text('#goals-swap'), 'You can swap one goal for free.');
     });
     await withPhone({ save }, async ({ page, text, tap, tapAgain }) => {
       assert.equal(await text('#new-goals'), 'New: goals for this run');
@@ -861,13 +864,13 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(!(await page.locator('.goal small').allInnerTexts()).some((small) => small.includes('★')));
       assert.equal(await text('.goal.run b'), 'Reach room 70');
       assert.match(await text('.goal.run small'), /^New run 1\/4 · 70 \/ 70 · .* tokens and a boost$/);
-      await tap('.goal.run button');
+      await tap('.goal.run .act');
       assert.deepEqual([await text('#perks-title'), await text('#perk-0 b'), await text('#perk-1 b')], ['Choose a boost', 'Harder normal balls', 'Heavier balls']);
       await tap('#perk-0');
       assert.ok(await page.isVisible('#perk-0'), 'a quick double tap chooses nothing');
       await tap('#perks-close');
       assert.match(await text('.goal.run small'), /^New run 2\/4 · 0 \/ 5/);
-      assert.equal(await page.isVisible('.goal.run button'), false);
+      assert.equal(await page.isVisible('.goal.run .act'), false);
       await tap('#goals-new');
       await tapAgain('#goals-new');
       assert.equal(await page.locator('.goal.run').count(), 1);
@@ -1043,10 +1046,11 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.ok(!(await page.isVisible('#new-goals')));
     });
     const save = gameAt(30, { heavySeen: true });
+    save.goals.seen = false; // so that the button opens the window
     save.goals.open = [{ id: 'walls150', goal: 150, have: 150, again: false }, { id: 'buy25', goal: 25, have: 3, again: false }, { id: 'onlyHeavy5', goal: 5, have: 0, again: false }];
     for (const height of [667, 812]) {
       await withPhone({ save, height }, async ({ page, text, tap, tapAgain, saved }) => {
-        assert.equal(await page.getAttribute('#goals-open', 'aria-label'), 'Goals: 1 done');
+        assert.equal(await page.getAttribute('#goals-open', 'aria-label'), 'Goals: 1 done. Collect');
         // Next to the other buttons on a small phone, and above the room on a tall one.
         assert.equal(await page.locator('#bar #goals-open').count(), height === 667 ? 1 : 0);
         await tap('#goals-open');
@@ -1067,6 +1071,42 @@ describe('on a phone', { concurrency: 3 }, () => {
         assert.deepEqual([goals.done, goals.skipped, goals.swap], [['walls150'], ['onlyHeavy5'], false]);
       });
     }
+  });
+
+  test('one tap collects every finished goal, and only a boost opens a window', async () => {
+    const save = gameAt(30, { heavySeen: true, talentsSeen: true });
+    save.goals.open = [{ id: 'walls150', goal: 150, have: 150, again: false }, { id: 'buy25', goal: 25, have: 25, again: false }, { id: 'onlyHeavy5', goal: 5, have: 0, again: false }];
+    for (const height of [667, 812]) await withPhone({ save, height }, async ({ page, tap, saved }) => {
+      await page.locator('#goals-open').dblclick({ delay: 20 });
+      assert.equal(await page.locator('dialog[open]').count(), 0, 'the room stays visible, also after a double tap');
+      assert.deepEqual((await saved()).goals.done, ['walls150', 'buy25']);
+      assert.ok(!(await page.$eval('#goals-open', (e) => e.classList.contains('can'))));
+      await page.waitForTimeout(750);
+      await tap('#goals-open');
+      assert.ok(await page.isVisible('#goals'), 'with nothing to collect it opens the goals');
+    });
+    const run = gameAt(150, { ...seenAll, runs: 1, furthest: 330, bonus: 3 });
+    await withPhone({ save: run }, async ({ page, text, tap, saved, until }) => {
+      await until('the goal of this run', () => page.$eval('#goals-open', (e) => e.classList.contains('can')));
+      await tap('#goals-open');
+      assert.equal(await text('#perks-title'), 'Choose a boost');
+      await tap('#perks-later');
+      assert.ok(await page.isVisible('#new-perk'), 'a boost can wait, but not be missed');
+      assert.equal((await saved()).goals.runDone, 1);
+    });
+  });
+
+  test('a goal that is done in another window opens that window', async () => {
+    const save = gameAt(150, { ...seenAll });
+    save.goals.open = [{ id: 'star1', goal: 1, have: 0, again: false }, { id: 'talent1', goal: 1, have: 0, again: false }, { id: 'breaker1', goal: 1, have: 0, again: false }];
+    await withPhone({ save }, async ({ page, tap }) => {
+      for (const [i, id] of ['stars', 'talents', 'breaker'].entries()) {
+        await tap('#goals-open');
+        await tap(`.goal:nth-child(${i + 1}) b`);
+        assert.ok(await page.isVisible(`#${id}`) && !(await page.isVisible('#goals')), id);
+        await tap(`#${id}-close`);
+      }
+    });
   });
 
   test('a star is shown once it is earned, explained once, and used with two taps', async () => {
@@ -1504,7 +1544,7 @@ describe('on a phone', { concurrency: 3 }, () => {
   // fixed font made about 12% wider, which is wider than the usual phone fonts.
   // The longest texts, and nine done, so that the next also gives a star.
   const longGoals = {
-    ...newGoals(), seen: true, done: GOALS.slice(0, 9).map((g) => g.id), fourth: true, runDone: 1,
+    ...newGoals(), seen: false, done: GOALS.slice(0, 9).map((g) => g.id), fourth: true, runDone: 1,
     open: [
       { id: 'steelBare8', goal: 10, have: 3, again: false }, { id: 'whileSplit50', goal: 200, have: 188, again: true },
       { id: 'threeKinds10', goal: 10, have: 10, again: false }, { id: 'roomsBoost10', goal: 30, have: 3, again: true },

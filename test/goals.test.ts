@@ -427,3 +427,15 @@ test('which balls were in the room is kept in a save', () => {
   assert.equal(loaded.goals.open[0]!.have, 1);
   assert.equal(goalsFrom({ shares: { normal: [0, 7], heavy: 'x' } }).shares, null);
 });
+
+test('a steel breaker is not a goal for who races through steel', () => {
+  const offered = (power: number): boolean => {
+    const s = gameAt(180);
+    s.levels.power += power;
+    s.goals.done = GOALS.filter((g) => g.metric !== 'breaker' && g.metric !== 'walls').map((g) => g.id);
+    s.goals.open = [];
+    fillGoals(s);
+    return s.goals.open.some((g) => g.id === 'breaker1');
+  };
+  assert.deepEqual([offered(0), offered(200)], [true, false]);
+});

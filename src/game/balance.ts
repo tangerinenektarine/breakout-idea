@@ -466,6 +466,9 @@ export function boostCost(incomePerSecond: number, recent = 0): number {
  */
 const BREAKER_PRICE = 0.25;
 
+/** A steel breaker is only offered when it saves about this many seconds or more. Players who race through steel do not need one. */
+export const BREAKER_WORTH_SECONDS = 30;
+
 /** For the steel rooms from layer `from` up to, but not including, `to`. */
 export function steelBreakerCost(from: number, to: number, unit = 0): number {
   const { bounty } = expectedLevels(from);

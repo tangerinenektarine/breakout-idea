@@ -62,7 +62,7 @@ button.level{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:3px 
 #bar:not(.solo)>button svg{height:19px}#bar:not(.solo) .label{display:block;font-size:12px;font-weight:700;color:var(--card-text);white-space:nowrap}#bar:not(.solo)>#goals-open :is(.name,.count,.fill){display:none}
 #stars-open .icon{display:flex;align-items:center;gap:4px;height:19px;font-size:14px}
 .badge{display:none}#bar:not(.solo) .badge:not(:empty){display:block;position:absolute;top:-5px;right:2px;min-width:20px;padding:3px 5px;border-radius:10px;background:var(--reward);color:var(--reward-text);font-size:12px;text-align:center;box-shadow:0 0 0 2px var(--ground)}
-#goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--fill);border-color:var(--chosen);color:var(--text)}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal.run:not(.done){border-color:#3f8f86}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--card-text);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal button{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal button.off{visibility:hidden}.goal.done{border-color:var(--reward);background:var(--reward-off)}.goal.done .bar span{background:var(--reward)}.goal.done button{background:var(--reward);border-color:var(--reward);color:var(--reward-text)}
+#goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--fill);border-color:var(--chosen);color:var(--text)}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal.run:not(.done){border-color:#3f8f86}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal.go{cursor:pointer}.goal.go b{color:var(--can)}.goal.go b::after{content:" ›"}.goal b:focus-visible{outline:3px solid var(--text);outline-offset:2px;border-radius:4px}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--card-text);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal .act{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal .act.off{visibility:hidden}.goal.done{border-color:var(--reward);background:var(--reward-off)}.goal.done .bar span{background:var(--reward)}.goal.done .name+*+*+button{background:var(--reward);border-color:var(--reward);color:var(--reward-text)}
 @media (max-height:780px){:is(#goals,#stars,#workshop){--py:14px;--px:18px}#goals .top+p{display:none}}
 @media (max-height:700px){.goal{padding:7px 12px;margin-bottom:7px}}
 @media (max-height:640px){dialog .top h2{font-size:20px}#menu,#run{--py:12px;--px:18px}#menu p{margin-bottom:6px}#run p{margin-bottom:6px;font-size:14px}dialog .top{margin-bottom:4px;padding-top:6px;padding-right:6px}:is(#goals,#stars,#workshop){--py:10px;--px:12px}#goals .goal{grid-template-columns:1fr 70px}dialog .top .big svg{width:20px;height:20px}:is(#stars,#workshop) .talent{margin-bottom:6px;padding:6px 10px;gap:0 8px}:is(#stars,#workshop) .talent .text,#stars p{font-size:13px;line-height:1.25}:is(#stars,#workshop) p{margin-bottom:7px}#workshop button.outline{margin-top:4px}#goals p{margin-bottom:4px;font-size:13px;line-height:1.25}.goal{padding:3px 10px;margin-bottom:4px;gap:2px 8px}.goal b{font-size:14px;line-height:1.15}.goal small{font-size:12px;line-height:1.2}#workshop{--py:8px}#workshop .talent{margin-bottom:5px;padding-block:5px}#workshop .pair button{min-height:42px}#workshop .tabs{margin-bottom:8px}}
@@ -636,6 +636,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return clamp(Number(raw.toPrecision(2)));
   }
   var BREAKER_PRICE = 0.25;
+  var BREAKER_WORTH_SECONDS = 30;
   function steelBreakerCost(from, to, unit = 0) {
     const { bounty } = expectedLevels(from);
     let pay = 0;
@@ -1505,6 +1506,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     giveBreaker(state);
     return true;
   }
+  function breakerHelps(state) {
+    const first = nextSteel(roomOf(state));
+    const steel2 = { ...state, walls: state.walls.map(() => ({ layer: first, hp: wallHealth(first) })) };
+    const slower = secondsPerRoom({ ...steel2, breaker: 0 }) / secondsPerRoom({ ...steel2, breaker: Infinity });
+    return (steelEnd(first) - first) * secondsPerRoom({ ...state, breaker: Infinity }) * (slower - 1) >= BREAKER_WORTH_SECONDS;
+  }
   function breakerStretches(state) {
     return hasBreaker(state) ? steelCleared(state.breaker) - steelCleared(roomOf(state)) : 0;
   }
@@ -2075,7 +2082,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       case "star":
         return starsLeft(state) > 0 && breakerUnlocked(state) && !hasBreaker(state);
       case "breaker":
-        return breakerUnlocked(state) && !hasBreaker(state) && steelNear;
+        return breakerUnlocked(state) && !hasBreaker(state) && steelNear && breakerHelps(state);
       case "steel":
         return steelNear;
       case "steelBare":
@@ -2784,9 +2791,9 @@ dialog button.quiet{background:none;color:#ff8a80}
         }
       }
     }
-    /** A large line in the room for a moment. */
-    announce(text2) {
-      this.popups.push({ x: ROOM_W / 2, y: 28, text: text2, life: 2.6, size: 9 });
+    /** Large lines in the room for a moment. */
+    announce(...lines) {
+      lines.forEach((text2, i) => this.popups.push({ x: ROOM_W / 2, y: 28 + 11 * i, text: text2, life: 2.6, size: Math.min(9, 155 / text2.length) }));
     }
     burst(side, at, count, color, spread) {
       for (let i = 0; i < count && this.chunks.length < MAX_CHUNKS; i++) {
@@ -3768,7 +3775,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var cards2 = Array.from({ length: MOST_OPEN_GOALS }, (_, slot) => {
     const root = document.createElement("div");
     root.className = "goal";
-    root.innerHTML = '<b></b><span class="bar"><span></span></span><small></small><button type="button"></button>';
+    root.innerHTML = '<b></b><span class="bar"><span></span></span><small></small><button type="button" class="act"></button>';
     const [name, bar, about6, act] = root.children;
     act.addEventListener("click", () => {
       sure2 = false;
@@ -3785,9 +3792,46 @@ dialog button.quiet{background:none;color:#ff8a80}
       drawHud();
       if (open.run && perkOffer(game.state)) openPerks();
     });
+    name.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") name.click();
+    });
+    root.addEventListener("click", (e) => {
+      if (e.target === act) return;
+      const open = game.state.goals.open[slot];
+      const to = open && goesTo(open);
+      if (!to) return;
+      dialog4.close();
+      $(to).click();
+    });
     $("goal-list").append(root);
     return { root, name, fill: bar.firstElementChild, about: about6, act };
   });
+  var NO_OPEN_MS = 700;
+  function collectAll() {
+    const { state } = game;
+    const done = state.goals.open.flatMap((open, slot) => isDone(open) ? [slot] : []);
+    const got = { bonus: 0, tokens: 0, stars: 0 };
+    let boost = false;
+    for (const slot of done) {
+      boost || (boost = !!state.goals.open[slot].run);
+      const reward = collectGoal(state, slot);
+      got.bonus += reward.bonus;
+      got.tokens += reward.tokens;
+      if (reward.star) got.stars += 1;
+    }
+    collectedAt = performance.now();
+    renderer.announce(...[
+      got.bonus > 0 && `+${percent(got.bonus)} tokens for good`,
+      got.tokens > 0 && `+${format(got.tokens, state.unit)} tokens`,
+      got.stars > 0 && `★ You got ${got.stars === 1 ? "a star" : starCount(got.stars)}`
+    ].filter((line) => line !== false));
+    hearTap("milestone");
+    persist();
+    drawHud();
+    if (boost && perkOffer(state)) openPerks();
+  }
+  var ELSEWHERE = { star: "stars-open", talent: "talents-open", breaker: "where" };
+  var goesTo = (open) => isDone(open) ? void 0 : ELSEWHERE[metricOf(open)];
   var nearest = (list) => list.reduce((best, g) => !best || g.have / g.goal > best.have / best.goal ? g : best, void 0);
   function drawGoals() {
     const { state } = game;
@@ -3802,7 +3846,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText(button.querySelector(".count"), waiting > 0 ? "Collect" : progress(shown2));
     setText(button.querySelector(".waiting"), waiting > 0 ? String(waiting) : "");
     button.querySelector(".fill").style.transform = `scaleX(${shown2.have / shown2.goal})`;
-    button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done` : `Goals. ${text(shown2)}: ${progress(shown2)}`;
+    button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done. Collect` : `Goals. ${text(shown2)}: ${progress(shown2)}`;
     if (!dialog4.open) return;
     setText($("goals-bonus"), `+${percent(goalBonus(state) - 1)} tokens`);
     cards2.forEach(({ root, name, fill, about: about6, act }, slot) => {
@@ -3812,6 +3856,10 @@ dialog button.quiet{background:none;color:#ff8a80}
       const done = isDone(open);
       root.classList.toggle("done", done);
       root.classList.toggle("run", !!open.run);
+      const to = goesTo(open);
+      root.classList.toggle("go", !!to);
+      name.role = to ? "link" : null;
+      name.tabIndex = to ? 0 : -1;
       setText(name, text(open));
       fill.style.transform = `scaleX(${open.have / open.goal})`;
       setText(about6, `${open.run ? `New run ${goals.runDone + 1}/${RUN_GOAL_COUNT} · ` : ""}${progress(open)} · ${open.double ? "double: " : ""}${!done && paused(open) || rewardText(open)}`);
@@ -3829,7 +3877,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText(fresh, sure2 ? "Tap again" : `New goals: ${STAR_COST.newGoals} ★`);
     const count = unfinished(state);
     const boostRoom = nextPerkRoom(state);
-    setText($("goals-swap"), sure2 ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : boostRoom !== null ? `Next boost to choose in room ${formatCount(boostRoom)}. ` : goals.aside ? "One goal waits until the four of this run are done. " : ""}${goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again."}`);
+    setText($("goals-swap"), sure2 ? `${count === 1 ? "Another goal that gives" : `${count} other goals that give`} double, for ${starCount(STAR_COST.newGoals)}. You have ${starsLeft(state)}.` : `${nextStarGoal(state) === goals.done.length + 1 ? `Goal ${goals.done.length + 1} also gives a star. ` : boostRoom !== null ? `Next boost to choose in room ${formatCount(boostRoom)}. ` : ""}${goals.swap ? "You can swap one goal for free." : "Collect a goal, and you can swap one again."}`);
   }
   function setUpGoals() {
     const open = () => {
@@ -3839,7 +3887,11 @@ dialog button.quiet{background:none;color:#ff8a80}
       dialog4.showModal();
       drawHud();
     };
-    button.addEventListener("click", open);
+    button.addEventListener("click", () => {
+      const { goals } = game.state;
+      if (goals.seen && goals.open.some(isDone)) collectAll();
+      else if (performance.now() - collectedAt > NO_OPEN_MS) open();
+    });
     $("new-goals").addEventListener("click", open);
     fresh.addEventListener("click", () => {
       if (!canUseStars(game.state, "newGoals")) return;
