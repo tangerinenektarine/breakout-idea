@@ -7,7 +7,7 @@ import { setUpBreaker } from './breaker-window.ts';
 import { setUpLate } from './late-window.ts';
 import { setUpBackup } from './backup.ts';
 import { setUpBalls } from './balls-window.ts';
-import { $ } from './dom.ts';
+import { $, setUpTaps } from './dom.ts';
 import { watchZoom } from './gestures.ts';
 import { setUpGoals } from './goals-window.ts';
 import { drawHud, letBuyerBuy } from './hud.ts';
@@ -29,6 +29,7 @@ const SAVE_EVERY_MS = 5000;
 const HUD_EVERY_MS = 100;
 
 setUpWindows();
+setUpTaps();
 setUpAway();
 setUpMenu();
 setUpBalls();

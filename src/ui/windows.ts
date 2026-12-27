@@ -6,10 +6,10 @@ const JUST_OPENED_MS = 500;
 /** And one this soon after it closed may be meant for the window, and not for what was behind it. */
 const JUST_CLOSED_MS = 400;
 
-const reasons = new Map<string, () => boolean>();
-/** Keeps a window open after a tap next to it while this holds, because something in it must not be lost by accident. */
-export function stayWhile(id: string, reason: () => boolean): void {
-  reasons.set(id, reason);
+const reasons = new Map<string, { holds: () => boolean; stayed?: () => void }>();
+/** Keeps a window open after a tap next to it while this holds, because something in it must not be lost by accident. `stayed` can then say why. */
+export function stayWhile(id: string, holds: () => boolean, stayed?: () => void): void {
+  reasons.set(id, { holds, stayed });
 }
 
 /** Closes a window. For a moment nothing behind it can be tapped. */
@@ -39,7 +39,11 @@ export function setUpWindows(): void {
     let down = false;
     dialog.addEventListener('pointerdown', (e) => { down = nextTo(e) && performance.now() - openedAt > JUST_OPENED_MS; });
     dialog.addEventListener('click', (e) => {
-      if (down && nextTo(e) && !reasons.get(dialog.id)?.()) shut(dialog);
+      if (down && nextTo(e)) {
+        const reason = reasons.get(dialog.id);
+        if (reason?.holds()) reason.stayed?.();
+        else shut(dialog);
+      }
       down = false;
     });
   }

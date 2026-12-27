@@ -2,9 +2,9 @@
 import { DEEP, GOLDEN, HUNTERS, LONG_AWAY_SECONDS, PURE_GOLD, TEAM_HELPERS, type ToolId, VEINS, WORKSHOP } from '../game/balance.ts';
 import { formatCount } from '../game/numbers.ts';
 import { awayCap } from '../game/perks.ts';
-import { furthestRoom, type GameState } from '../game/state.ts';
+import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
 import { buyTool, canBuyTool, fastTrackForce, keystonesLeft, nextToolCost, SHELVES, type Shelf, shortcutRooms, softForce, strongForce, takeShortcut, TOOLS, workshopOpen } from '../game/workshop.ts';
-import { $, setText } from './dom.ts';
+import { $, nudge, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, persist, replaceGame } from './session.ts';
 import { hearTap } from './sound.ts';
@@ -20,7 +20,7 @@ const percent = (times: number): string => `${formatCount(Math.round((times - 1)
 const about: Record<ToolId, (state: GameState, level: number, more: boolean) => string> = {
   shortcut: (s, n, more) => {
     const room = (level: number) => formatCount(shortcutRooms(s, level) + 1);
-    return `Runs start in room ${room(more ? n + 1 : n)}, with upgrades to match.${more && n > 0 ? ` Now: ${room(n)}.` : ''} Skipped rooms give no keystones.`;
+    return `Runs start in room ${room(more ? n + 1 : n)}, with upgrades to match.${more && n > 0 ? ` Now: ${room(n)}.` : ''} Skipped rooms give no keystones.${more && shortcutRooms(s, n + 1) > roomOf(s) ? ' You go there when you close this window.' : ''}`;
   },
   fastTrack: (_s, n) => `All balls hit ${percent(fastTrackForce(n + 1))} harder until near your record.${n > 0 ? ` Now: ${percent(fastTrackForce(n))}.` : ''}`,
   buyer: (_s, n, more) => (!more ? 'Buys all upgrades and ball levels while you play.'
@@ -42,6 +42,20 @@ const about: Record<ToolId, (state: GameState, level: number, more: boolean) => 
 /** What there was when the window opened: until it closes, everything bought since then can be undone. */
 let before: GameState['workshop'] | null = null;
 const changed = (): boolean => before !== null && TOOLS.some((id) => game.state.workshop[id] !== before![id]);
+
+/** After buying something, a tap on any tool this soon is the second one of a double tap. Cards may have moved, so it can land on another. */
+const DOUBLE_TAP_MS = 500;
+let boughtAt = -Infinity;
+
+/** The line at the top. It says what closing does, before it is done. */
+function note(state: GameState, spent: boolean): string {
+  const back = spent && state.takeBack;
+  if (changed()) {
+    const goes = shortcutRooms(state) > roomOf(state) ? ` You then go to room ${formatCount(shortcutRooms(state) + 1)}.` : '';
+    return `Final when you close this window.${goes || (back ? ' All come back at your next new run.' : '')}`;
+  }
+  return back ? 'All keystones come back at your next new run.' : 'What you choose stays, in every run.';
+}
 
 const shelves = Object.keys(SHELVES) as Shelf[];
 let shelf: Shelf = 'start';
@@ -86,7 +100,7 @@ function draw(): void {
   const spent = keystonesLeft(state) < state.keystones;
   $('workshop-back').hidden = !spent;
   setText($('workshop-back'), state.takeBack ? 'Keep my choices' : 'Take all back');
-  setText($('workshop-note'), spent && state.takeBack ? 'All keystones come back at your next new run.' : 'What you choose stays, in every run.');
+  setText($('workshop-note'), note(state, spent));
   $('workshop-undo').hidden = !changed();
 }
 
@@ -97,7 +111,11 @@ export function openWorkshop(): void {
   persist();
   draw();
   drawHud();
-  if (!dialog.open) dialog.showModal();
+  if (dialog.open) return;
+  dialog.showModal();
+  // The balls play on behind the window, and can get past the room where a shortcut ends.
+  const timer = window.setInterval(draw, 250);
+  dialog.addEventListener('close', () => window.clearInterval(timer), { once: true });
 }
 
 export function setUpWorkshop(): void {
@@ -110,7 +128,8 @@ export function setUpWorkshop(): void {
   for (const each of shelves) change(`shelf-${each}`, () => { shelf = each; });
   for (const id of TOOLS) {
     change(`tool-${id}`, () => {
-      if (!buyTool(game.state, id)) return false;
+      if (performance.now() - boughtAt < DOUBLE_TAP_MS || !buyTool(game.state, id)) return false;
+      boughtAt = performance.now();
       hearTap('buy');
       return true;
     });
@@ -124,10 +143,11 @@ export function setUpWorkshop(): void {
     openWorkshop();
   });
   // Closing makes the choices final.
-  stayWhile('workshop', changed);
+  stayWhile('workshop', changed, () => nudge($('workshop-line')));
   // Also when it is closed with the back button. Only now is a shortcut final.
   dialog.addEventListener('close', () => {
     before = null;
+    boughtAt = -Infinity;
     if (takeShortcut(game.state)) replaceGame(game.state);
     refresh();
   });
