@@ -348,7 +348,7 @@ describe('on a phone', { concurrency: 3 }, () => {
 
   test('no button covers a wall, every button has a name, and the tokens stay large', async () => {
     const save = gameAt(845, { ...seenAll, heavySeen: false, runs: 1, furthest: 900, tokens: 1.23e90, ballLevelsSeen: false });
-    for (const [width, height] of [[320, 568], [375, 548], [375, 667], [393, 852]] as const) await withPhone({ save, width, height, prepare: watchNumbers }, async ({ page }) => {
+    for (const [width, height] of [[320, 568], [375, 548], [375, 667], [393, 852]] as const) await withPhone({ save, width, height, prepare: watchNumbers }, async ({ page, until }) => {
       const seen = await page.evaluate(() => {
         const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
         const stage = box('stage');
@@ -368,6 +368,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.deepEqual(seen.names, height > 740 ? ['Balls', 'Talents', 'Stars'] : ['Goals', 'Balls', 'Talents', 'Stars']);
       assert.ok(seen.tokens >= (width === 320 ? 20 : 24) && seen.tokens > seen.title, `${seen.tokens}`);
       if (width === 375) assert.ok(seen.room >= (height === 667 ? 0.85 * 340 : 240), `the room is ${seen.room} wide`);
+      await until('the first picture', () => page.evaluate(() => Number.isFinite((window as unknown as { smallest: number }).smallest)));
       const smallest = await page.evaluate(() => (window as unknown as { smallest: number }).smallest);
       assert.ok(smallest >= 10.9 && smallest < 20, `the numbers on the walls are ${smallest} px high`);
     });
