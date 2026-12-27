@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ballCountAt, expectedLevels, WORKSHOP } from '../../src/game/balance.ts';
+import type { Page } from 'playwright';
 import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { goldenSide } from '../../src/game/golden.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
@@ -10,6 +11,10 @@ import { gameAt, tools, withPhone } from './phone.ts';
 const HOUR = 3_600_000;
 
 const seenAll = { heavySeen: true, collectorSeen: true, splitterSeen: true, ballLevelsSeen: true, steelSeen: true, breakerSeen: true, starsSeen: true, talentsSeen: true };
+
+/** How many shakes are going on, anywhere or in one place. */
+const shakes = (page: Page, where?: string): Promise<number> =>
+  page.evaluate((w) => document.getAnimations().filter((a) => a.id === 'nudge' && (!w || (a.effect as KeyframeEffect).target!.matches(w))).length, where);
 
 describe('on a phone', { concurrency: 3 }, () => {
   test('a new player sees room 1 and a hint', () => withPhone({}, async ({ page, text }) => {
@@ -1364,12 +1369,20 @@ describe('on a phone', { concurrency: 3 }, () => {
     const have = Number(await text('#workshop-left'));
     assert.ok(have > 60);
     assert.ok(!(await page.isVisible('#workshop-undo')) && !(await page.isVisible('#workshop-back')));
+    assert.equal(await text('#workshop-note'), 'What you choose stays, in every run.');
+    assert.match(await text('#tool-shortcut'), /You go there when you close this window\./, 'before it is bought');
     await tap('#tool-shortcut');
     await tap('#tool-shortcut');
+    assert.equal(await text('#workshop-left'), String(have - 4), 'a double tap buys one');
+    assert.match(await text('#workshop-note'), /^Final when you close this window\. You then go to room 8\d\.$/);
+    await page.waitForTimeout(550);
+    await tap('#tool-shortcut');
+    await page.waitForTimeout(550);
     await tap('#tool-fastTrack');
     assert.equal(await text('#workshop-left'), String(have - 4 - 6 - 3));
     await tap('#workshop-undo');
     assert.equal(await text('#workshop-left'), String(have));
+    await page.waitForTimeout(550);
     await tap('#tool-shortcut');
     assert.match(await text('#tool-shortcut'), /^Shortcut 1\s+6 keystones\s+Runs start in room 1\d\d, .* Now: 8\d\./);
     assert.match(await text('#room'), /^Room \d$/, 'not yet');
@@ -1385,6 +1398,50 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#workshop-back');
     assert.equal((await saved()).takeBack, false);
   }));
+
+  test('a shortcut to a room behind you says nothing about going there', () => withPhone({
+    save: gameAt(700, { ...seenAll, runs: 2, furthest: 900, keystones: 40, workshopSeen: true }), width: 320, height: 568,
+  }, async ({ page, text, tap }) => {
+    await tap('#menu-open');
+    await tap('#workshop-open');
+    assert.doesNotMatch(await text('#tool-shortcut'), /You go there/);
+    await tap('#tool-shortcut');
+    assert.equal(await text('#workshop-note'), 'Final when you close this window.');
+    await page.waitForTimeout(550);
+    assert.equal(await shakes(page), 0);
+    await page.touchscreen.tap(160, 3);
+    assert.ok(await page.isVisible('#workshop'));
+    assert.equal(await shakes(page, '#workshop-line'), 1, 'a tap next to it points at why it stays');
+  }));
+
+  test('buttons react while pressed, and a price that is too high shakes', async () => {
+    for (const calm of [false, true]) {
+      await withPhone({ save: gameAt(40, { ...seenAll, tokens: 0 }), calm }, async ({ page, tap, until }) => {
+        const style = (id: string) => page.$eval(id, (e) => [getComputedStyle(e).scale, getComputedStyle(e).opacity]);
+        for (const id of ['#balls-open', '#menu-open', '#boost']) {
+          const box = (await page.locator(id).boundingBox())!;
+          await page.mouse.move(box.x + 20, box.y + 20);
+          await page.mouse.down();
+          assert.deepEqual(await style(id), [calm ? 'none' : '0.96', '0.7'], id);
+          await page.mouse.move(2, 200);
+          await page.mouse.up();
+          await until('it is back', async () => (await style(id))[1] === '1');
+        }
+        assert.equal(await shakes(page), 0);
+        await page.$eval('#boost', (e) => { if (e.ariaDisabled !== 'true') throw new Error('not too expensive'); });
+        const boost = (await page.locator('#boost').boundingBox())!;
+        await page.touchscreen.tap(boost.x + 20, boost.y + 20); // tap() waits until it can be used
+        assert.equal(await shakes(page, '#boost .cost'), 1);
+        await tap('#menu-open');
+        assert.equal(await shakes(page, '#menu-open'), 0);
+      });
+    }
+    await withPhone({ save: gameAt(40, { ...seenAll, tokens: 1800 }) }, async ({ page, tap }) => {
+      assert.ok(await page.$eval('#buy-power', (e) => e.classList.contains('can')));
+      await tap('#buy-power');
+      assert.equal(await shakes(page, '#buy-power .cost'), 0, 'not after buying, also when the next one is too expensive');
+    });
+  });
 
   test('who already did new runs hears about the workshop', () => withPhone({
     save: gameAt(700, { ...seenAll, runs: 2, furthest: 900, keystones: 40, breakerSeen: true }),
@@ -1699,6 +1756,8 @@ describe('on a phone', { concurrency: 3 }, () => {
           return width('"Liberation Sans", monospace') !== width('monospace');
         }), 'this computer needs the font Liberation Sans');
       }
+      // Measured at their own size: a button that was just tapped is a little smaller for a moment.
+      await page.addStyleTag({ content: 'button { scale: none !important }' });
       const outside = (within: string) => page.$eval(within, (root) => {
         const bad: string[] = [];
         for (const el of root.querySelectorAll<HTMLElement>('button, input, textarea, p, h2, b, span, td, th')) {

@@ -28,6 +28,26 @@ export function flash(button: HTMLElement): void {
   button.classList.add('jumped');
 }
 
+/** Points at something with a short shake, such as a price that is too high. */
+export function nudge(el: HTMLElement): void {
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.animate(calm ? { opacity: [1, 0.3, 1] } : { translate: ['0', '-5px', '5px', '-5px', '5px', '0'] }, { duration: 400, id: 'nudge' });
+}
+
+/** Every button answers a tap: it changes while it is pressed (see the styles), and one that can't be used now shakes its price. */
+export function setUpTaps(): void {
+  // Without this, Safari on a phone never shows that a button is pressed.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  const off = (e: Event) => (e.target as Element).closest<HTMLElement>('button[aria-disabled=true]');
+  // Before the button itself hears it: after buying something, the next one is often too expensive.
+  let pressed: HTMLElement | null = null;
+  document.addEventListener('pointerdown', (e) => { pressed = off(e); }, true);
+  document.addEventListener('click', (e) => {
+    const button = off(e);
+    if (button && (e.detail === 0 || button === pressed)) nudge(button.querySelector<HTMLElement>('.price, .cost, #breaker-cost') ?? button);
+  }, true);
+}
+
 const READ_MS = 800;
 
 /**

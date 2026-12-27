@@ -21,6 +21,11 @@ html,body{height:100%;touch-action:pan-y}
 body{margin:0;background:var(--ground);color:var(--text);font:500 15px/1.3 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+/* Pressed. Not with transform, because that places some of them. */
+button,summary{transition:scale .15s,opacity .15s}
+:is(button:enabled,summary):active{scale:.96;opacity:.7;transition-duration:0s}
+@media (prefers-reduced-motion:reduce){:is(button:enabled,summary):active{scale:none}}
+#breaker-cost{display:inline-block}
 #app{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 header{display:flex;align-items:center;gap:10px}
 .purse{flex:1}
@@ -78,7 +83,6 @@ button.level{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:3px 
 .buy .what{grid-column:1/-1;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .buy.can{background:var(--can);color:var(--can-text)}
 .buy.can .fill{display:none}
-.buy.can:active{transform:scale(.97)}
 #boost{grid-column:1/-1;min-height:52px}
 #boost.can:not(.on){background:var(--triple);color:var(--triple-text)}
 #boost.can:not(.on) .coin{--coin:#fff6d6;--coin-edge:#8f2c4d}
@@ -2562,6 +2566,23 @@ dialog button.quiet{background:none;color:#ff8a80}
     void button2.offsetWidth;
     button2.classList.add("jumped");
   }
+  function nudge(el) {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.animate(calm ? { opacity: [1, 0.3, 1] } : { translate: ["0", "-5px", "5px", "-5px", "5px", "0"] }, { duration: 400, id: "nudge" });
+  }
+  function setUpTaps() {
+    document.addEventListener("touchstart", () => {
+    }, { passive: true });
+    const off = (e) => e.target.closest("button[aria-disabled=true]");
+    let pressed = null;
+    document.addEventListener("pointerdown", (e) => {
+      pressed = off(e);
+    }, true);
+    document.addEventListener("click", (e) => {
+      const button2 = off(e);
+      if (button2 && (e.detail === 0 || button2 === pressed)) nudge(button2.querySelector(".price, .cost, #breaker-cost") ?? button2);
+    }, true);
+  }
   var READ_MS = 800;
   function secondTap() {
     let asked = 0;
@@ -3606,8 +3627,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   var JUST_OPENED_MS = 500;
   var JUST_CLOSED_MS = 400;
   var reasons = /* @__PURE__ */ new Map();
-  function stayWhile(id, reason) {
-    reasons.set(id, reason);
+  function stayWhile(id, holds, stayed) {
+    reasons.set(id, { holds, stayed });
   }
   function shut(dialog7) {
     dialog7.close();
@@ -3636,7 +3657,11 @@ dialog button.quiet{background:none;color:#ff8a80}
         down = nextTo(e) && performance.now() - openedAt > JUST_OPENED_MS;
       });
       dialog7.addEventListener("click", (e) => {
-        if (down && nextTo(e) && !reasons.get(dialog7.id)?.()) shut(dialog7);
+        if (down && nextTo(e)) {
+          const reason = reasons.get(dialog7.id);
+          if (reason?.holds()) reason.stayed?.();
+          else shut(dialog7);
+        }
         down = false;
       });
     }
@@ -4726,7 +4751,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var about3 = {
     shortcut: (s, n, more2) => {
       const room = (level) => formatCount(shortcutRooms(s, level) + 1);
-      return `Runs start in room ${room(more2 ? n + 1 : n)}, with upgrades to match.${more2 && n > 0 ? ` Now: ${room(n)}.` : ""} Skipped rooms give no keystones.`;
+      return `Runs start in room ${room(more2 ? n + 1 : n)}, with upgrades to match.${more2 && n > 0 ? ` Now: ${room(n)}.` : ""} Skipped rooms give no keystones.${more2 && shortcutRooms(s, n + 1) > roomOf(s) ? " You go there when you close this window." : ""}`;
     },
     fastTrack: (_s, n) => `All balls hit ${percent2(fastTrackForce(n + 1))} harder until near your record.${n > 0 ? ` Now: ${percent2(fastTrackForce(n))}.` : ""}`,
     buyer: (_s, n, more2) => !more2 ? "Buys all upgrades and ball levels while you play." : ["Buys Power by itself while you play. Tap Triple speed and it saves up for that.", "Also buys all other upgrades by itself.", "Also buys levels for the balls you use."][n],
@@ -4745,6 +4770,16 @@ dialog button.quiet{background:none;color:#ff8a80}
   };
   var before2 = null;
   var changed = () => before2 !== null && TOOLS.some((id) => game.state.workshop[id] !== before2[id]);
+  var DOUBLE_TAP_MS = 500;
+  var boughtAt = -Infinity;
+  function note(state, spent) {
+    const back2 = spent && state.takeBack;
+    if (changed()) {
+      const goes = shortcutRooms(state) > roomOf(state) ? ` You then go to room ${formatCount(shortcutRooms(state) + 1)}.` : "";
+      return `Final when you close this window.${goes || (back2 ? " All come back at your next new run." : "")}`;
+    }
+    return back2 ? "All keystones come back at your next new run." : "What you choose stays, in every run.";
+  }
   var shelves = Object.keys(SHELVES);
   var shelf = "start";
   var NAMES2 = {
@@ -4796,7 +4831,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     const spent = keystonesLeft(state) < state.keystones;
     $("workshop-back").hidden = !spent;
     setText($("workshop-back"), state.takeBack ? "Keep my choices" : "Take all back");
-    setText($("workshop-note"), spent && state.takeBack ? "All keystones come back at your next new run." : "What you choose stays, in every run.");
+    setText($("workshop-note"), note(state, spent));
     $("workshop-undo").hidden = !changed();
   }
   function openWorkshop() {
@@ -4806,7 +4841,10 @@ dialog button.quiet{background:none;color:#ff8a80}
     persist();
     draw2();
     drawHud();
-    if (!dialog6.open) dialog6.showModal();
+    if (dialog6.open) return;
+    dialog6.showModal();
+    const timer = window.setInterval(draw2, 250);
+    dialog6.addEventListener("close", () => window.clearInterval(timer), { once: true });
   }
   function setUpWorkshop() {
     const change = (id, use) => $(id).addEventListener("click", () => {
@@ -4820,7 +4858,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     for (const id of TOOLS) {
       change(`tool-${id}`, () => {
-        if (!buyTool(game.state, id)) return false;
+        if (performance.now() - boughtAt < DOUBLE_TAP_MS || !buyTool(game.state, id)) return false;
+        boughtAt = performance.now();
         hearTap("buy");
         return true;
       });
@@ -4839,9 +4878,10 @@ dialog button.quiet{background:none;color:#ff8a80}
       $("menu").close();
       openWorkshop();
     });
-    stayWhile("workshop", changed);
+    stayWhile("workshop", changed, () => nudge($("workshop-line")));
     dialog6.addEventListener("close", () => {
       before2 = null;
+      boughtAt = -Infinity;
       if (takeShortcut(game.state)) replaceGame(game.state);
       refresh();
     });
@@ -5158,6 +5198,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var SAVE_EVERY_MS = 5e3;
   var HUD_EVERY_MS = 100;
   setUpWindows();
+  setUpTaps();
   setUpAway();
   setUpMenu();
   setUpBalls();
