@@ -119,6 +119,27 @@ const boostButton = makeButton('boost', 'Triple speed', 'boost', () => {
   drawHud();
   return false;
 });
+/** Stands in the place of that button while there are no normal balls. It is lower, so that the room gets the space. */
+const noBoost = document.createElement('p');
+noBoost.id = 'no-boost';
+noBoost.textContent = 'Triple speed needs normal balls';
+$('shop').append(noBoost);
+
+/** The fingers on the shop. Nothing there may move under them. */
+const fingers = new Set<number>();
+$('shop').addEventListener('pointerdown', (e) => fingers.add(e.pointerId));
+for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (e) => fingers.delete(e.pointerId));
+window.addEventListener('blur', () => fingers.clear());
+
+/** Shows the button or the line. The room changes size with it, so it waits for an open window or a finger on the shop. */
+let boostShown: boolean | null = null;
+function showBoost(show: boolean): void {
+  if (show === boostShown || (boostShown !== null && (fingers.size > 0 || document.querySelector('dialog[open]')))) return;
+  boostShown = show;
+  boostButton.root.hidden = !show;
+  noBoost.hidden = show;
+}
+
 const canStillBoost = (state: GameState): boolean => buyerWorks(state) && boostFits(state) && normalBalls(state) > 0;
 
 /** Lets the Buyer from the workshop do its work. Called now and then while the game is open. */
@@ -197,6 +218,10 @@ export function drawHud(): void {
     drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level)
       : level >= (JUMPS[id]?.from ?? Infinity) ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
   }
+  const normal = normalBalls(state);
+  const canBoost = normal > 0;
+  // Smash only helps normal balls. Without them it can still be bought, but it does not light up.
+  if (!canBoost) buttonOf('boostHits').classList.remove('can');
   for (const { id, after } of UPGRADES) if (after) {
     const here = isMaxed(state, after);
     buttonOf(id).hidden = !here;
@@ -267,8 +292,7 @@ export function drawHud(): void {
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));
-  const normal = normalBalls(state);
-  const canBoost = normal > 0;
+  showBoost(canBoost || boosting);
   boostButton.root.classList.toggle('on', boosting);
   // You can always buy it, for the speed or for a goal. But it only lights up when it is a good moment.
   const cost = currentBoostCost(state);

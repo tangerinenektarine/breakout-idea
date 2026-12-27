@@ -5,7 +5,7 @@ import type { Page } from 'playwright';
 import { GOALS, newGoals } from '../../src/game/goals.ts';
 import { goldenSide } from '../../src/game/golden.ts';
 import { GAME_KEY, TEST_KEY, toText } from '../../src/game/save.ts';
-import type { GameState } from '../../src/game/state.ts';
+import { type GameState, newGame } from '../../src/game/state.ts';
 import { gameAt, tools, withPhone } from './phone.ts';
 
 const HOUR = 3_600_000;
@@ -329,7 +329,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
-  test('the away mix can be put to use from Your balls, and the button then says so', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap }) => {
+  test('the away mix can be put to use from Your balls, and the button then says so', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, until }) => {
     await tap('#balls-open');
     assert.ok(!(await page.isVisible('#mix-use')));
     await tap('#use-away');
@@ -337,7 +337,9 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.ok(!(await page.isVisible('#mix-use')));
     await tap('#balls-close');
     assert.equal(await text('#balls-open .label'), 'Away mix');
-    assert.equal(await text('#boost .what'), 'Normal balls only');
+    await until('the line about Triple speed', () => page.isVisible('#no-boost'));
+    assert.equal(await text('#no-boost'), 'Triple speed needs normal balls');
+    assert.ok(!(await page.isVisible('#boost')));
     await tap('#balls-open');
     await tap('#use-playing');
     assert.equal(await text('#mix-use'), 'Use it again');
@@ -345,6 +347,63 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#balls-close');
     assert.equal(await text('#balls-open .label'), 'Balls');
   }));
+
+  describe('without normal balls', () => {
+    const levels = { power: 150, balls: 10, speed: 25, bounty: 120, boostHits: 3, nightPay: 0 };
+    const balls = ballCountAt(levels.balls);
+    const only = (collector: number, change: Partial<GameState> = {}): GameState =>
+      gameAt(150, { ...seenAll, levels, collector, mixes: { ...newGame(0).mixes, playing: { heavy: 0, collector: collector / balls, splitter: 0 } }, tokens: 1e60, ...change });
+    const size = (page: Page) => page.$eval('#stage', (e) => e.getBoundingClientRect().height);
+
+    test('one line takes the place of Triple speed, and the room is larger', async () => {
+      for (const [width, height, gain] of [[360, 650, 20], [320, 568, 12]] as const) {
+        const rooms: number[] = [];
+        for (const collector of [balls - 1, balls]) await withPhone({ save: only(collector), width, height }, async ({ page }) => {
+          const none = collector === balls;
+          assert.deepEqual([await page.isVisible('#boost'), await page.isVisible('#no-boost')], [!none, none]);
+          rooms.push(await size(page));
+          if (none) assert.ok(await page.$eval('#no-boost', (e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().bottom <= innerHeight), 'fits');
+        });
+        assert.ok(rooms[1]! - rooms[0]! >= gain, `${width}x${height}: ${rooms}`);
+      }
+    });
+
+    test('Smash does not light up, but can still be bought', async () => {
+      for (const collector of [balls - 1, balls]) await withPhone({ save: only(collector) }, async ({ page, text, tap }) => {
+        assert.equal(await page.$eval('#buy-boostHits', (e) => e.classList.contains('can')), collector < balls);
+        const before = await text('#buy-boostHits .what');
+        await tap('#buy-boostHits');
+        assert.notEqual(await text('#buy-boostHits .what'), before);
+        assert.equal(await shakes(page), 0);
+      });
+    });
+
+    test('the room keeps its size in Your balls until it closes', () => withPhone({ save: only(balls - 1) }, async ({ page, tap, until }) => {
+      const before = await size(page);
+      await tap('#balls-open');
+      await page.fill('#collector', String(balls));
+      await page.waitForTimeout(500);
+      assert.equal(await size(page), before);
+      await tap('#balls-close');
+      await until('a larger room', async () => (await size(page)) > before);
+      assert.ok(await page.isVisible('#no-boost'));
+    }));
+
+    test('the room keeps its size under a finger, and Triple speed stays until it ends', () => withPhone({
+      save: only(balls, { boostSeconds: 4 }),
+    }, async ({ page, text, until }) => {
+      const before = await size(page);
+      assert.match(await text('#boost .what'), /left/);
+      const box = (await page.locator('#buy-power').boundingBox())!;
+      await page.mouse.move(box.x + 20, box.y + 20);
+      await page.mouse.down();
+      await until('the end of Triple speed', async () => (await text('#boost .what')) === 'Normal balls only');
+      await page.waitForTimeout(300);
+      assert.equal(await size(page), before);
+      await page.mouse.up();
+      await until('a larger room', async () => (await size(page)) > before);
+    }));
+  });
 
   test('no button covers a wall, every button has a name, and the tokens stay large', async () => {
     const save = gameAt(845, { ...seenAll, heavySeen: false, runs: 1, furthest: 900, tokens: 1.23e90, ballLevelsSeen: false });
