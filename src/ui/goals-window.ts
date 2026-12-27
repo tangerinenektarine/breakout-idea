@@ -151,6 +151,7 @@ export function drawGoals(): void {
   button.classList.toggle('can', waiting > 0);
   setText(button.querySelector('.name')!, waiting > 1 ? `${waiting} goals done` : waiting === 1 ? `Done: ${text(shown)}` : text(shown));
   setText(button.querySelector('.count')!, waiting > 0 ? 'Collect' : progress(shown));
+  setText(button.querySelector('.label')!, waiting > 0 ? 'Collect' : 'Goals');
   setText(button.querySelector('.waiting')!, waiting > 0 ? String(waiting) : '');
   button.querySelector<HTMLElement>('.fill')!.style.transform = `scaleX(${shown.have / shown.goal})`;
   button.ariaLabel = waiting > 0 ? `Goals: ${waiting} done. Collect` : `Goals. ${text(shown)}: ${progress(shown)}`;

@@ -365,7 +365,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.deepEqual(seen.small, []);
       assert.equal(seen.over.length, 1, 'only the news');
       assert.ok(seen.over[0]!.bottom < seen.stage.bottom - seen.floor, 'above the bottom wall');
-      assert.deepEqual(seen.names, height > 740 ? ['Balls', 'Talents', 'Stars'] : ['Goals', 'Balls', 'Talents', 'Stars']);
+      assert.deepEqual(seen.names, height > 740 ? ['Balls', 'Talents', 'Stars'] : ['Collect', 'Balls', 'Talents', 'Stars']);
       assert.ok(seen.tokens >= (width === 320 ? 20 : 24) && seen.tokens > seen.title, `${seen.tokens}`);
       if (width === 375) assert.ok(seen.room >= (height === 667 ? 0.85 * 340 : 240), `the room is ${seen.room} wide`);
       const smallest = await page.evaluate(() => (window as unknown as { smallest: number }).smallest);
@@ -1211,10 +1211,13 @@ describe('on a phone', { concurrency: 3 }, () => {
     const save = gameAt(30, { heavySeen: true, talentsSeen: true });
     save.goals.open = [{ id: 'walls150', goal: 150, have: 150, again: false }, { id: 'buy25', goal: 25, have: 25, again: false }, { id: 'onlyHeavy5', goal: 5, have: 0, again: false }];
     for (const height of [667, 812]) await withPhone({ save, height }, async ({ page, tap, saved }) => {
+      assert.equal(await page.locator('#goals-open').getByText('Collect', { exact: true }).locator('visible=true').count(), 1, 'says what the tap does');
+      if (height === 667) assert.ok(await page.$eval('#goals-open .label', (e) => e.scrollWidth <= e.parentElement!.clientWidth));
       await page.locator('#goals-open').dblclick({ delay: 20 });
       assert.equal(await page.locator('dialog[open]').count(), 0, 'the room stays visible, also after a double tap');
       assert.deepEqual((await saved()).goals.done, ['walls150', 'buy25']);
       assert.ok(!(await page.$eval('#goals-open', (e) => e.classList.contains('can'))));
+      if (height === 667) assert.equal(await page.innerText('#goals-open .label'), 'Goals');
       await page.waitForTimeout(750);
       await tap('#goals-open');
       assert.ok(await page.isVisible('#goals'), 'with nothing to collect it opens the goals');
@@ -1331,9 +1334,10 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal((await text('#new-run')).replace(/\s+/g, ' '), 'Rooms are getting slow. Time for a new run?');
     assert.ok(!(await page.$eval('#menu-open', (e) => e.classList.contains('dot'))));
     await tap('#new-run');
-    assert.equal(await text('#run-bonus'), '×3 tokens');
+    assert.equal(await text('#run-bonus'), '×3');
     assert.match(await text('#run-what'), /^Race back to room 31\d in about \d+ minutes of play, and go further: you earn 3 times the tokens and hit 5 times as hard, for good\.$/, 'first why, then what it costs');
-    assert.match(await text('#run-goals'), /^You get up to 12 boosts, .* with a star for room 3\d\d\.$/);
+    assert.match(await text('#run-goals'), /^You get\s+Up to 12 boosts, .*\s+Four goals, with a star for room 3\d\d\.$/);
+    assert.ok(!(await page.isVisible('#run-wait')));
     assert.match(await text('#run-terms'), /You go back to room 1, and lose your tokens, upgrades and ball levels.*You keep your stars.* and record\./s);
     assert.match(await text('#run-hint'), /rooms take longer/);
     await tap('#run-start');
@@ -1357,8 +1361,10 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#menu-open');
     assert.match(await text('#menu-run'), /^Run 2: ×3 tokens, ×5(\.\d)? power\. Record: room 31\d\.$/);
     await tap('#run-open');
-    assert.match(await text('#run-what'), /Clear room 3\d\d to get more/);
-    assert.ok(!(await page.isVisible('#run-start')));
+    assert.match(await text('#run-wait'), /^Not yet: clear room 3\d\d first$/);
+    assert.equal(await text('#run-what'), 'Then a new run gives more than you have now: ×3 tokens and ×5 power.');
+    assert.match(await text('#run-goals'), /^You would get now/);
+    assert.ok(!(await page.isVisible('#run-start')) && !(await page.isVisible('#run-bonus')));
   }));
 
   test('everything in New run can be seen on the smallest phone', () => withPhone({
@@ -1376,7 +1382,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#menu-open');
     assert.ok(!(await page.isVisible('#workshop-open')), 'not before that');
     await tap('#run-open');
-    assert.match(await text('#run-goals'), /^You get \d\d keystones for the workshop \(one more for room 12\d\d\), up to 12 boosts, each a choice of two, and four goals/);
+    assert.match(await text('#run-goals'), /^You get\s+\d\d keystones for the workshop\. One more for room 12\d\d\.\s+Up to 12 boosts\. Each is a choice of two\.\s+Four goals/);
     await tap('#run-start');
     await tapAgain('#run-start');
     assert.ok(await page.isVisible('#workshop'));
@@ -1530,6 +1536,19 @@ describe('on a phone', { concurrency: 3 }, () => {
         }
       });
     }
+  });
+
+  test('New run fits, with its title on one line, when it can start and when it cannot', async () => {
+    for (const bonus of [3.4, 123.4]) await withPhone({
+      save: gameAt(1300, { ...seenAll, bonus, carried: 40, runs: 9, furthest: 9000, keystones: 900, takeBack: true, workshop: tools({ strong: 3 }), workshopSeen: true, newRunSeen: true, breaker: 1320, perks: ['heavy'] }), width: 320, height: 568,
+    }, async ({ page, tap }) => {
+      await tap('#menu-open');
+      await tap('#run-open');
+      assert.equal(await page.isVisible('#run-start'), bonus < 100);
+      assert.equal(await page.isVisible('#run-wait'), bonus > 100);
+      assert.deepEqual(await page.$eval('#run', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
+      assert.ok(await page.$eval('#run-title', (e) => (e as HTMLElement).offsetHeight < 30 && e.scrollWidth <= e.clientWidth));
+    });
   });
 
   test('a new run for a small step says that waiting is better', () => withPhone({
