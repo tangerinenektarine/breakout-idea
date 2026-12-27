@@ -9,14 +9,15 @@ export const ROOM_NUMBER = 'rgba(255,255,255,0.055)';
 
 /**
  * One colour family per zone. The first shade is the colour of the whole zone seen
- * from far away. The order alternates so that neighbouring walls differ clearly.
+ * from far away. The order alternates so that neighbouring walls differ clearly. Blue and yellow are
+ * darker than the buttons in those colours, so that walls never look like something to tap.
  */
 const FAMILIES = [
   ['#ee4b55', '#b02a45', '#ff938f', '#c93420'],
   ['#f58a3c', '#c25a1a', '#ffc27d', '#d66a10'],
-  ['#f5c542', '#bd8f17', '#ffe894', '#cfa02a'],
+  ['#bf9b22', '#7d5e0b', '#dcbf6c', '#946b12'],
   ['#4fc47f', '#278a5c', '#9be8ad', '#35a04e'],
-  ['#45aef0', '#2872bd', '#9ad8ff', '#2a7cd4'],
+  ['#3080ba', '#1c4f84', '#5e97bf', '#194f88'],
   ['#9b7bf5', '#6b48c9', '#c9b4ff', '#7a50d8'],
 ] as const;
 
