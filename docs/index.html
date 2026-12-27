@@ -1954,6 +1954,42 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.perks = known.slice(0, perksEarned(state));
   }
 
+  // src/game/away.ts
+  var last = null;
+  function suggestedAway(state) {
+    const { levels, ballLevels, talents, perks, workshop, runs, carried, furthest, breaker, thinWalls } = state;
+    const key = JSON.stringify([roomOf(state), levels, ballLevels, talents, perks, workshop, runs, carried, furthest, breaker, thinWalls]);
+    if (last?.key !== key) last = { key, mix: bestOf(state, candidates(state)) };
+    return { ...last.mix };
+  }
+  function bestOf(state, mixes) {
+    if (mixes.length === 1) return mixes[0];
+    const balls = ballCountAt(state.levels.balls);
+    const seconds = awayCap(state);
+    const earns = mixes.map((mix) => {
+      const [heavy, collector, splitter] = [mix.heavy, mix.collector, mix.splitter].map((part) => Math.round(part * balls));
+      return lookAhead({ ...state, heavy, collector, splitter, buying: false }, seconds).tokens;
+    });
+    return mixes[earns.indexOf(Math.max(...earns))];
+  }
+  function candidates(state) {
+    const balls = ballCountAt(state.levels.balls);
+    const few = Math.min(mostHelpers(state), Math.floor(balls / 2));
+    const mix = (most, other, count) => {
+      const part = (id) => ((id === most ? balls : 0) + (other === void 0 ? 0 : id === other ? count : id === most ? -count : 0)) / balls;
+      return { heavy: part("heavy"), collector: part("collector"), splitter: part("splitter") };
+    };
+    const helped = (kind) => mix(kind, TALENTS.find((t) => t.branch === kind && t.helper && t.id !== "treasure" && state.talents.includes(t.id))?.helper, few);
+    const strongest = strongestKind(state);
+    if (!isUnlocked(state, "collector")) return [helped(strongest)];
+    return [helped("collector"), mix("collector", strongest, few), mix("collector", strongest, Math.ceil(balls / 2)), helped(strongest)];
+  }
+  function strongestKind(state) {
+    const ln = (id) => lnBallStrength(state.ballLevels[id]) + (id === "heavy" ? Math.log(HEAVY.damage * HEAVY.speed) : 0);
+    const kinds = ["heavy", "normal", "splitter"].filter((id) => id === "normal" || isUnlocked(state, id));
+    return kinds.reduce((a, b) => ln(b) > ln(a) ? b : a);
+  }
+
   // src/game/kinds.ts
   var SPECIALS = ["heavy", "collector", "splitter"];
   var KIND_IDS = ["normal", ...SPECIALS];
@@ -1981,16 +2017,6 @@ dialog button.quiet{background:none;color:#ff8a80}
     for (const other of SPECIALS) if (other !== id) state[other] += Math.min(0, Math.max(-state[other], normalBalls(state)));
     if (state.mix === "playing") state.refill = 0;
     state.mixes[state.mix] = { heavy: state.heavy / balls, collector: state.collector / balls, splitter: state.splitter / balls };
-  }
-  var TOO_WEAK = 1 / 3;
-  function suggestedAway(state) {
-    const top = Math.max(...KIND_IDS.map((id) => lnBallStrength(state.ballLevels[id])));
-    const strength = (id) => Math.exp(lnBallStrength(state.ballLevels[id]) - top);
-    const heavy = strength("heavy") * HEAVY.damage * HEAVY.speed;
-    const splitter = isUnlocked(state, "splitter") ? strength("splitter") : 0;
-    const best = Math.max(heavy, strength("normal"), splitter);
-    const collector = isUnlocked(state, "collector") && strength("collector") > best * TOO_WEAK ? 0.5 : 0;
-    return { heavy: heavy === best ? 1 - collector : 0, collector, splitter: splitter === best ? 1 - collector : 0 };
   }
   var IN_USE = 0.1;
   function kindsInUse(state) {
@@ -2189,7 +2215,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (!TIMELESS.includes(metric)) n = Math.max(5, Math.min(n, (PER_ROOM[metric] ?? 1) * REACH_OF_EIGHT_HOURS * roomsWithoutBuying(state, 8 * 3600)));
     return n < 50 ? Math.round(n) : Math.round(n / 10) * 10;
   }
-  function nextGoal(state, others, not = [], last) {
+  function nextGoal(state, others, not = [], last2) {
     const { done, skipped, again, aside } = state.goals;
     const sorts = new Set(others.filter((g) => !g.run).map(sortOf));
     const metrics = [...others, ...aside ? [aside] : []].map(metricOf);
@@ -2206,7 +2232,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
     const start2 = again * 5 % REPEATED.length;
     const turns = [...REPEATED.slice(start2), ...REPEATED.slice(0, start2)];
-    const repeated = pick(turns.filter((g) => !not.includes(g.id) && g.metric !== last)) ?? pick(turns) ?? GOALS[0];
+    const repeated = pick(turns.filter((g) => !not.includes(g.id) && g.metric !== last2)) ?? pick(turns) ?? GOALS[0];
     return { id: repeated.id, goal: askFor(state, repeated.metric), have: 0, again: true };
   }
   var tens = (n) => Math.ceil(n / 10 - 1e-9) * 10;
@@ -2387,9 +2413,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     const fresh3 = next.filter(canReplace).map((g) => ({ ...g, double: true }));
     goals.open = Array.from({ length: slotsOf(goals) }, (_, i) => goals.open[i] && !canReplace(goals.open[i]) ? goals.open[i] : fresh3.shift());
   }
-  function replace(state, slot, last) {
+  function replace(state, slot, last2) {
     const { open } = state.goals;
-    open[slot] = nextGoal(state, open.filter((_, i) => i !== slot), [], last);
+    open[slot] = nextGoal(state, open.filter((_, i) => i !== slot), [], last2);
     doubleFourth(state.goals);
   }
   function sharesFrom(raw) {
@@ -3158,15 +3184,15 @@ dialog button.quiet{background:none;color:#ff8a80}
       const size = 13 * Math.min(window.devicePixelRatio || 1, 2) / scale;
       const top = this.canvas.height / 2 / scale - ROOM_H / 2;
       const { layer } = state.walls[0];
-      let last = topEdge(layer + 1);
+      let last2 = topEdge(layer + 1);
       ctx.globalAlpha = Math.min(1, (0.75 - this.zoom) / 0.15);
       for (let zone = zoneOf(layer + 1); ; zone++) {
         const room = milestoneRoom(zone);
         const y = (topEdge(room - 1) + topEdge(room)) / 2;
         if (y + size * 0.7 > top) break;
-        if (y - last < size * 1.5) continue;
+        if (y - last2 < size * 1.5) continue;
         this.label(formatCount(room), ROOM_W / 2, -y, size);
-        last = y;
+        last2 = y;
       }
       ctx.globalAlpha = 1;
     }
@@ -3556,9 +3582,9 @@ dialog button.quiet{background:none;color:#ff8a80}
   // src/ui/steel-window.ts
   function steelRoomsText(room, stretches) {
     const parts2 = Array.from({ length: stretches }, (_, i) => {
-      const last = steelEndAfter(room, i + 1);
-      const first = i === 0 ? nextSteel(room) + 1 : last - STEEL_ROOMS + 1;
-      return first === last ? formatCount(last) : `${formatCount(first)} to ${formatCount(last)}`;
+      const last2 = steelEndAfter(room, i + 1);
+      const first = i === 0 ? nextSteel(room) + 1 : last2 - STEEL_ROOMS + 1;
+      return first === last2 ? formatCount(last2) : `${formatCount(first)} to ${formatCount(last2)}`;
     });
     return `${stretches === 1 && nextSteel(room) + 1 === steelEndAfter(room, 1) ? "room" : "rooms"} ${parts2.join(" and ")}`;
   }
@@ -3567,8 +3593,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     const { state } = game;
     const room = roomOf(state);
     state.steelSeen = true;
-    const last = steelEnd(room);
-    setText($("steel-rooms"), isSteel(room) ? `You are in steel walls now, until room ${formatCount(last)}.` : `Rooms ${formatCount(last - STEEL_ROOMS + 1)} to ${formatCount(last)} are made of steel.`);
+    const last2 = steelEnd(room);
+    setText($("steel-rooms"), isSteel(room) ? `You are in steel walls now, until room ${formatCount(last2)}.` : `Rooms ${formatCount(last2 - STEEL_ROOMS + 1)} to ${formatCount(last2)} are made of steel.`);
     setText($("steel-advice"), ballLevelsUnlocked(state) ? "Balls with many levels can still be faster than heavy balls with few. Compare the time per room before you change your mix." : isSteel(room) ? "Use more heavy balls until you are through, or take it slowly." : "Use more heavy balls in those rooms, or take it slowly. Zoom out to see them coming.");
     drawHud();
     persist();
@@ -3607,13 +3633,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     label.classList.toggle("steel", steel2);
     label.hidden = isUnlocked(state, "heavy") && !steel2 && !unlocked;
     if (!dialog2.open) return;
-    const last = steelEnd(room);
+    const last2 = steelEnd(room);
     const stretches = Math.max(1, breakerStretches(state));
     setText($("breaker-rooms"), steelRoomsText(room, stretches));
     $("breaker-tip").hidden = has;
     setText($("breaker-tip"), ballLevelsUnlocked(state) ? "Heavy balls do that already. But with few levels they can be slower than your best balls, also on steel." : "Heavy balls do that already, so it helps most if you keep normal balls or collectors.");
     $("breaker-status").hidden = !has;
-    setText($("breaker-status"), steel2 ? `It is working now, until you clear room ${formatCount(last)}${stretches > 1 ? ", and again in the next steel" : ""}.` : "You have it. It starts by itself when you reach the steel.");
+    setText($("breaker-status"), steel2 ? `It is working now, until you clear room ${formatCount(last2)}${stretches > 1 ? ", and again in the next steel" : ""}.` : "You have it. It starts by itself when you reach the steel.");
     const buy = $("breaker-buy");
     buy.hidden = has;
     buy.setAttribute("aria-disabled", String(!can));

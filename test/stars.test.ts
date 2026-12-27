@@ -39,6 +39,7 @@ test('a star is earned on screen and away, and not again after a new run', () =>
   }
   assert.deepEqual([roomOf(s), stars, starsLeft(s)], [122, 1, 1]);
   const away = at(119);
+  away.mixes.away = { heavy: 1, collector: 0, splitter: 0 };
   assert.equal(catchUp(away, 3600_000).stars, 1);
   assert.equal(starsLeft(away), 1);
 
