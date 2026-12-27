@@ -9,7 +9,7 @@ import { $, setText } from './dom.ts';
 import { drawHud, wallsBroken } from './hud.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
-import { steelRoomsText } from './steel-window.ts';
+import { openSteel, steelRoomsText } from './steel-window.ts';
 
 const dialog = $<HTMLDialogElement>('breaker');
 
@@ -33,7 +33,7 @@ export function drawBreaker(): void {
   const can = !has && state.tokens >= currentBreakerCost(state);
 
   const where = $<HTMLButtonElement>('where');
-  where.disabled = !unlocked;
+  where.disabled = !unlocked && !steel;
   where.classList.toggle('can', unlocked && can);
   where.classList.toggle('on', has);
   const label = $('walls');
@@ -66,7 +66,8 @@ export function setUpBreaker(): void {
     dialog.showModal();
     drawHud();
   };
-  $('where').addEventListener('click', open);
+  // It always opens what it is about.
+  $('where').addEventListener('click', () => (showBreaker(game.state) ? open() : openSteel()));
   $('new-breaker').addEventListener('click', open);
   $('breaker-buy').addEventListener('click', () => {
     if (!buyBreaker(game.state)) return;

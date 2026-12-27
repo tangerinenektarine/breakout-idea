@@ -61,6 +61,12 @@ let tab: 'mix' | 'levels' = 'mix';
 let fresh = false;
 
 interface Figure { id: string; value: number; text: string; /** Is a lower one better? */ low?: boolean }
+/** "2.4", or "1 in 10 nights" when that is less than one. */
+function giftsText(gifts: number): string {
+  const nights = gifts > 0 ? Math.round(1 / gifts) : 0;
+  return nights > 1 ? `1 in ${formatCount(nights)} nights` : gifts.toFixed(1).replace('.0', '');
+}
+
 /** What this mix does, as shown in the table. */
 function figures(state: GameState, away: boolean): Figure[] {
   if (away) {
@@ -71,7 +77,7 @@ function figures(state: GameState, away: boolean): Figure[] {
     return [
       { id: 'mix-income', value: ahead.tokens, text: format(ahead.tokens, state.unit) },
       { id: 'mix-room', value: ahead.rooms, text: formatCount(ahead.rooms) },
-      { id: 'mix-gifts', value: gifts, text: gifts.toFixed(1).replace('.0', '') },
+      { id: 'mix-gifts', value: gifts, text: giftsText(gifts) },
     ];
   }
   return [false, true].flatMap((boosted) => {
