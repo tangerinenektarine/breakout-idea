@@ -772,7 +772,8 @@ describe('on a phone', { concurrency: 3 }, () => {
       for (const id of ['longer', 'fourth']) {
         await tap(`#treat-${id}`);
         await tapAgain(`#treat-${id}`);
-        assert.equal(await page.getAttribute(`#treat-${id}`, 'aria-disabled'), 'true');
+        if (id === 'fourth') assert.ok(!(await page.isVisible('#treat-fourth')), 'you have it, so it leaves the list');
+        else assert.equal(await page.getAttribute(`#treat-${id}`, 'aria-disabled'), 'true');
       }
       assert.match(await text('#treat-longer .text'), /^Ready/);
       assert.equal(await text('#stars-left'), '3 stars');
@@ -1069,6 +1070,38 @@ describe('on a phone', { concurrency: 3 }, () => {
         assert.equal(await page.locator('.goal button:visible').count(), 0);
         const { goals } = await saved();
         assert.deepEqual([goals.done, goals.skipped, goals.swap], [['walls150'], ['onlyHeavy5'], false]);
+      });
+    }
+  });
+
+  test('stars swap a boost of this run for another, with two taps', () => withPhone({
+    save: gameAt(430, { ...seenAll, newRunSeen: true, runs: 1, furthest: 600, bonus: 3, perks: ['heavy', 'cheapTriple'], goals: { ...newGoals(), seen: true, runDone: 2 } }), width: 320, height: 568,
+  }, async ({ page, text, tap, tapAgain, saved }) => {
+    await tap('#stars-open');
+    await tap('#treat-swap');
+    assert.equal(await text('#perks-title'), 'Give up a boost');
+    await tap('#perks-swap button:nth-child(2)');
+    assert.match(await text('#perks-swap button:nth-child(2)'), /Tap again to give this up for 2 stars\.$/);
+    assert.equal((await saved()).starsSpent, 0);
+    await tapAgain('#perks-swap button:nth-child(2)');
+    assert.equal(await text('#perks-title'), 'Choose a boost');
+    assert.deepEqual([(await saved()).starsSpent, (await saved()).perks], [2, ['heavy']]);
+    assert.equal(await text('#perk-1 b'), 'Long nights', 'the other one of that pair');
+    await tapAgain('#perk-1');
+    assert.deepEqual((await saved()).perks, ['heavy', 'longDay']);
+    assert.ok(!(await page.isVisible('#new-perk')));
+  }));
+
+  test('who races through steel sees no steel breaker', async () => {
+    const save = gameAt(180, { ...seenAll, breakerSeen: false });
+    save.goals.open = [{ id: 'walls150', goal: 9999, have: 0, again: false }, { id: 'buy25', goal: 25, have: 0, again: false }, { id: 'onlyNormal10', goal: 10, have: 0, again: false }];
+    for (const [power, shown] of [[0, true], [400, false]] as const) {
+      const levels = { ...save.levels, power: save.levels.power + power };
+      await withPhone({ save: { ...save, levels } }, async ({ page, tap }) => {
+        assert.equal(await page.isVisible('#new-breaker'), shown);
+        assert.equal(await page.isVisible('#walls'), shown);
+        await tap('#stars-open');
+        assert.equal(await page.isVisible('#treat-breaker'), shown);
       });
     }
   });
