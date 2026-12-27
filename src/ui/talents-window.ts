@@ -89,9 +89,18 @@ function comesAfter(state: GameState, talent: Talent): number {
   return furthestRoom(state) >= room ? 0 : room;
 }
 
+/** Why this talent can't be chosen now. Empty when it can, or when it is chosen. */
+function missing(state: GameState, talent: Talent): string {
+  if (hasTalent(state, talent.id) || canChoose(state, talent)) return '';
+  const before = TALENTS.filter((t) => t.branch === talent.branch && t.step === talent.step - 1);
+  if (before.length > 0 && !before.some((t) => hasTalent(state, t.id))) return `after ${before.length === 1 ? before[0]!.name : 'the ultimate'}`;
+  return `you have ${formatCount(pointsLeft(state))}`;
+}
+
 function draw(): void {
   const { state } = game;
-  setText($('talent-points'), `${pointsText(pointsLeft(state))} to spend`);
+  $('talent-points').ariaLabel = `${pointsText(pointsLeft(state))} to spend`;
+  setText($('talent-points'), pointsText(pointsLeft(state)));
   const next = milestoneRoom(zoneOf(furthestRoom(state)));
   setText($('talent-next'), `Clear room ${formatCount(next)} for the next point.`);
   if (!branchOpen(state, branch)) branch = 'normal';
@@ -106,6 +115,13 @@ function draw(): void {
   const later = cards.filter(({ talent }) => talent.branch === branch).map(({ talent }) => comesAfter(state, talent)).filter((room) => room > 0);
   $('talents-later').hidden = later.length === 0;
   setText($('talents-later'), `More after room ${Math.min(...later)}.`);
+  for (const { branch: of, step, why } of pairs) {
+    const both = TALENTS.filter((t) => t.branch === of && t.step === step);
+    // When one is chosen, the points in it can go to the other.
+    const first = both.some((t) => hasTalent(state, t.id)) ? undefined : both[0];
+    const text = first ? missing(state, first) : '';
+    setText(why, text && `, ${text.startsWith('you') ? `${pointsText(talentCost(first!))}, ${text}` : text}`);
+  }
   for (const { talent, root, cost, text } of cards) {
     root.hidden = comesAfter(state, talent) > 0;
     const chosen = hasTalent(state, talent.id);
@@ -113,13 +129,18 @@ function draw(): void {
     root.setAttribute('aria-pressed', String(chosen));
     root.setAttribute('aria-disabled', String(!chosen && !can));
     root.classList.toggle('open', can);
-    setText(cost, chosen ? '✓ Chosen' : pointsText(talentCost(talent)));
+    // In a pair, the line above both says what is missing.
+    const why = talent.step < 3 ? missing(state, talent) : '';
+    setText(cost, chosen ? '✓ Chosen' : `${pointsText(talentCost(talent))}${why && `, ${why}`}`);
     setText(text, about[talent.id](state));
   }
 }
 
 const element = (tag: string, className: string, text = ''): HTMLElement =>
   Object.assign(document.createElement(tag), { className, textContent: text });
+
+/** The two that you choose from, with what is missing for them. */
+const pairs: { branch: Branch; step: number; why: HTMLElement }[] = [];
 
 function buildTree(): void {
   for (const branch of BRANCHES) {
@@ -129,7 +150,10 @@ function buildTree(): void {
       const box = element('div', 'ultimate');
       const pair = element('div', '');
       pair.append(first!, second!);
-      box.append(element('h3', '', title), pair);
+      const heading = element('h3', '', title);
+      const why = heading.appendChild(element('span', ''));
+      pairs.push({ branch, step, why });
+      box.append(heading, pair);
       return box;
     };
     $(`tree-${branch}`).append(...on(1), ...on(2), choice(3, 'Ultimate: choose one'), choice(4, 'Team: choose one'));

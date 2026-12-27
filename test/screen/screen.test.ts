@@ -650,6 +650,37 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
+  test('every talent that cannot be chosen says why, in readable text, and a branch needs little scrolling', async () => {
+    const contrast = (page: Page) => page.$$eval('#talents .talent', (all) => all.filter((e) => (e as HTMLElement).offsetHeight > 0).flatMap((e) => [...e.children].map((part) => {
+      const light = (color: string) => {
+        const [r, g, b] = color.match(/[\d.]+/g)!.map((v) => { const c = Number(v) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05;
+      };
+      const [a, b] = [light(getComputedStyle(part).color), light(getComputedStyle(e).backgroundColor)];
+      return getComputedStyle(e).opacity === '1' ? Math.max(a, b) / Math.min(a, b) : 0;
+    })));
+    await withPhone({ save: gameAt(845, { ...seenAll, heavy: 6, collector: 6, splitter: 6, talents: ['firstStrike'] }) }, async ({ page, text, tap }) => {
+      // How much there is to scroll depends on the font, so always the same one.
+      await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" }' });
+      await tap('#talents-open');
+      for (const branch of ['normal', 'heavy', 'collector', 'splitter']) {
+        await tap(`#branch-${branch}`);
+        assert.ok(Math.min(...await contrast(page)) >= 4.5, branch);
+        const scroll = await page.$eval('#talents', (e) => e.scrollHeight - e.clientHeight);
+        assert.ok(scroll <= 100, `${branch}: ${scroll} to scroll`);
+      }
+      await tap('#branch-normal');
+      assert.equal(await text('#talent-breakthrough .price'), '2 points, after Power hit');
+      assert.deepEqual(await page.locator('#tree-normal h3').allInnerTexts(), ['Ultimate: choose one, after Breakthrough', 'Team: choose one, after the ultimate']);
+    });
+    await withPhone({ save: gameAt(45, { ...seenAll, talents: ['powerHit'] }) }, async ({ page, text, tap }) => {
+      await tap('#talents-open');
+      assert.equal(await text('#talent-points'), '1 point');
+      assert.equal(await text('#talent-breakthrough .price'), '2 points, you have 1');
+      assert.deepEqual(await page.locator('#tree-normal h3').first().innerText(), 'Ultimate: choose one, after Breakthrough');
+    });
+  });
+
   test('talents are announced a little after the first kind of balls, chosen with a tap, and kept', async () => {
     await withPhone({ save: gameAt(20) }, async ({ page }) => {
       assert.ok(!(await page.isVisible('#new-talents')));
@@ -660,12 +691,12 @@ describe('on a phone', { concurrency: 3 }, () => {
       const dot = () => page.isVisible('#talents-open .badge');
       assert.equal(await dot(), true);
       await tap('#new-talents');
-      assert.equal(await text('#talent-points'), '6 points to spend');
+      assert.equal(await text('#talent-points'), '6 points');
       assert.equal(await text('#talent-next'), 'Clear room 300 for the next point.');
       await page.dispatchEvent('#talent-breakthrough', 'click'); // not open yet
       assert.equal(await chosen('breakthrough'), 'false');
       for (const id of ['powerHit', 'breakthrough', 'longBoost']) await tap(`#talent-${id}`);
-      assert.equal(await text('#talent-points'), '0 points to spend');
+      assert.equal(await text('#talent-points'), '0 points');
       await tap('#talents-close');
       assert.match(await text('#boost .what'), /120 s$/);
       assert.ok(!(await page.isVisible('#new-talents')));
@@ -677,7 +708,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.deepEqual([await chosen('longBoost'), await chosen('company')], ['false', 'true']);
       assert.deepEqual((await saved()).talents, ['powerHit', 'breakthrough', 'company']);
       await tap('#talent-powerHit');
-      assert.equal(await text('#talent-points'), '6 points to spend');
+      assert.equal(await text('#talent-points'), '6 points');
       await tap('#branch-heavy');
       assert.ok(!(await page.isVisible('#talent-powerHit')));
       for (const id of ['firstStrike', 'steelDrill', 'giant']) await tap(`#talent-${id}`);
@@ -1894,7 +1925,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.equal(await page.locator('#talents .tabs button:visible').count(), 4);
       for (const kind of ['normal', 'heavy', 'collector', 'splitter']) {
         await tap(`#branch-${kind}`);
-        assert.equal(await page.innerText(`#tree-${kind} h3`), 'Ultimate: choose one');
+        assert.match(await page.innerText(`#tree-${kind} h3`), /^Ultimate: choose one/);
         assert.deepEqual(await outside('#talents'), []);
       }
       await tap('#talents-close');
