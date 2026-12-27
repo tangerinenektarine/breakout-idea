@@ -54,6 +54,7 @@ export function openSurprise(state: GameState): { id: Surprise; tokens: number }
   const id = state.surprise;
   if (!id) return null;
   state.surprise = state.gifts.shift() ?? null;
+  state.surpriseMet = true;
   tally(state, 'gift');
   if (id === 'star') {
     addFoundStar(state);

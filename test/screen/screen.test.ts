@@ -537,6 +537,34 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal((await saved()).levels.power, power + 1);
   }));
 
+  test('how to play fits on one screen in room 1, and explains only what you have met', async () => {
+    const small = { width: 320, height: 568 };
+    await withPhone(small, async ({ page, text, tap }) => {
+      await tap('#menu-open');
+      await tap('#how-to>summary');
+      assert.match(await text('#how-to>p'), /^Hits pay tokens\. .* up to 8 hours when you are away\.$/);
+      assert.ok(await page.$eval('#menu', (e) => e.scrollHeight <= e.clientHeight), 'without scrolling');
+      const headings = await page.locator('#how-to details>summary:visible').allInnerTexts();
+      assert.deepEqual(headings, ['Walls', 'Upgrades']);
+      const all = (await page.$$eval('#how-to p:not([hidden])', (ps) => ps.map((p) => p.textContent))).join(' ');
+      assert.doesNotMatch(all, /steel|golden|heavy|collector|splitter|star|goal|gift|new run|smash|night/i);
+      await tap('#help-walls>summary');
+      await tap('#help-upgrades>summary');
+      assert.ok(!(await page.isVisible('#help-walls p')), 'one part at a time');
+    });
+    await withPhone({ save: gameAt(330, { ...seenAll, runs: 1, furthest: 330, surpriseMet: true, goldenSeen: true }), ...small }, async ({ page, tap }) => {
+      await tap('#menu-open');
+      await tap('#how-to>summary');
+      assert.equal(await page.locator('#how-to details>summary:visible').count(), 6);
+      assert.equal(await page.locator('#how-to p[hidden]').count(), 0, 'every rule can be found');
+      for (const part of ['walls', 'upgrades', 'balls', 'goals', 'away', 'run']) {
+        await tap(`#help-${part}>summary`);
+        assert.ok(await page.isVisible(`#help-${part} p`), part);
+        assert.equal(await page.$eval('#menu', (e) => e.scrollWidth - e.clientWidth), 0);
+      }
+    });
+  });
+
   test('steel walls are announced after room 100, explained once, and named in their rooms', async () => {
     await withPhone({ save: gameAt(90, { heavySeen: true, collectorSeen: true, splitterSeen: true }) }, async ({ page }) => {
       assert.ok(!(await page.isVisible('#new-steel')));

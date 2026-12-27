@@ -40,7 +40,7 @@ const effect: Record<UpgradeId, (level: number) => string> = {
   nightPay: more('nightPay'),
 };
 /** From this level on, Payout shows how far away its next jump is. Before that, new players see what a level does. */
-const SAY_JUMP_FROM = 10;
+export const SAY_JUMP_FROM = 10;
 
 /** How many levels a held button buys at once, after this many times. */
 const heldBuys = (times: number): number => (times < 15 ? 1 : times < 30 ? 3 : times < 45 ? 10 : 50);
