@@ -660,12 +660,14 @@ describe('on a phone', { concurrency: 3 }, () => {
       return getComputedStyle(e).opacity === '1' ? Math.max(a, b) / Math.min(a, b) : 0;
     })));
     await withPhone({ save: gameAt(845, { ...seenAll, heavy: 6, collector: 6, splitter: 6, talents: ['firstStrike'] }) }, async ({ page, text, tap }) => {
+      // How much there is to scroll depends on the font, so always the same one.
+      await page.addStyleTag({ content: 'body { font-family: "Liberation Sans" }' });
       await tap('#talents-open');
       for (const branch of ['normal', 'heavy', 'collector', 'splitter']) {
         await tap(`#branch-${branch}`);
         assert.ok(Math.min(...await contrast(page)) >= 4.5, branch);
         const scroll = await page.$eval('#talents', (e) => e.scrollHeight - e.clientHeight);
-        assert.ok(scroll <= (process.env.WIDE ? 200 : 100), `${branch}: ${scroll} to scroll`);
+        assert.ok(scroll <= 100, `${branch}: ${scroll} to scroll`);
       }
       await tap('#branch-normal');
       assert.equal(await text('#talent-breakthrough .price'), '2 points, after Power hit');
