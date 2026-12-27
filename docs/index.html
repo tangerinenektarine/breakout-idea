@@ -86,6 +86,7 @@ button.level{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:3px 
 .buy.can{background:var(--can);color:var(--can-text)}
 .buy.can .fill{display:none}
 #boost{grid-column:1/-1;min-height:52px}
+#no-boost{grid-column:1/-1;margin:0;color:var(--soft);font-size:14px;line-height:28px;text-align:center;white-space:nowrap}
 #boost.can:not(.on){background:var(--triple);color:var(--triple-text)}
 #boost.can:not(.on) .coin{--coin:#fff6d6;--coin-edge:#8f2c4d}
 #boost.can.calm:not(.on){background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px var(--triple)}
@@ -4216,6 +4217,21 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawHud();
     return false;
   });
+  var noBoost = document.createElement("p");
+  noBoost.id = "no-boost";
+  noBoost.textContent = "Triple speed needs normal balls";
+  $("shop").append(noBoost);
+  var fingers = /* @__PURE__ */ new Set();
+  $("shop").addEventListener("pointerdown", (e) => fingers.add(e.pointerId));
+  for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, (e) => fingers.delete(e.pointerId));
+  window.addEventListener("blur", () => fingers.clear());
+  var boostShown = null;
+  function showBoost(show) {
+    if (show === boostShown || boostShown !== null && (fingers.size > 0 || document.querySelector("dialog[open]"))) return;
+    boostShown = show;
+    boostButton.root.hidden = !show;
+    noBoost.hidden = show;
+  }
   var canStillBoost = (state) => buyerWorks(state) && boostFits(state) && normalBalls(state) > 0;
   function letBuyerBuy() {
     const { state } = game;
@@ -4278,6 +4294,9 @@ dialog button.quiet{background:none;color:#ff8a80}
       const maxed = isMaxed(state, id);
       drawButton(ui, maxed ? null : nextCost(state, id), maxed ? effect[id](level) : level >= (JUMPS[id]?.from ?? Infinity) ? effect[id](level) : `${effect[id](level)} → ${effect[id](level + 1)}`);
     }
+    const normal = normalBalls(state);
+    const canBoost = normal > 0;
+    if (!canBoost) buttonOf("boostHits").classList.remove("can");
     for (const { id, after } of UPGRADES) if (after) {
       const here = isMaxed(state, after);
       buttonOf(id).hidden = !here;
@@ -4338,8 +4357,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawHint(news !== "");
     const left = Math.ceil(boostTimeLeft(state));
     const full = Math.round(BOOST_SECONDS / boostDrain(state));
-    const normal = normalBalls(state);
-    const canBoost = normal > 0;
+    showBoost(canBoost || boosting);
     boostButton.root.classList.toggle("on", boosting);
     const cost = currentBoostCost(state);
     const pays = boostEarns(state) > cost;
@@ -4670,24 +4688,24 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/ui/gestures.ts
   function watchZoom(area, zoomBy) {
-    const fingers = /* @__PURE__ */ new Map();
+    const fingers2 = /* @__PURE__ */ new Map();
     const spread = () => {
-      const [a, b] = [...fingers.values()];
+      const [a, b] = [...fingers2.values()];
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
     };
     area.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse" || fingers.size >= 2) return;
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (e.pointerType === "mouse" || fingers2.size >= 2) return;
+      fingers2.set(e.pointerId, { x: e.clientX, y: e.clientY });
     });
     window.addEventListener("pointermove", (e) => {
-      if (!fingers.has(e.pointerId)) return;
+      if (!fingers2.has(e.pointerId)) return;
       const before3 = spread();
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      fingers2.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const after = spread();
       if (before3 > 10 && after > 10) zoomBy((after / before3) ** 2);
     });
     for (const type of ["pointerup", "pointercancel"]) {
-      window.addEventListener(type, (e) => fingers.delete(e.pointerId));
+      window.addEventListener(type, (e) => fingers2.delete(e.pointerId));
     }
     area.addEventListener("wheel", (e) => {
       e.preventDefault();
