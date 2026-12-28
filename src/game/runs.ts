@@ -1,5 +1,5 @@
 /** New run: start again from room 1, in exchange for a permanent bonus on all tokens earned. */
-import { ballCountAt, NEW_RUN_ROOM, runBonus, runPower } from './balance.ts';
+import { ballCountAt, EARLY_RUN, NEW_RUN_ROOM, runBonus, runPower } from './balance.ts';
 import { collectAllGoals, startRunGoals } from './goals.ts';
 import { useMix } from './kinds.ts';
 import { breakerStretches } from './shop.ts';
@@ -17,15 +17,21 @@ export function nextPower(state: GameState): number {
   return Math.max(state.carried, runPower(roomOf(state)));
 }
 
-/** Only when it makes the bonus bigger, so there is never a reason to do it again and again. */
+/** The first one is about getting far. After that it is the player's choice, but an early one pays little. */
 export function canStartNewRun(state: GameState): boolean {
-  return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
+  return roomOf(state) >= roomForNewRun(state);
 }
 
-/** Which room to clear, as the player counts them, before a new run gives a bigger bonus than `bonus`. */
-export function roomForMoreThan(bonus: number): number {
-  let room = NEW_RUN_ROOM;
-  while (runBonus(room) <= bonus) room += 1;
+/** Which room to clear, as the player counts them, before a new run is possible. */
+export function roomForNewRun(state: GameState): number {
+  if (state.runs === 0) return NEW_RUN_ROOM;
+  return Math.min(state.startedAt + EARLY_RUN.rooms, Math.max(NEW_RUN_ROOM, state.furthest + 1));
+}
+
+/** And which one past the old record gives a bigger bonus. */
+export function roomForBonus(state: GameState): number {
+  let room = Math.max(NEW_RUN_ROOM, state.furthest + 1);
+  while (runBonus(room) <= state.bonus) room += 1;
   return room;
 }
 

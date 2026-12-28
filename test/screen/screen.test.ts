@@ -1452,8 +1452,8 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#menu-open');
     assert.match(await text('#menu-run'), /^Run 2: ×3 tokens, ×5(\.\d)? power\. Record: room 31\d\.$/);
     await tap('#run-open');
-    assert.match(await text('#run-wait'), /^Not yet: clear room 3\d\d first$/);
-    assert.equal(await text('#run-what'), 'Then a new run gives more than you have now: ×3 tokens and ×5 power.');
+    assert.match(await text('#run-wait'), /^Not yet: clear \d\d\d more rooms first$/);
+    assert.equal(await text('#run-what'), 'Then you can start over whenever you want.');
     assert.match(await text('#run-goals'), /^You would get now/);
     assert.ok(!(await page.isVisible('#run-start')) && !(await page.isVisible('#run-bonus')));
   }));
@@ -1473,7 +1473,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await tap('#menu-open');
     assert.ok(!(await page.isVisible('#workshop-open')), 'not before that');
     await tap('#run-open');
-    assert.match(await text('#run-goals'), /^You get\s+\d\d keystones for the workshop\. One more for room 12\d\d\.\s+Up to 12 boosts\. Each is a choice of two\.\s+Four goals/);
+    assert.match(await text('#run-goals'), /^You get\s+\d\d keystones for the workshop\. Next: room 12\d\d\.\s+Up to 12 boosts\. Each is a choice of two\.\s+Four goals/);
     await tap('#run-start');
     await tapAgain('#run-start');
     assert.ok(await page.isVisible('#workshop'));
@@ -1655,14 +1655,31 @@ describe('on a phone', { concurrency: 3 }, () => {
     }
   });
 
-  test('New run fits, with its title on one line, when it can start and when it cannot', async () => {
-    for (const bonus of [3.4, 123.4]) await withPhone({
-      save: gameAt(1300, { ...seenAll, bonus, carried: 40, runs: 9, furthest: 9000, keystones: 900, takeBack: true, workshop: tools({ strong: 3 }), workshopSeen: true, newRunSeen: true, breaker: 1320, perks: ['heavy'] }), width: 320, height: 568,
+  test('a new run before the old record says what waiting would give, and leaves the bonus as it is', () => withPhone({
+    save: gameAt(870, { ...seenAll, bonus: 8.5, carried: 9.7, runs: 3, furthest: 2000, keystones: 40, workshopSeen: true, newRunSeen: true }),
+  }, async ({ page, text, tap, tapAgain, saved }) => {
+    assert.ok(!(await page.isVisible('#new-run')), 'not announced');
+    await tap('#menu-open');
+    await tap('#run-open');
+    assert.ok(!(await page.isVisible('#run-bonus')) && !(await page.isVisible('#run-wait')));
+    assert.equal(await text('#run-what'), 'An early run: tokens stay at ×8.5 and power at ×9.7.');
+    assert.match(await text('#run-goals'), /^You get\s+1 keystone for the workshop\./);
+    assert.match(await text('#run-hint'), /^Clear room 20\d\d for \d\d keystones and a bigger bonus\.$/);
+    await tap('#run-start');
+    await tapAgain('#run-start');
+    assert.equal(await text('#workshop-left'), '41');
+    const { bonus, carried, furthest, runs } = await saved();
+    assert.deepEqual([bonus, carried, furthest, runs], [8.5, 9.7, 2000, 4]);
+  }));
+
+  test('New run fits, with its title on one line, when it can start, when that is early and when it cannot', async () => {
+    for (const [room, furthest, bonus] of [[1300, 900, 3.4], [1300, 9000, 22.6], [280, 9000, 122.6]] as const) await withPhone({
+      save: gameAt(room, { ...seenAll, bonus, carried: 40, runs: 9, furthest, keystones: 900, takeBack: true, workshop: tools({ strong: 3 }), workshopSeen: true, newRunSeen: true, breaker: room + 20, perks: ['heavy'] }), width: 320, height: 568,
     }, async ({ page, tap }) => {
       await tap('#menu-open');
       await tap('#run-open');
-      assert.equal(await page.isVisible('#run-start'), bonus < 100);
-      assert.equal(await page.isVisible('#run-wait'), bonus > 100);
+      assert.equal(await page.isVisible('#run-start'), room > 300);
+      assert.equal(await page.isVisible('#run-wait'), room < 300);
       assert.deepEqual(await page.$eval('#run', (e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]), [0, 0]);
       assert.ok(await page.$eval('#run-title', (e) => (e as HTMLElement).offsetHeight < 30 && e.scrollWidth <= e.clientWidth));
     });

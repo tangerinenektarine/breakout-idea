@@ -3,7 +3,7 @@
  * what they buy stays for good. The tuning is in balance.ts.
  */
 import {
-  BALL_LEVELS_ROOM, DEEP, expectedBallLevel, expectedLevels, FAST_TRACK, HUNTERS, KEYSTONES, NIGHT_BUYER_FROM, OLD_RUNS, SHORTCUT, STRONG, type ToolId, toolCost, toolsCost, UPGRADES, wallHealth, WORKSHOP, WORKSHOP_RUNS,
+  BALL_LEVELS_ROOM, DEEP, EARLY_RUN, expectedBallLevel, expectedLevels, FAST_TRACK, HUNTERS, KEYSTONES, NIGHT_BUYER_FROM, OLD_RUNS, SHORTCUT, STRONG, type ToolId, toolCost, toolsCost, UPGRADES, wallHealth, WORKSHOP, WORKSHOP_RUNS,
 } from './balance.ts';
 import { KIND_IDS, normalBalls, useMix } from './kinds.ts';
 import { breakerStretches, buyUpgrade, isOpen, levelBall, nextBallLevelCost, nextCost } from './shop.ts';
@@ -30,14 +30,24 @@ function stonesFor(start: number, rooms: number, record: number): number {
   return Math.floor(worth(rooms) - worth(start) + (KEYSTONES.record - 1) * past + 1e-9);
 }
 
+/** Would a new run now end this one before the old record? */
+export const isEarly = (state: GameState): boolean => state.runs > 0 && roomOf(state) <= state.furthest;
+
+/** What a new run would give after so many rooms. An early one gives a part, but always something once it is possible. */
+export function keystonesAt(state: GameState, rooms: number): number {
+  const all = stonesFor(state.startedAt, rooms, state.furthest);
+  if (state.runs === 0 || rooms > state.furthest) return all;
+  return Math.max(rooms - state.startedAt >= EARLY_RUN.rooms ? 1 : 0, Math.floor(all * EARLY_RUN.part + 1e-9));
+}
+
 /** The keystones that a new run would give now. */
-export const nextKeystones = (state: GameState): number => stonesFor(state.startedAt, roomOf(state), state.furthest);
+export const nextKeystones = (state: GameState): number => keystonesAt(state, roomOf(state));
 
 /** Which room to clear, as the player counts them, for one more. */
 export function nextKeystoneRoom(state: GameState): number {
   const have = nextKeystones(state);
   let room = roomOf(state) + 1;
-  while (stonesFor(state.startedAt, room, state.furthest) <= have) room += 1;
+  while (keystonesAt(state, room) <= have) room += 1;
   return room;
 }
 

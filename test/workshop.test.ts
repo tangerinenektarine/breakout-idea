@@ -12,7 +12,7 @@ import { isMilestone } from '../src/game/zones.ts';
 import { helpers } from '../src/game/talents.ts';
 import { NORMAL, withMix } from '../src/game/kinds.ts';
 import {
-  buyByItself, buyTool, canBuyTool, fastTrack, giftTeam, keystonesLeft, nextKeystoneRoom, nextKeystones, nextToolCost, oldKeystones, SHELVES, shortcutRooms, softForce, takeShortcut, TOOLS,
+  buyByItself, buyTool, canBuyTool, fastTrack, giftTeam, keystonesAt, keystonesLeft, nextKeystoneRoom, nextKeystones, nextToolCost, oldKeystones, SHELVES, shortcutRooms, softForce, takeShortcut, TOOLS,
 } from '../src/game/workshop.ts';
 import { play, switchForSteel } from '../scripts/player.ts';
 
@@ -25,19 +25,29 @@ function later(rooms: number, change: Partial<GameState> = {}): GameState {
 }
 const workshop = (levels: Partial<Record<ToolId, number>>): GameState['workshop'] => ({ ...newGame(0).workshop, ...levels });
 
-test('every 100 rooms give keystones, before the old record too, and far more after it', () => {
+test('every 100 rooms past the old record give keystones, and every 300 before it', () => {
   const at = (rooms: number): number => nextKeystones(later(rooms, { furthest: 3000 }));
-  for (let rooms = 1200; rooms <= 4000; rooms += 100) assert.ok(at(rooms) > at(rooms - 100), `room ${rooms}`);
+  for (let rooms = 1200; rooms <= 3000; rooms += 100) assert.ok(at(rooms) > at(rooms - 300), `room ${rooms}`);
   for (let rooms = 300; rooms < 5000; rooms += 100) assert.ok(nextKeystones(later(rooms + 100, { furthest: rooms })) - nextKeystones(later(rooms, { furthest: rooms })) >= 3, `past ${rooms}`);
   assert.ok(at(3100) - at(3000) > 8 * (at(3000) - at(2900)));
 });
 
+test('a run that ends before the old record gives a third, and at least one keystone', () => {
+  const at = (rooms: number, change: Partial<GameState> = {}): number => nextKeystones(later(rooms, { furthest: 2000, ...change }));
+  assert.deepEqual([299, 300, 870, 1400, 2000].map((rooms) => at(rooms)), [0, 1, 1, 3, 5]);
+  assert.equal(at(2001), keystonesAt(later(870, { furthest: 2000 }), 2001));
+  assert.ok(at(2001) >= 17, 'all of them past the record');
+  assert.equal(at(300, { runs: 0, furthest: 0 }), 10, 'the first run is never early');
+  assert.equal(at(1100, { startedAt: 1000 }), 0, 'skipped rooms do not count');
+});
+
 test('the room of the next keystone is right', () => {
-  for (const rooms of [310, 599, 600, 731, 2500]) {
-    const s = later(rooms);
+  for (const [rooms, furthest] of [[610, 600], [731, 600], [2500, 600], [310, 3000], [1200, 3000]] as const) {
+    const at = (n: number): GameState => later(n, { furthest });
+    const s = at(rooms);
     const next = nextKeystoneRoom(s);
-    assert.equal(nextKeystones(later(next)), nextKeystones(s) + 1);
-    assert.equal(nextKeystones(later(next - 1)), nextKeystones(s));
+    assert.equal(nextKeystones(at(next)), nextKeystones(s) + 1);
+    assert.equal(nextKeystones(at(next - 1)), nextKeystones(s));
   }
 });
 
@@ -55,7 +65,11 @@ test('starting over again and again gives fewer keystones than going on, and get
     style: 'cheapest', mix: switchForSteel, goals: true, newRun: (s) => s.runs === 0 ? roomOf(s) >= 340 : roomOf(s) >= enough * s.furthest,
     workshop: (s) => (s.workshop.shortcut * 2 <= s.workshop.fastTrack ? 'shortcut' : 'fastTrack'),
   }).state;
-  const [rushed, patient] = [far(1.01), far(1.8)];
+  const [early, rushed, patient] = [far(0), far(1.01), far(1.8)];
+  // With those of the run they are in, because the patient one is far in it.
+  const all = (s: GameState): number => s.keystones + nextKeystones(s);
+  assert.ok(early.runs > 100, `${early.runs} runs, each as short as possible`);
+  assert.ok(all(early) < all(patient) / 2, `${all(early)} and ${all(patient)}`);
   assert.ok(rushed.runs > 3 * patient.runs, `${rushed.runs} and ${patient.runs} runs`);
   assert.ok(patient.keystones > rushed.keystones, `${patient.keystones} and ${rushed.keystones}`);
   assert.ok(patient.furthest > rushed.furthest);
