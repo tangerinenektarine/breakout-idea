@@ -207,7 +207,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p data-met="run">After room 300, walls get tougher faster than you do. With the power you carry over from a new run you race through them.</p>
 <p data-met="run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose a boost for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run.</p>
 <p data-met="later">A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
-<p data-met="later">Every new run also gives <b>keystones</b> for the rooms you cleared, and ten times as many for rooms past your old record. Spend them in the workshop, for good.</p>
+<p data-met="later">Every new run also gives <b>keystones</b> for the rooms you cleared, and ten times as many for rooms past your old record. You can also start over sooner, after 300 rooms, but a run that ends before your record gives only a third. Spend them in the workshop, for good.</p>
 </details>
 </details>
 <button id="sound" type="button" class="row"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5v5h3.5L10 16.5V3.5L5.5 7.5z" fill="currentColor"/><path class="on" d="M14 7a4.5 4.5 0 0 1 0 6M16.8 4a8.5 8.5 0 0 1 0 12"/><path class="off" d="M14.5 7.5l5 5M19.5 7.5l-5 5"/></svg>Sound<span class="state"></span></button>
@@ -218,11 +218,11 @@ dialog button.quiet{background:none;color:#ff8a80}
 </dialog>
 <dialog id="run" aria-labelledby="run-title">
 <div class="top"><h2 id="run-title" tabindex="-1" autofocus>New run</h2><div class="big"><span class="coin"></span><span id="run-bonus"></span><span class="unit">tokens</span></div><button id="run-close" type="button" class="cross" aria-label="Close"></button></div>
-<div id="run-wait"><b>Not yet: clear room <span id="run-room"></span> first</b><div class="bar"><span></span></div></div>
+<div id="run-wait"><b>Not yet: clear <span id="run-left"></span> first</b><div class="bar"><span></span></div></div>
 <p id="run-what"></p>
 <div id="run-goals"><b id="run-get"></b>
 <ul>
-<li id="run-stones"><svg class="stone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18l-4 18H7z"/></svg><span><b id="run-stones-now"></b> for the workshop<span id="run-stones-back"></span>. One more for room <span id="run-stones-next"></span>.</span></li>
+<li id="run-stones"><svg class="stone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18l-4 18H7z"/></svg><span><b id="run-stones-now"></b> for the workshop<span id="run-stones-back"></span>. Next: room <span id="run-stones-next"></span>.</span></li>
 <li><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 2.5L5 12.5h5.5l-1 7 7.5-10h-5.5z"/></svg><span><b>Up to <span id="run-most"></span> boosts</b><span id="run-examples">, such as harder hits or cheaper upgrades</span>. Each is a choice of <span id="run-choices"></span>.</span></li>
 <li><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><span><b>Four goals</b>, with a star for room <span id="run-record"></span>.</span></li>
 </ul></div>
@@ -230,7 +230,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p><b>You go back</b> to room <span id="run-from"></span>, and lose your tokens, upgrades<span id="run-boosts">, boosts of this run</span> and ball levels.</p>
 <p><b>You keep</b> your stars, goals, talents, mixes, kinds of balls and record.<span id="run-breaker"> Your steel breaker waits for the first steel walls.</span></p>
 </div>
-<p id="run-hint">This is only a small step up. Play further first to get much more.</p>
+<p id="run-hint">Only a small step up. Play further first to get much more.</p>
 <button id="run-start" type="button">Start a new run</button>
 </dialog>
 <dialog id="workshop" aria-labelledby="workshop-title">
@@ -640,6 +640,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     return Math.floor(10 * RUN_POWER.start * (rooms / NEW_RUN_ROOM) ** RUN_POWER.curve + 1e-9) / 10;
   }
   var KEYSTONES = { worth: 0.2, per: 100, curve: 1.5, record: 10 };
+  var EARLY_RUN = { rooms: 300, part: 1 / 3 };
   var WORKSHOP_RUNS = 2;
   var OLD_RUNS = 10;
   var WORKSHOP = {
@@ -933,11 +934,17 @@ dialog button.quiet{background:none;color:#ff8a80}
     const past = Math.max(0, worth(rooms) - worth(Math.max(start2, record)));
     return Math.floor(worth(rooms) - worth(start2) + (KEYSTONES.record - 1) * past + 1e-9);
   }
-  var nextKeystones = (state) => stonesFor(state.startedAt, roomOf(state), state.furthest);
+  var isEarly = (state) => state.runs > 0 && roomOf(state) <= state.furthest;
+  function keystonesAt(state, rooms) {
+    const all = stonesFor(state.startedAt, rooms, state.furthest);
+    if (state.runs === 0 || rooms > state.furthest) return all;
+    return Math.max(rooms - state.startedAt >= EARLY_RUN.rooms ? 1 : 0, Math.floor(all * EARLY_RUN.part + 1e-9));
+  }
+  var nextKeystones = (state) => keystonesAt(state, roomOf(state));
   function nextKeystoneRoom(state) {
     const have = nextKeystones(state);
     let room = roomOf(state) + 1;
-    while (stonesFor(state.startedAt, room, state.furthest) <= have) room += 1;
+    while (keystonesAt(state, room) <= have) room += 1;
     return room;
   }
   function oldKeystones(runs, record) {
@@ -2469,11 +2476,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     return Math.max(state.carried, runPower(roomOf(state)));
   }
   function canStartNewRun(state) {
-    return roomOf(state) >= NEW_RUN_ROOM && nextBonus(state) > state.bonus;
+    return roomOf(state) >= roomForNewRun(state);
   }
-  function roomForMoreThan(bonus) {
-    let room = NEW_RUN_ROOM;
-    while (runBonus(room) <= bonus) room += 1;
+  function roomForNewRun(state) {
+    if (state.runs === 0) return NEW_RUN_ROOM;
+    return Math.min(state.startedAt + EARLY_RUN.rooms, Math.max(NEW_RUN_ROOM, state.furthest + 1));
+  }
+  function roomForBonus(state) {
+    let room = Math.max(NEW_RUN_ROOM, state.furthest + 1);
+    while (runBonus(room) <= state.bonus) room += 1;
     return room;
   }
   function startNewRun(state) {
@@ -4962,18 +4973,20 @@ dialog button.quiet{background:none;color:#ff8a80}
   function draw3() {
     const { state } = game;
     const can = canStartNewRun(state);
+    const early2 = isEarly(state);
     const bonus = nextBonus(state);
     const record = formatCount(furthestRoom(state) + 1);
     setText($("run-bonus"), `×${bonus}`);
     $("run-wait").hidden = can;
-    $("run-bonus").parentElement.hidden = !can;
+    $("run-bonus").parentElement.hidden = !can || early2;
     if (!can) {
-      const room = roomForMoreThan(state.bonus);
-      setText($("run-room"), formatCount(room));
-      $("run-wait").querySelector(".bar span").style.transform = `scaleX(${Math.min(1, roomOf(state) / room)})`;
+      const room = roomForNewRun(state);
+      const left = room - roomOf(state);
+      setText($("run-left"), `${formatCount(left)} more ${left === 1 ? "room" : "rooms"}`);
+      $("run-wait").querySelector(".bar span").style.transform = `scaleX(${Math.max(0, 1 - left / (room - state.startedAt))})`;
     }
     setText($("run-get"), can ? "You get" : "You would get now");
-    setText($("run-what"), !can ? `Then a new run gives more than you have now: ×${state.bonus} tokens${state.carried > 1 ? ` and ×${state.carried} power` : ""}.` : state.runs === 0 ? `Race back to room ${record}${back}, and go further: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.` : `Get back to room ${record}${back}, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}.`);
+    setText($("run-what"), !can ? "Then you can start over whenever you want." : early2 ? `An early run: tokens stay at ×${state.bonus} and power at ×${state.carried}.` : state.runs === 0 ? `Race back to room ${record}${back}, and go further: you earn ${bonus} times the tokens and hit ${nextPower(state)} times as hard, for good.` : bonus === state.bonus ? `Get back to room ${record}${back}, and go further. Tokens stay at ×${bonus} for now: they grow a little further on.` : `Get back to room ${record}${back}, and go further. Tokens go from ×${state.bonus} to ×${bonus}, and power from ×${state.carried} to ×${nextPower(state)}.`);
     setText($("run-most"), String(MAX_PERKS));
     $("run-stones").hidden = state.runs === 0;
     $("run-examples").hidden = state.runs > 0;
@@ -4989,8 +5002,9 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("run-boosts").hidden = state.perks.length + notChosen === 0;
     setText($("run-boosts"), `, boosts of this run${notChosen > 0 ? ` (${notChosen} not chosen yet)` : ""}`);
     $("run-breaker").hidden = !hasBreaker(state);
-    $("run-hint").hidden = !can || (state.runs === 0 ? state.thinWalls : isRealStep(state));
-    setText($("run-hint"), state.runs === 0 ? "Without it, rooms take longer and longer from here on." : "This is only a small step up. Play further first to get much more.");
+    const further = early2 ? roomForBonus(state) : 0;
+    $("run-hint").hidden = !can || !early2 && (state.runs === 0 ? state.thinWalls : isRealStep(state));
+    setText($("run-hint"), state.runs === 0 ? "Without it, rooms take longer and longer from here on." : early2 ? `Clear room ${formatCount(further)} for ${stoneCount(keystonesAt(state, further))} and a bigger bonus.` : "Only a small step up. Play further first to get much more.");
     $("run-start").hidden = !can;
     setText($("run-start"), sure4 ? "Tap again. This can’t be undone" : "Start a new run");
   }

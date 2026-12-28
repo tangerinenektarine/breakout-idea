@@ -390,6 +390,12 @@ export function runPower(rooms: number): number {
  * is quick, so otherwise starting over again and again would be the best way to get them.
  */
 export const KEYSTONES = { worth: 0.2, per: 100, curve: 1.5, record: 10 };
+/**
+ * An early run ends before the old record. It is possible after so many rooms cleared in the run itself, so without
+ * those that Shortcut skips, and pays this part of the keystones, but at least one. With all of them, repeating short
+ * runs would be the best way to play.
+ */
+export const EARLY_RUN = { rooms: 300, part: 1 / 3 };
 /** From this many new runs on, keystones can be spent. */
 export const WORKSHOP_RUNS = 2;
 /** For players from before keystones: at most this many of their runs count. */

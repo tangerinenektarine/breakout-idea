@@ -4,7 +4,7 @@ import { NEW_RUN_ROOM, runBonus, wallHealth } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { isUnlocked, setKind, useMix } from '../src/game/kinds.ts';
 import { MAX } from '../src/game/numbers.ts';
-import { canStartNewRun, nextBonus, roomForMoreThan, startNewRun } from '../src/game/runs.ts';
+import { canStartNewRun, nextBonus, roomForBonus, roomForNewRun, startNewRun } from '../src/game/runs.ts';
 import { fromText, load, type Store, toText } from '../src/game/save.ts';
 import { buyUpgrade } from '../src/game/shop.ts';
 import { type Ball, catchUp, fastForward, incomePerSecond, step, syncBalls } from '../src/game/sim.ts';
@@ -61,18 +61,28 @@ test('a new run takes tokens, upgrades and rooms, and keeps the rest', () => {
   assert.equal(s.countedTo, 5);
 });
 
-test('another new run needs a bigger bonus', () => {
+test('another new run is possible after 300 rooms, and keeps the bonus before the old record', () => {
   const s = cleared(400);
   startNewRun(s);
-  const { bonus } = s;
-  const needed = roomForMoreThan(bonus);
-  assert.ok(needed > 400);
-  jumpToRoom(s, needed); // one room short of clearing it
-  assert.deepEqual([s.bonus, s.furthest], [bonus, 400], 'a jump in test mode keeps the bonus');
+  const { bonus, carried } = s;
+  assert.equal(roomForNewRun(s), 300);
+  jumpToRoom(s, 300); // one room short of clearing it
   assert.equal(canStartNewRun(s), false);
-  jumpToRoom(s, needed + 1);
-  assert.equal(canStartNewRun(s), true);
-  assert.ok(startNewRun(s) && s.bonus > bonus && s.runs === 2);
+  jumpToRoom(s, 301);
+  assert.ok(startNewRun(s));
+  assert.deepEqual([s.bonus, s.carried, s.furthest, s.runs, roomOf(s)], [bonus, carried, 400, 2, 0]);
+  const room = roomForBonus(s);
+  assert.ok(room > 400 && nextBonus(Object.assign(structuredClone(cleared(room)), { bonus })) > bonus);
+  jumpToRoom(s, 501);
+  assert.ok(startNewRun(s) && s.bonus > bonus && s.carried > carried && s.furthest === 500);
+});
+
+test('rooms that were skipped do not count for a new run, but passing the old record is always enough', () => {
+  const s = Object.assign(cleared(2000), { runs: 3, furthest: 5000, startedAt: 1800 });
+  assert.equal(roomForNewRun(s), 2100);
+  Object.assign(s, { furthest: 1900 });
+  assert.equal(roomForNewRun(s), 1901);
+  assert.ok(canStartNewRun(s));
 });
 
 test('the bonus is on everything earned, on screen and away, but not on tokens given', () => {
