@@ -955,14 +955,20 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   var workshopOpen = (state) => state.runs >= WORKSHOP_RUNS;
   var keystonesLeft = (state) => state.keystones - TOOLS.reduce((sum2, id) => sum2 + toolsCost(id, state.workshop[id]), 0);
-  var nextToolCost = (state, id) => state.workshop[id] >= WORKSHOP[id].maxLevel ? null : toolCost(id, state.workshop[id] + 1);
+  var shortcutPassed = (state) => shortcutRooms(state, WORKSHOP.shortcut.maxLevel) <= roomOf(state);
+  function nextToolLevel(state, id) {
+    let level = state.workshop[id] + 1;
+    if (id === "shortcut" && !shortcutPassed(state)) while (shortcutRooms(state, level) <= roomOf(state)) level += 1;
+    return level;
+  }
+  var nextToolCost = (state, id) => state.workshop[id] >= WORKSHOP[id].maxLevel ? null : toolsCost(id, nextToolLevel(state, id)) - toolsCost(id, state.workshop[id]);
   function canBuyTool(state, id) {
     const cost = nextToolCost(state, id);
-    return workshopOpen(state) && cost !== null && cost <= keystonesLeft(state);
+    return workshopOpen(state) && cost !== null && cost <= keystonesLeft(state) && !(id === "shortcut" && shortcutPassed(state));
   }
   function buyTool(state, id) {
     if (!canBuyTool(state, id)) return false;
-    state.workshop[id] += 1;
+    state.workshop[id] = nextToolLevel(state, id);
     return true;
   }
   function setWorkshop(state, raw) {
@@ -4819,7 +4825,10 @@ dialog button.quiet{background:none;color:#ff8a80}
   var about3 = {
     shortcut: (s, n, more2) => {
       const room = (level) => formatCount(shortcutRooms(s, level) + 1);
-      return `Runs start in room ${room(more2 ? n + 1 : n)}, with matching upgrades.${more2 && n > 0 ? ` Now: ${room(n)}.` : ""} Skipped rooms give no keystones.${more2 && shortcutRooms(s, n + 1) > roomOf(s) ? " You go there when you close this." : ""}`;
+      const now = n > 0 ? ` Now: ${room(n)}.` : "";
+      if (more2 && shortcutPassed(s)) return `You are past every room it can skip to. You can buy it at the start of your next run.${now}`;
+      const to = more2 ? nextToolLevel(s, "shortcut") : n;
+      return `Runs start in room ${room(to)}${to > n + 1 ? ` (${to - n} levels at once)` : ""}, with matching upgrades.${more2 ? now : ""} Skipped rooms give no keystones.${more2 ? " You go there when you close this." : ""}`;
     },
     fastTrack: (_s, n) => `All balls hit ${percent2(fastTrackForce(n + 1))} harder until near your record.${n > 0 ? ` Now: ${percent2(fastTrackForce(n))}.` : ""}`,
     buyer: (_s, n, more2) => !more2 ? "Buys all upgrades and ball levels while you play." : ["Buys Power by itself while you play. Tap Triple speed and it saves up for that.", "Also buys all other upgrades by itself.", "Also buys levels for the balls you use."][n],
@@ -4838,6 +4847,12 @@ dialog button.quiet{background:none;color:#ff8a80}
   };
   var before2 = null;
   var changed = () => before2 !== null && TOOLS.some((id) => game.state.workshop[id] !== before2[id]);
+  function returnPassed() {
+    const { state } = game;
+    if (!before2 || state.workshop.shortcut <= before2.shortcut || shortcutRooms(state) > roomOf(state)) return;
+    state.workshop.shortcut = before2.shortcut;
+    persist();
+  }
   var DOUBLE_TAP_MS = 500;
   var boughtAt = -Infinity;
   function note(state, spent) {
@@ -4879,6 +4894,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
   }
   function draw2() {
+    returnPassed();
     const { state } = game;
     setText($("workshop-left"), formatCount(keystonesLeft(state)));
     $("workshop-have").setAttribute("aria-label", `You have ${stoneCount(keystonesLeft(state))}`);
@@ -4954,6 +4970,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     });
     stayWhile("workshop", changed, () => nudge($("workshop-line")));
     dialog6.addEventListener("close", () => {
+      returnPassed();
       before2 = null;
       boughtAt = -Infinity;
       if (takeShortcut(game.state)) replaceGame(game.state);

@@ -517,7 +517,7 @@ describe('on a phone', { concurrency: 3 }, () => {
     await stays('run');
     await tap('#menu-open');
     await tap('#workshop-open');
-    await tap('#tool-shortcut');
+    await tap('#tool-fastTrack');
     await stays('workshop');
     await tap('#menu-open');
     await tap('#backup-open');
@@ -1510,19 +1510,39 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.equal((await saved()).takeBack, false);
   }));
 
-  test('a shortcut to a room behind you says nothing about going there', () => withPhone({
-    save: gameAt(700, { ...seenAll, runs: 2, furthest: 900, keystones: 40, workshopSeen: true }), width: 320, height: 568,
+  test('a shortcut to a room behind you cannot be bought', () => withPhone({
+    save: gameAt(880, { ...seenAll, runs: 2, furthest: 900, keystones: 40, workshopSeen: true }), width: 320, height: 568,
   }, async ({ page, text, tap }) => {
     await tap('#menu-open');
     await tap('#workshop-open');
-    assert.doesNotMatch(await text('#tool-shortcut'), /You go there/);
-    await tap('#tool-shortcut');
+    assert.match(await text('#tool-shortcut'), /You are past every room it can skip to\. You can buy it at the start of your next run\./);
+    assert.equal(await page.getAttribute('#tool-shortcut', 'aria-disabled'), 'true');
+    await page.locator('#tool-shortcut').click({ force: true });
+    assert.equal(await text('#workshop-left'), '40');
+    await page.waitForTimeout(550);
+    await tap('#tool-fastTrack');
     assert.equal(await text('#workshop-note'), 'Final when you close this.');
     await page.waitForTimeout(550);
     assert.equal(await shakes(page), 0);
     await page.touchscreen.tap(160, 3);
     assert.ok(await page.isVisible('#workshop'));
     assert.equal(await shakes(page, '#workshop-line'), 1, 'a tap next to it points at why it stays');
+  }));
+
+  test('Shortcut leaves out the rooms behind you, and gives its keystones back when the balls get past it first', () => withPhone({
+    // The first levels go to rooms 71 and 136, which are behind.
+    save: gameAt(194, { ...seenAll, runs: 2, furthest: 1000, keystones: 40, workshopSeen: true, levels: { ...newGame(0).levels, ...expectedLevels(400) } }), width: 320, height: 568,
+  }, async ({ page, text, tap, until, saved }) => {
+    await tap('#menu-open');
+    await tap('#workshop-open');
+    assert.match(await text('#tool-shortcut'), /levels at once\)/);
+    await tap('#tool-shortcut');
+    const left = Number(await text('#workshop-left'));
+    assert.ok(left < 40);
+    await until('the balls to get past it', async () => (await text('#workshop-left')) === '40');
+    assert.ok(!(await page.isVisible('#workshop-undo')), 'nothing left to undo');
+    await tap('#workshop-close');
+    assert.equal((await saved()).workshop.shortcut, 0);
   }));
 
   test('buttons react while pressed, and a price that is too high shakes', async () => {
