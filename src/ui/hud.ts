@@ -4,7 +4,7 @@ import {
 } from '../game/balance.ts';
 import { goldenHere, goldenTimes } from '../game/golden.ts';
 import { goalsUnlocked, wantsBoost } from '../game/goals.ts';
-import { isUnlocked, normalBalls } from '../game/kinds.ts';
+import { isUnlocked, normalBalls, withMix } from '../game/kinds.ts';
 import { pickNews } from '../game/news.ts';
 import { format, formatCount, formatLn } from '../game/numbers.ts';
 import { perkOffer } from '../game/perks.ts';
@@ -240,7 +240,14 @@ export function drawHud(): void {
   const remind = state.guided !== null && state.newRunSeen;
   $('menu-open').classList.toggle('dot', remind);
   $('run-open').classList.toggle('now', remind);
-  setText($('balls-open').querySelector('.label')!, state.mix === 'away' ? 'Away mix' : 'Balls');
+  // Changes to the other mix, once the player has read about it. It names the one in use.
+  const swap = $('swap');
+  const inUse = state.mix === 'away' ? 'Away' : 'Playing';
+  swap.hidden = !unlocked || !state.awaySeen;
+  swap.classList.toggle('away', state.mix === 'away');
+  setText(swap.querySelector('.label')!, inUse);
+  const label = `${inUse} is in use. Change to ${state.mix === 'away' ? 'Playing' : 'Away'}`;
+  if (swap.ariaLabel !== label) swap.ariaLabel = label;
   // Only a number on a button says that something waits. That a ball level can be bought is almost always true, so it is no news.
   const points = unlocked ? pointsWaiting(state) : 0;
   setText($('balls-open').querySelector('.waiting')!, points > 0 ? String(points) : '');
@@ -292,7 +299,9 @@ export function drawHud(): void {
 
   const left = Math.ceil(boostTimeLeft(state));
   const full = Math.round(BOOST_SECONDS / boostDrain(state));
-  showBoost(canBoost || boosting);
+  // When the other mix brings it back, its place stays, so that the button that swaps them does not move away from the finger.
+  const other = state.mix === 'away' ? 'playing' : 'away';
+  showBoost(canBoost || boosting || (state.awaySeen && normalBalls(withMix(state, other)) > 0));
   boostButton.root.classList.toggle('on', boosting);
   // You can always buy it, for the speed or for a goal. But it only lights up when it is a good moment.
   const cost = currentBoostCost(state);

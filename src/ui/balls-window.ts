@@ -244,7 +244,12 @@ export function setUpBalls(): void {
   $('mix-use').addEventListener('click', () => {
     useMix(game.state, shown);
     persist();
-    drawChoice();
+    drawHud();
+    $('balls-close').click(); // to see them play
+  });
+  $('swap').addEventListener('click', () => {
+    useMix(game.state, game.state.mix === 'away' ? 'playing' : 'away');
+    persist();
     drawHud();
   });
   $('balls').addEventListener('close', () => persist());

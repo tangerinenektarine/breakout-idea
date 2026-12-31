@@ -64,7 +64,7 @@ button.level{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:3px 
 /* The buttons between the room and the shop. A lone goals button uses the whole row. */
 #bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 #bar:not(.solo)>button{position:relative;overflow:visible;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:46px;padding:0;border-radius:12px;background:var(--card);color:var(--text);line-height:1}
-#bar:not(.solo)>button svg{height:19px}#bar:not(.solo) .label{display:block;font-size:12px;font-weight:700;color:var(--card-text);white-space:nowrap}#bar:not(.solo)>#goals-open :is(.name,.count,.fill){display:none}#bar:not(.solo)>#goals-open.can{background:var(--reward);color:var(--reward-text)}#bar:not(.solo)>#goals-open.can .label{color:inherit;font-weight:800}
+#bar:not(.solo)>button svg{height:19px}#bar>#swap.away{background:var(--fill)}#bar>#swap.away .label{color:var(--text)}#bar:not(.solo) .label{display:block;font-size:12px;font-weight:700;color:var(--card-text);white-space:nowrap}#bar:not(.solo)>#goals-open :is(.name,.count,.fill){display:none}#bar:not(.solo)>#goals-open.can{background:var(--reward);color:var(--reward-text)}#bar:not(.solo)>#goals-open.can .label{color:inherit;font-weight:800}
 #stars-open .icon{display:flex;align-items:center;gap:4px;height:19px;font-size:14px}
 .badge{display:none}#bar:not(.solo) .badge:not(:empty){display:block;position:absolute;top:-5px;right:2px;min-width:20px;padding:3px 5px;border-radius:10px;background:var(--reward);color:var(--reward-text);font-size:12px;text-align:center;box-shadow:0 0 0 2px var(--ground)}
 #goals-new{background:none;color:#d8c7ff;border:2px solid #7d5fd3}#goals-new[aria-disabled=true]{opacity:.45}#goals-new.sure{background:var(--fill);border-color:var(--chosen);color:var(--text)}#goals p{margin-bottom:10px;color:var(--card-text);font-size:14px}.goal.run:not(.done){border-color:#3f8f86}.goal{display:grid;grid-template-columns:1fr 84px;gap:5px 12px;align-items:center;margin-bottom:8px;padding:10px 12px;border-radius:14px;background:var(--ground);border:2px solid var(--fill)}.goal b{font-size:15px;line-height:1.2}.goal.go{cursor:pointer}.goal.go b{color:var(--can)}.goal.go b::after{content:" ›"}.goal b:focus-visible{outline:3px solid var(--text);outline-offset:2px;border-radius:4px}.goal .bar{grid-column:1;height:6px;border-radius:3px;overflow:hidden;background:var(--fill)}.goal .bar span{display:block;height:100%;background:var(--card-text);transform-origin:left}.goal small{grid-column:1;color:var(--card-text);font-size:13px;font-variant-numeric:tabular-nums}.goal .act{grid-column:2;grid-row:1/4;margin:0;min-height:44px;border-radius:12px;background:none;color:var(--text);border:2px solid var(--fill);font-size:14px}.goal .act.off{visibility:hidden}.goal.done{border-color:var(--reward);background:var(--reward-off)}.goal.done .bar span{background:var(--reward)}.goal.done .name+*+*+button{background:var(--reward);border-color:var(--reward);color:var(--reward-text)}
@@ -142,6 +142,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <nav id="bar" aria-label="Windows" hidden>
 <button id="goals-open" type="button" hidden><span class="fill"></span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18.5V2.5M4 3h11.5l-3 4 3 4H4"/></svg><b class="waiting badge"></b><span class="name"></span><b class="count"></b><span class="label">Goals</span></button>
 <button id="balls-open" type="button" hidden><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><circle cx="5" cy="14" r="4" fill="currentColor"/><circle cx="17.5" cy="9" r="7.5" fill="#8f99a9"/><circle cx="15" cy="6.5" r="2" fill="#fff"/></svg><b class="waiting badge"></b><span class="label">Balls</span></button>
+<button id="swap" type="button" hidden><svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-4-4M20 14H4l4 4"/></svg><span class="label">Playing</span></button>
 <button id="stars-open" type="button" hidden><span class="icon"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><b id="stars-count"></b></span><span class="label">Stars</span></button>
 </nav>
 <div id="shop"></div>
@@ -198,7 +199,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 </details>
 <details id="help-away" name="help">
 <summary>Time away</summary>
-<p data-met="away">You can choose balls and talents for playing, and others for when the game is closed. All your talent points count in both. Heavy balls bring gifts for the rooms they clear while you are away.</p>
+<p data-met="away">You can choose balls and talents for playing, and others for when the game is closed. All your talent points count in both. The button with the two arrows shows which of them you use, and a tap changes it. Heavy balls bring gifts for the rooms they clear while you are away.</p>
 <p data-met="awayStars">Stars can make one time away longer.</p>
 </details>
 <details id="help-run" name="help">
@@ -4372,7 +4373,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     const remind = state.guided !== null && state.newRunSeen;
     $("menu-open").classList.toggle("dot", remind);
     $("run-open").classList.toggle("now", remind);
-    setText($("balls-open").querySelector(".label"), state.mix === "away" ? "Away mix" : "Balls");
+    const swap = $("swap");
+    const inUse = state.mix === "away" ? "Away" : "Playing";
+    swap.hidden = !unlocked || !state.awaySeen;
+    swap.classList.toggle("away", state.mix === "away");
+    setText(swap.querySelector(".label"), inUse);
+    const label = `${inUse} is in use. Change to ${state.mix === "away" ? "Playing" : "Away"}`;
+    if (swap.ariaLabel !== label) swap.ariaLabel = label;
     const points = unlocked ? pointsWaiting(state) : 0;
     setText($("balls-open").querySelector(".waiting"), points > 0 ? String(points) : "");
     const mixes = unlocked && state.awayMet;
@@ -4415,7 +4422,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     drawHint(news !== "");
     const left = Math.ceil(boostTimeLeft(state));
     const full = Math.round(BOOST_SECONDS / boostDrain(state));
-    showBoost(canBoost || boosting);
+    const other = state.mix === "away" ? "playing" : "away";
+    showBoost(canBoost || boosting || state.awaySeen && normalBalls(withMix(state, other)) > 0);
     boostButton.root.classList.toggle("on", boosting);
     const cost = currentBoostCost(state);
     const pays = boostEarns(state) > cost;
@@ -4892,7 +4900,12 @@ dialog button.quiet{background:none;color:#ff8a80}
     $("mix-use").addEventListener("click", () => {
       useMix(game.state, shown);
       persist();
-      drawChoice();
+      drawHud();
+      $("balls-close").click();
+    });
+    $("swap").addEventListener("click", () => {
+      useMix(game.state, game.state.mix === "away" ? "playing" : "away");
+      persist();
       drawHud();
     });
     $("balls").addEventListener("close", () => persist());
