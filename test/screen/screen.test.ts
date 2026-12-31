@@ -329,24 +329,42 @@ describe('on a phone', { concurrency: 3 }, () => {
     });
   });
 
-  test('the away mix can be put to use from Your balls, and the button then says so', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, until }) => {
+  test('the away mix can be put to use from Your balls, which closes the window, and the main screen then says so', () => withPhone({ save: gameAt(60) }, async ({ page, text, tap, until }) => {
     await tap('#balls-open');
     assert.ok(!(await page.isVisible('#mix-use')));
     await tap('#use-away');
     await tap('#mix-use');
-    assert.ok(!(await page.isVisible('#mix-use')));
-    await tap('#balls-close');
-    assert.equal(await text('#balls-open .label'), 'Away mix');
-    await until('the line about Triple speed', () => page.isVisible('#no-boost'));
-    assert.equal(await text('#no-boost'), 'Triple speed needs normal balls');
-    assert.ok(!(await page.isVisible('#boost')));
+    assert.ok(!(await page.isVisible('#balls')));
+    assert.deepEqual([await text('#balls-open .label'), await text('#swap .label')], ['Balls', 'Away']);
+    await until('Triple speed to say so', async () => (await text('#boost .what')) === 'Normal balls only');
+    assert.ok(!(await page.isVisible('#no-boost')), 'its place stays for the playing mix');
     await tap('#balls-open');
     await tap('#use-playing');
     assert.equal(await text('#mix-use'), 'Use it again');
     await tap('#mix-use');
-    await tap('#balls-close');
-    assert.equal(await text('#balls-open .label'), 'Balls');
+    assert.equal(await text('#swap .label'), 'Playing');
   }));
+
+  test('one tap on the main screen changes to the other balls and talents, and one more changes back', async () => {
+    const mixes = { playing: { heavy: 4 / 30, collector: 0, splitter: 0 }, away: { heavy: 0, collector: 26 / 30, splitter: 4 / 30 } };
+    const save = gameAt(420, { ...seenAll, talentsSeen: true, heavy: 4, mixes, talents: ['powerHit'], otherTalents: ['jackpot'] });
+    for (const [width, height] of [[320, 568], [375, 667]] as const) await withPhone({ save, width, height }, async ({ page, text, tap, saved }) => {
+      const now = async () => { const s = await saved(); return [s.mix, s.heavy, s.collector, s.splitter, s.talents]; };
+      assert.equal(await page.getAttribute('#swap', 'aria-label'), 'Playing is in use. Change to Away');
+      const place = async () => (await page.locator('#swap').boundingBox())!.y;
+      const before = await place();
+      await tap('#swap');
+      assert.deepEqual(await now(), ['away', 0, 26, 4, ['jackpot']]);
+      assert.equal(await text('#swap .label'), 'Away');
+      assert.ok(Math.abs((await place()) - before) < 2, 'still under the finger'); // a tapped button is a little smaller for a moment
+      await tap('#swap');
+      assert.deepEqual(await now(), ['playing', 4, 0, 0, ['powerHit']]);
+      assert.equal(await text('#swap .label'), 'Playing');
+    });
+    await withPhone({ save: gameAt(40, { heavySeen: true, awayMet: false, awaySeen: false }) }, async ({ page }) => {
+      assert.ok(await page.isVisible('#balls-open') && !(await page.isVisible('#swap')), 'not before the away mix is explained');
+    });
+  });
 
   describe('without normal balls', () => {
     const levels = { power: 150, balls: 10, speed: 25, bounty: 120, boostHits: 3, nightPay: 0 };
@@ -424,7 +442,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.deepEqual(seen.small, []);
       assert.equal(seen.over.length, 1, 'only the news');
       assert.ok(seen.over[0]!.bottom < seen.stage.bottom - seen.floor, 'above the bottom wall');
-      assert.deepEqual(seen.names, height > 740 ? ['Balls', 'Stars'] : ['Collect', 'Balls', 'Stars']);
+      assert.deepEqual(seen.names, height > 740 ? ['Balls', 'Playing', 'Stars'] : ['Collect', 'Balls', 'Playing', 'Stars']);
       assert.ok(seen.tokens >= (width === 320 ? 20 : 24) && seen.tokens > seen.title, `${seen.tokens}`);
       if (width === 375) assert.ok(seen.room >= (height === 667 ? 0.85 * 340 : 240), `the room is ${seen.room} wide`);
       await until('the first picture', () => page.evaluate(() => Number.isFinite((window as unknown as { smallest: number }).smallest)));
@@ -823,6 +841,7 @@ describe('on a phone', { concurrency: 3 }, () => {
       await tap('#mix-use');
       now = await saved();
       assert.deepEqual([now.mix, now.collector, now.talents], ['away', 26, ['jackpot', 'findersFee', 'quickHands']]);
+      await tap('#balls-open');
       await tap('#show-levels');
       assert.match(await text('#level-note'), /both Playing and Away/);
     });
