@@ -3,7 +3,7 @@ import { DEEP, GOLDEN, HUNTERS, LONG_AWAY_SECONDS, PURE_GOLD, TEAM_HELPERS, type
 import { formatCount } from '../game/numbers.ts';
 import { awayCap } from '../game/perks.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
-import { buyTool, canBuyTool, fastTrackForce, keystonesLeft, nextToolCost, SHELVES, type Shelf, shortcutRooms, softForce, strongForce, takeShortcut, TOOLS, workshopOpen } from '../game/workshop.ts';
+import { buyTool, canBuyTool, fastTrackForce, keystonesLeft, nextToolCost, nextToolLevel, SHELVES, type Shelf, shortcutPassed, shortcutRooms, softForce, strongForce, takeShortcut, TOOLS, workshopOpen } from '../game/workshop.ts';
 import { $, nudge, setText } from './dom.ts';
 import { drawHud, refresh } from './hud.ts';
 import { game, persist, replaceGame } from './session.ts';
@@ -20,7 +20,10 @@ const percent = (times: number): string => `${formatCount(Math.round((times - 1)
 const about: Record<ToolId, (state: GameState, level: number, more: boolean) => string> = {
   shortcut: (s, n, more) => {
     const room = (level: number) => formatCount(shortcutRooms(s, level) + 1);
-    return `Runs start in room ${room(more ? n + 1 : n)}, with matching upgrades.${more && n > 0 ? ` Now: ${room(n)}.` : ''} Skipped rooms give no keystones.${more && shortcutRooms(s, n + 1) > roomOf(s) ? ' You go there when you close this.' : ''}`;
+    const now = n > 0 ? ` Now: ${room(n)}.` : '';
+    if (more && shortcutPassed(s)) return `You are past every room it can skip to. You can buy it at the start of your next run.${now}`;
+    const to = more ? nextToolLevel(s, 'shortcut') : n;
+    return `Runs start in room ${room(to)}${to > n + 1 ? ` (${to - n} levels at once)` : ''}, with matching upgrades.${more ? now : ''} Skipped rooms give no keystones.${more ? ' You go there when you close this.' : ''}`;
   },
   fastTrack: (_s, n) => `All balls hit ${percent(fastTrackForce(n + 1))} harder until near your record.${n > 0 ? ` Now: ${percent(fastTrackForce(n))}.` : ''}`,
   buyer: (_s, n, more) => (!more ? 'Buys all upgrades and ball levels while you play.'
@@ -42,6 +45,14 @@ const about: Record<ToolId, (state: GameState, level: number, more: boolean) => 
 /** What there was when the window opened: until it closes, everything bought since then can be undone. */
 let before: GameState['workshop'] | null = null;
 const changed = (): boolean => before !== null && TOOLS.some((id) => game.state.workshop[id] !== before![id]);
+
+/** The balls play on behind the window. When they get past a shortcut that is not final yet, its keystones come back. */
+function returnPassed(): void {
+  const { state } = game;
+  if (!before || state.workshop.shortcut <= before.shortcut || shortcutRooms(state) > roomOf(state)) return;
+  state.workshop.shortcut = before.shortcut;
+  persist();
+}
 
 /** After buying something, a tap on any tool this soon is the second one of a double tap. Cards may have moved, so it can land on another. */
 const DOUBLE_TAP_MS = 500;
@@ -83,6 +94,7 @@ function build(): void {
 }
 
 function draw(): void {
+  returnPassed();
   const { state } = game;
   setText($('workshop-left'), formatCount(keystonesLeft(state)));
   $('workshop-have').setAttribute('aria-label', `You have ${stoneCount(keystonesLeft(state))}`);
@@ -156,6 +168,7 @@ export function setUpWorkshop(): void {
   stayWhile('workshop', changed, () => nudge($('workshop-line')));
   // Also when it is closed with the back button. Only now is a shortcut final.
   dialog.addEventListener('close', () => {
+    returnPassed();
     before = null;
     boughtAt = -Infinity;
     if (takeShortcut(game.state)) replaceGame(game.state);

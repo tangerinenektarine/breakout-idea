@@ -3,7 +3,7 @@
  * what they buy stays for good. The tuning is in balance.ts.
  */
 import {
-  BALL_LEVELS_ROOM, DEEP, EARLY_RUN, expectedBallLevel, expectedLevels, FAST_TRACK, HUNTERS, KEYSTONES, NIGHT_BUYER_FROM, OLD_RUNS, SHORTCUT, STRONG, type ToolId, toolCost, toolsCost, UPGRADES, wallHealth, WORKSHOP, WORKSHOP_RUNS,
+  BALL_LEVELS_ROOM, DEEP, EARLY_RUN, expectedBallLevel, expectedLevels, FAST_TRACK, HUNTERS, KEYSTONES, NIGHT_BUYER_FROM, OLD_RUNS, SHORTCUT, STRONG, type ToolId, toolsCost, UPGRADES, wallHealth, WORKSHOP, WORKSHOP_RUNS,
 } from './balance.ts';
 import { KIND_IDS, normalBalls, useMix } from './kinds.ts';
 import { breakerStretches, buyUpgrade, isOpen, levelBall, nextBallLevelCost, nextCost } from './shop.ts';
@@ -64,17 +64,27 @@ export const workshopOpen = (state: GameState): boolean => state.runs >= WORKSHO
 export const keystonesLeft = (state: GameState): number =>
   state.keystones - TOOLS.reduce((sum, id) => sum + toolsCost(id, state.workshop[id]), 0);
 
+/** Is every room that Shortcut can still skip to already behind the player? Then it waits for the next new run. */
+export const shortcutPassed = (state: GameState): boolean => shortcutRooms(state, WORKSHOP.shortcut.maxLevel) <= roomOf(state);
+
+/** The level that one purchase goes to. For Shortcut that is the first one to a room ahead, so that it always does something. */
+export function nextToolLevel(state: GameState, id: ToolId): number {
+  let level = state.workshop[id] + 1;
+  if (id === 'shortcut' && !shortcutPassed(state)) while (shortcutRooms(state, level) <= roomOf(state)) level += 1;
+  return level;
+}
+
 export const nextToolCost = (state: GameState, id: ToolId): number | null =>
-  (state.workshop[id] >= WORKSHOP[id].maxLevel ? null : toolCost(id, state.workshop[id] + 1));
+  (state.workshop[id] >= WORKSHOP[id].maxLevel ? null : toolsCost(id, nextToolLevel(state, id)) - toolsCost(id, state.workshop[id]));
 
 export function canBuyTool(state: GameState, id: ToolId): boolean {
   const cost = nextToolCost(state, id);
-  return workshopOpen(state) && cost !== null && cost <= keystonesLeft(state);
+  return workshopOpen(state) && cost !== null && cost <= keystonesLeft(state) && !(id === 'shortcut' && shortcutPassed(state));
 }
 
 export function buyTool(state: GameState, id: ToolId): boolean {
   if (!canBuyTool(state, id)) return false;
-  state.workshop[id] += 1;
+  state.workshop[id] = nextToolLevel(state, id);
   return true;
 }
 
@@ -94,7 +104,7 @@ export const shortcutRooms = (state: GameState, level = state.workshop.shortcut)
 
 /**
  * Goes to the room where the shortcut ends, with about the upgrades that a normal player has there. Nothing happens
- * for who is already past it, so a shortcut bought later in a run only counts from the next one.
+ * for who is already past it.
  */
 export function takeShortcut(state: GameState): boolean {
   const layer = shortcutRooms(state);

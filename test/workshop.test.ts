@@ -12,7 +12,7 @@ import { isMilestone } from '../src/game/zones.ts';
 import { helpers } from '../src/game/talents.ts';
 import { NORMAL, withMix } from '../src/game/kinds.ts';
 import {
-  buyByItself, buyTool, canBuyTool, fastTrack, giftTeam, keystonesAt, keystonesLeft, nextKeystoneRoom, nextKeystones, nextToolCost, oldKeystones, SHELVES, shortcutRooms, softForce, takeShortcut, TOOLS,
+  buyByItself, buyTool, canBuyTool, fastTrack, giftTeam, keystonesAt, keystonesLeft, nextKeystoneRoom, nextKeystones, nextToolCost, oldKeystones, SHELVES, shortcutPassed, shortcutRooms, softForce, takeShortcut, TOOLS,
 } from '../src/game/workshop.ts';
 import { play, switchForSteel } from '../scripts/player.ts';
 
@@ -130,6 +130,32 @@ test('a shortcut bought in the middle of a run only helps who is not there yet, 
   early.levels.power = 5000;
   assert.ok(takeShortcut(early));
   assert.equal(early.levels.power, 5000);
+});
+
+test('a shortcut to a room behind you takes no keystones', () => {
+  const s = later(950, { furthest: 1000 });
+  assert.ok(shortcutPassed(s));
+  assert.equal(canBuyTool(s, 'shortcut'), false);
+  assert.equal(buyTool(s, 'shortcut'), false);
+  assert.equal(keystonesLeft(s), 1000);
+  assert.ok(canBuyTool(s, 'fastTrack'), 'the rest can still be bought');
+  startNewRun(s);
+  assert.ok(buyTool(s, 'shortcut'), 'and it can at the start of the next run');
+  assert.ok(takeShortcut(s));
+});
+
+test('a purchase of Shortcut always goes to a room ahead, for the price of all its levels', () => {
+  const start = later(0, { furthest: 1000 });
+  assert.equal(nextToolCost(start, 'shortcut'), toolCost('shortcut', 1), 'at the start one level, as always');
+  const s = later(150, { furthest: 1000 }); // the first two levels go to rooms 70 and 135
+  assert.equal(nextToolCost(s, 'shortcut'), toolsCost('shortcut', 3));
+  s.keystones = toolsCost('shortcut', 3) - 1;
+  assert.equal(buyTool(s, 'shortcut'), false, 'too expensive');
+  s.keystones += 1;
+  assert.ok(buyTool(s, 'shortcut'));
+  assert.deepEqual([s.workshop.shortcut, keystonesLeft(s)], [3, 0]);
+  assert.ok(takeShortcut(s));
+  assert.equal(roomOf(s), shortcutRooms(s));
 });
 
 test('no shortcut ever reaches the record', () => {
