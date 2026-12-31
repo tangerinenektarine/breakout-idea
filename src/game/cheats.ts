@@ -4,7 +4,7 @@ import { fillGoals, slotsOf } from './goals.ts';
 import { KIND_IDS } from './kinds.ts';
 import { incomePerSecond } from './sim.ts';
 import { type GameState, MAX_LAYER, SIDES } from './state.ts';
-import { setTalents } from './talents.ts';
+import { setTalents, talentsOf } from './talents.ts';
 import { grantTokens, keepInRange } from './tokens.ts';
 
 /** Go to the start of a room, with about the upgrades a normal player has by then. */
@@ -19,6 +19,8 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.splitter = 0;
   state.split = 0;
   state.mixes = { playing: { heavy: 0, collector: 0, splitter: 0 }, away: null };
+  state.talents = talentsOf(state, 'playing');
+  state.otherTalents = null;
   state.mix = 'playing';
   state.heavySeen = false;
   state.collectorSeen = false;

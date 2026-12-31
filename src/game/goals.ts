@@ -11,7 +11,7 @@ import { ballLevelsUnlocked, breakerHelps, breakerUnlocked, hasBreaker, plainInc
 import { secondsPerRoom } from './sim.ts';
 import { addFoundStar, starsLeft } from './stars.ts';
 import { furthestRoom, type GameState, roomOf } from './state.ts';
-import { talentWaiting } from './talents.ts';
+import { pointsWaiting } from './talents.ts';
 import { grantTokens } from './tokens.ts';
 import { isSteel, nextSteel } from './zones.ts';
 
@@ -145,7 +145,7 @@ function fits(state: GameState, g: Goal): boolean {
   const steelNear = nextSteel(roomOf(state)) - roomOf(state) <= 40;
   switch (g.metric) {
     case 'balls': return state.levels.balls + g.goal <= upgradeDef('balls').maxLevel;
-    case 'talent': return talentWaiting(state);
+    case 'talent': return pointsWaiting(state) > 0;
     case 'star': return starsLeft(state) > 0 && breakerUnlocked(state) && !hasBreaker(state);
     case 'breaker': return breakerUnlocked(state) && !hasBreaker(state) && steelNear && breakerHelps(state);
     case 'steel': return steelNear;

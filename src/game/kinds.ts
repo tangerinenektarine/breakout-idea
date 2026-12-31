@@ -100,6 +100,8 @@ export function addNormalBall(state: GameState): void {
 
 export function useMix(state: GameState, id: MixId): void {
   if (!isUnlocked(state, 'heavy')) return;
+  // Its talents come along with the balls.
+  if (id !== state.mix && state.otherTalents) [state.talents, state.otherTalents] = [state.otherTalents, state.talents];
   state.mix = id;
   applyMix(state);
 }

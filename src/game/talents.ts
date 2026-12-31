@@ -6,7 +6,7 @@
 import { isUnlocked, normalBalls, type Special } from './kinds.ts';
 import { tally } from './goals.ts';
 import { COMPANY_SPEED, LONG_BOOST, LONG_SPLIT_SECONDS, SPLIT_SECONDS, TALENT_COSTS, TALENTS_ROOM, TEAM, TEAM_HELPERS, TRIPLETS } from './balance.ts';
-import { furthestRoom, type GameState } from './state.ts';
+import { furthestRoom, type GameState, type MixId } from './state.ts';
 import { zoneOf } from './zones.ts';
 
 export type TalentId = 'powerHit' | 'breakthrough' | 'longBoost' | 'company'
@@ -97,28 +97,49 @@ export function talentWaiting(state: GameState, branches: readonly Branch[] = BR
   return talentsUnlocked(state) && TALENTS.some((t) => branches.includes(t.branch) && !chosenAt(state, t.branch, t.step) && canChoose(state, t));
 }
 
-/** Choose a talent, or take a chosen one back, together with the steps after it. Always free. */
-export function toggleTalent(state: GameState, id: TalentId): boolean {
+/** The talents of a mix. Those of the away mix follow the ones for playing until the player changes them. */
+export const talentsOf = (state: GameState, mix: MixId): TalentId[] => (mix === state.mix ? state.talents : state.otherTalents ?? state.talents);
+
+/** The game with the talents of this mix, to see what can be chosen for it. All points count in both. */
+export const withTalentsOf = (state: GameState, mix: MixId): GameState => ({ ...state, talents: talentsOf(state, mix) });
+
+/** How many points can be spent now, in the mix that has the most to choose from. 0 when there is nothing to choose. */
+export const pointsWaiting = (state: GameState): number =>
+  Math.max(...(['playing', 'away'] as const).map((mix) => withTalentsOf(state, mix)).map((s) => (talentWaiting(s) ? pointsLeft(s) : 0)));
+
+/** Choose a talent for a mix, or take a chosen one back, together with the steps after it. Always free. */
+export function toggleTalent(state: GameState, id: TalentId, mix: MixId = state.mix): boolean {
   const talent = TALENTS.find((t) => t.id === id)!;
-  const chosen = hasTalent(state, id);
-  if (!chosen && !canChoose(state, talent)) return false;
+  const view = withTalentsOf(state, mix);
+  const chosen = hasTalent(view, id);
+  if (!chosen && !canChoose(view, talent)) return false;
   const stays = (t: Talent) => t.branch !== talent.branch || (chosen ? t.step < talent.step : t.step !== talent.step);
-  state.talents = state.talents.filter((other) => stays(TALENTS.find((t) => t.id === other)!));
+  const next = view.talents.filter((other) => stays(TALENTS.find((t) => t.id === other)!));
   if (!chosen) {
-    state.talents.push(id);
+    next.push(id);
     tally(state, 'talent');
   }
+  // From the first change for the away mix on, each has its own.
+  if (state.otherTalents === null && mix === 'away') state.otherTalents = state.talents;
+  if (state.otherTalents === null || mix === state.mix) state.talents = next;
+  else state.otherTalents = next;
   return true;
 }
 
-/** Choose these again one by one, in this order, so that only what is allowed now is left. */
-export function setTalents(state: GameState, ids: unknown): void {
-  state.talents = [];
-  if (!Array.isArray(ids)) return;
+/** Chosen again one by one, in this order, so that only what is allowed now is left. */
+export function allowedTalents(state: GameState, ids: unknown): TalentId[] {
+  const view: GameState = { ...state, talents: [] };
+  if (!Array.isArray(ids)) return view.talents;
   for (const id of ids) {
     const talent = TALENTS.find((t) => t.id === id);
-    if (talent && !chosenAt(state, talent.branch, talent.step) && canChoose(state, talent)) state.talents.push(talent.id);
+    if (talent && !chosenAt(view, talent.branch, talent.step) && canChoose(view, talent)) view.talents.push(talent.id);
   }
+  return view.talents;
+}
+
+/** Give the mix in use these talents, as far as they are allowed. */
+export function setTalents(state: GameState, ids: unknown): void {
+  state.talents = allowedTalents(state, ids);
 }
 
 /** How fast normal balls are because of each other. */

@@ -4,7 +4,7 @@ import { isUnlocked, type KindId } from './kinds.ts';
 import { awayCap } from './perks.ts';
 import { lookAhead } from './sim.ts';
 import { type GameState, type Mix, roomOf } from './state.ts';
-import { mostHelpers, TALENTS } from './talents.ts';
+import { mostHelpers, TALENTS, withTalentsOf } from './talents.ts';
 
 /** Looking ahead takes a moment, and drawing asks again and again. */
 let last: { key: string; mix: Mix } | null = null;
@@ -13,7 +13,8 @@ let last: { key: string; mix: Mix } | null = null;
  * Whichever of a few simple mixes earns the most tokens in a whole time away: nearly always (almost) all collectors.
  * Mixes with other balls win when collectors are many levels behind, or when rooms go by quickly.
  */
-export function suggestedAway(state: GameState): Mix {
+export function suggestedAway(now: GameState): Mix {
+  const state = withTalentsOf(now, 'away');
   const { levels, ballLevels, talents, perks, workshop, runs, carried, furthest, breaker, thinWalls } = state;
   const key = JSON.stringify([roomOf(state), levels, ballLevels, talents, perks, workshop, runs, carried, furthest, breaker, thinWalls]);
   if (last?.key !== key) last = { key, mix: bestOf(state, candidates(state)) };

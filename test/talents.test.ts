@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ballCountAt, BOOST_MAX_SECONDS, COLLECTOR, HEAVY, ROOM_H, ROOM_W, wallHealth, wallReward } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
-import { GIANT, KIND_LIST, kindOfBall, NORMAL, setKind } from '../src/game/kinds.ts';
+import { suggestedAway } from '../src/game/away.ts';
+import { GIANT, KIND_LIST, kindOfBall, NORMAL, setKind, useMix } from '../src/game/kinds.ts';
+import { startNewRun } from '../src/game/runs.ts';
 import { buyBoost } from '../src/game/shop.ts';
-import { type Ball, ballSpeed, fastForward, type GameEvent, hitDamage, hitPay, incomePerSecond, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
+import { type Ball, ballSpeed, fastForward, type GameEvent, hitDamage, hitPay, incomePerSecond, secondsPerRoom, step, syncBalls, catchUp } from '../src/game/sim.ts';
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
 import {
-  boostTimeLeft, BRANCHES, pointsLeft, talentPoints, type TalentId, TALENTS, talentWaiting, toggleTalent,
+  boostTimeLeft, BRANCHES, pointsLeft, talentPoints, type TalentId, TALENTS, talentsOf, talentWaiting, pointsWaiting, toggleTalent,
 } from '../src/game/talents.ts';
 
 const at = (room: number, talents: TalentId[] = []): GameState => {
@@ -253,4 +255,73 @@ test('talents earn the same away as on screen, and the numbers shown agree', () 
     while (roomOf(s) === 129 && real < 1000) { step(s, balls, 0.5, false); real += 0.5; }
     assert.ok(Math.abs(real / expected - 1) < 0.1, `${real} s, shown ${expected} s`);
   }
+});
+
+const NIGHT: TalentId[] = ['jackpot', 'findersFee', 'quickHands'];
+const DAY: TalentId[] = ['powerHit', 'breakthrough', 'company'];
+/** Room 201 with six points, and other talents for away. */
+const both = (): GameState => {
+  const s = at(201, [...DAY]);
+  s.otherTalents = [...NIGHT];
+  return s;
+};
+
+test('the away mix has the talents for playing, until one is changed for it', () => {
+  const s = at(201);
+  for (const id of DAY) toggleTalent(s, id);
+  assert.deepEqual([talentsOf(s, 'away'), s.otherTalents], [DAY, null]);
+  assert.equal(toggleTalent(s, 'powerHit', 'away'), true);
+  for (const id of NIGHT) assert.equal(toggleTalent(s, id, 'away'), true, 'all six points can be spent again');
+  assert.deepEqual([talentsOf(s, 'playing'), talentsOf(s, 'away')], [DAY, NIGHT]);
+  toggleTalent(s, 'longBoost');
+  assert.deepEqual(talentsOf(s, 'away'), NIGHT);
+});
+
+test('the same when the away mix is in use already', () => {
+  const s = at(201, [...DAY]);
+  useMix(s, 'away');
+  toggleTalent(s, 'longBoost', 'playing');
+  assert.deepEqual([talentsOf(s, 'away'), s.otherTalents], [['powerHit', 'breakthrough', 'longBoost'], null], 'still the same ones');
+  toggleTalent(s, 'powerHit');
+  assert.deepEqual([talentsOf(s, 'playing'), talentsOf(s, 'away')], [['powerHit', 'breakthrough', 'longBoost'], []]);
+  useMix(s, 'playing');
+  assert.deepEqual(s.talents, ['powerHit', 'breakthrough', 'longBoost']);
+});
+
+test('time away uses the talents for away, and gives those for playing back', () => {
+  const night = (s: GameState) => { s.mixes.away = { heavy: 0, collector: 1, splitter: 0 }; return catchUp(s, 8 * 3600_000).tokens; };
+  const [own, shared] = [both(), at(201, [...DAY])];
+  assert.ok(night(own) > night(shared) * 1.1);
+  assert.deepEqual([own.mix, own.talents, own.otherTalents], ['playing', DAY, NIGHT]);
+  assert.equal(night(both()), night(at(201, [...NIGHT])), 'exactly as if they were the only ones');
+});
+
+test('the suggested away mix goes by the talents for away', () => {
+  const s = both();
+  assert.deepEqual(suggestedAway(s), suggestedAway(at(201, [...NIGHT])));
+  useMix(s, 'away');
+  assert.deepEqual(suggestedAway(s), suggestedAway(at(201, [...NIGHT])));
+});
+
+test('both sets are saved, checked, and kept in a new run, also one started with the away mix in use', () => {
+  const load = (s: object) => restore(JSON.parse(JSON.stringify(s)), 0, BOOST_MAX_SECONDS)!;
+  const s = both();
+  assert.deepEqual([load(s).talents, load(s).otherTalents], [DAY, NIGHT]);
+  assert.deepEqual(load({ ...s, otherTalents: TALENTS.map((t) => t.id) }).otherTalents, ['powerHit', 'breakthrough', 'longBoost']);
+  const { otherTalents: _o, ...old } = s;
+  assert.deepEqual([load(old).talents, load(old).otherTalents], [DAY, null], 'an older save has the same for both');
+  const far = both();
+  for (const wall of far.walls) wall.layer = 320;
+  useMix(far, 'away');
+  assert.equal(startNewRun(far), true);
+  assert.deepEqual([far.mix, far.talents, far.otherTalents], ['playing', DAY, NIGHT]);
+});
+
+test('a point that waits in either set is noticed', () => {
+  const s = both();
+  assert.equal(pointsWaiting(s), 0);
+  s.otherTalents = ['jackpot'];
+  assert.equal(pointsWaiting(s), 5);
+  useMix(s, 'away');
+  assert.equal(pointsWaiting(s), 5);
 });

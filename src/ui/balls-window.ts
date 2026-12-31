@@ -1,4 +1,4 @@
-/** The window where you choose your kinds of balls. */
+/** The window where you set up your balls: how many of each kind and which talents, for playing and for away, and their levels. */
 import { ballCountAt, COLLECTOR_LEVEL_CURVE, FIRST_COLLECTOR, FIRST_HEAVY, firstCollector, firstHeavy, JUMP, JUMP_EVERY } from '../game/balance.ts';
 import { isUnlocked, KIND_IDS, type KindId, normalBalls, setKindIn, SPECIALS, type MixBefore, rememberMix, restoreMix, type Special, useMix, withMix, withMixBefore } from '../game/kinds.ts';
 import { format, formatCount, formatDuration } from '../game/numbers.ts';
@@ -7,9 +7,11 @@ import { ballLevelsUnlocked, bestBallLevel, canLevelBall, levelBall, nextBallLev
 import { incomePerSecond, lookAhead, secondsPerRoom } from '../game/sim.ts';
 import { type GameState, type MixId, roomOf } from '../game/state.ts';
 import { nightGifts } from '../game/surprises.ts';
+import { talentsUnlocked, talentWaiting, withTalentsOf } from '../game/talents.ts';
 import { giftTeam } from '../game/workshop.ts';
 import { $, flash, nextJump, onTapOrHold, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
+import { drawTalents, setUpTalents } from './talents-window.ts';
 import { game, persist } from './session.ts';
 import { hearTap } from './sound.ts';
 
@@ -30,9 +32,7 @@ setText($('help-collector-jump'), COLLECTOR_JUMP);
 
 const drawLevels = () => {
   const { state } = game;
-  const open = ballLevelsUnlocked(state);
   const best = bestBallLevel(state);
-  $('balls-tabs').hidden = !open;
   for (const id of KIND_IDS) {
     const button = levelButton(id);
     const [level, cost, cheap] = ['b', '.price', 'small'].map((part) => button.querySelector<HTMLElement>(part));
@@ -55,8 +55,9 @@ const drawLevels = () => {
 };
 /** The mixes as they were when the window opened, to compare with and to go back to. */
 let before: Record<MixId, MixBefore> | null = null;
-/** Which of the two tabs is open. The game remembers it until it is closed. */
-let tab: 'mix' | 'levels' = 'mix';
+/** Which of the tabs is open. The game remembers it until it is closed. */
+const TABS = ['mix', 'talents', 'levels'] as const;
+let tab: (typeof TABS)[number] = 'mix';
 /** Is there a kind of ball that was not there the last time? */
 let fresh = false;
 
@@ -97,13 +98,24 @@ const drawChoice = () => {
   const state = withMix(game.state, shown);
   const away = shown === 'away';
   for (const id of ['playing', 'away'] as const) $(`use-${id}`).setAttribute('aria-pressed', String(shown === id));
-  if (!ballLevelsUnlocked(state)) tab = 'mix';
-  for (const id of ['mix', 'levels'] as const) {
+  const there = { mix: true, talents: talentsUnlocked(state), levels: ballLevelsUnlocked(state) };
+  if (!there[tab]) tab = 'mix';
+  $('balls-tabs').hidden = !there.talents && !there.levels;
+  $('show-talents').classList.toggle('dot', talentWaiting(state));
+  // The other mix may have a talent to choose too, once it has its own.
+  for (const id of ['playing', 'away'] as const) $(`use-${id}`).classList.toggle('dot', id !== shown && !!state.otherTalents && talentWaiting(withTalentsOf(game.state, id)));
+  if (tab === 'talents') {
+    game.state.talentsSeen = true;
+    drawTalents(shown);
+  }
+  for (const id of TABS) {
+    $(`show-${id}`).hidden = !there[id];
     $(`show-${id}`).setAttribute('aria-pressed', String(tab === id));
     $(`${id}-panel`).hidden = tab !== id;
   }
   // The away mix comes after the first special balls.
   $('mix-tabs').hidden = !game.state.awaySeen;
+  $('level-both').hidden = !game.state.awaySeen;
   $('mix-note').hidden = !fresh && !game.state.awaySeen;
   $('mix-panel').classList.toggle('many', isUnlocked(state, 'splitter') && ballLevelsUnlocked(state));
   setText($('mix-note'), fresh ? 'New balls: try 2 of them and watch the numbers.'
@@ -144,19 +156,20 @@ const drawChoice = () => {
   setText($('mix-legend'), changed ? '▲ = better' : '');
   $('mix-undo').setAttribute('aria-disabled', String(!changed));
 };
-const openBalls = () => {
+const openBalls = (first?: 'talents') => {
   const { state } = game;
   // New balls first. The away mix has an announcement of its own after that.
   const newBalls = SPECIALS.some((id) => isUnlocked(state, id) && !state[`${id}Seen`]);
   fresh = newBalls;
   before = { playing: rememberMix(state, 'playing'), away: rememberMix(state, 'away') };
   if (newBalls) tab = 'mix';
+  else if (first) tab = first;
   else if (ballLevelsUnlocked(state) && !state.ballLevelsSeen) tab = 'levels';
   if (isUnlocked(state, 'heavy')) state.heavySeen = true;
   if (isUnlocked(state, 'collector')) state.collectorSeen = true;
   if (isUnlocked(state, 'splitter')) state.splitterSeen = true;
   if (ballLevelsUnlocked(state)) state.ballLevelsSeen = true;
-  const explainAway = state.awayMet && !state.awaySeen && !newBalls;
+  const explainAway = state.awayMet && !state.awaySeen && !newBalls && !first;
   shown = explainAway ? 'away' : state.mix;
   if (explainAway) {
     state.awaySeen = true;
@@ -173,8 +186,14 @@ const openBalls = () => {
 };
 
 export function setUpBalls(): void {
-  $('balls-open').addEventListener('click', openBalls);
-  $('new-balls').addEventListener('click', openBalls);
+  $('balls-open').addEventListener('click', () => openBalls());
+  $('new-balls').addEventListener('click', () => openBalls());
+  $('new-talents').addEventListener('click', () => openBalls('talents'));
+  setUpTalents(() => {
+    persist();
+    drawChoice();
+    drawHud();
+  });
   for (const id of SPECIALS) {
     slider(id).addEventListener('input', () => {
       setKindIn(game.state, shown, id, Number(slider(id).value));
@@ -208,10 +227,11 @@ export function setUpBalls(): void {
       drawChoice();
     });
   }
-  for (const id of ['mix', 'levels'] as const) {
+  for (const id of TABS) {
     $(`show-${id}`).addEventListener('click', () => {
       tab = id;
       drawChoice();
+      drawHud();
     });
   }
   $('mix-undo').addEventListener('click', () => {

@@ -10,7 +10,7 @@ import { type Ball, step, syncBalls } from '../src/game/sim.ts';
 import { type TreatId, useStars } from '../src/game/stars.ts';
 import { furthestRoom, type GameState, newGame, roomOf } from '../src/game/state.ts';
 import { openSurprise, playOn } from '../src/game/surprises.ts';
-import { setTalents, type TalentId } from '../src/game/talents.ts';
+import { allowedTalents, setTalents, type TalentId } from '../src/game/talents.ts';
 import { buyAtNight, buyTool, nightBuys, takeShortcut } from '../src/game/workshop.ts';
 import { isSteel } from '../src/game/zones.ts';
 
@@ -72,6 +72,8 @@ export interface Options {
   perks?: (offer: readonly PerkId[], state: GameState) => PerkId | null;
   /** Talents to choose as soon as there are points for them. */
   talents?: TalentId[];
+  /** Other ones for the away mix. Needs autoAway. */
+  awayTalents?: TalentId[];
   /** Does the away mix take over when the player leaves, as in the real game? */
   autoAway?: boolean;
   /** Does time away stop counting after a while, as in the real game? */
@@ -152,6 +154,7 @@ export function play(seconds: number, marks: number[], o: Options): Run {
       }
       if (o.thinWalls) state.thinWalls = true;
       if (o.talents) setTalents(state, o.talents);
+      if (o.awayTalents) state.otherTalents = allowedTalents(state, o.awayTalents);
       const runGoal = o.goals ? state.goals.open.find((g) => g.run) : undefined;
       if (runGoal && metricOf(runGoal) === 'twoKinds') mixOf(0.5, 0.5)(state);
       else o.mix?.(state);
