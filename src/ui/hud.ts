@@ -12,7 +12,7 @@ import { nextBonus } from '../game/runs.ts';
 import { ballLevelsUnlocked, boostEarns, canBuyMany, boostFits, buyBoost, buyUpgrade, currentBoostCost, isMaxed, nextCost } from '../game/shop.ts';
 import { incomePerSecond } from '../game/sim.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
-import { boostDrain, boostTimeLeft, pointsLeft, talentsUnlocked, talentWaiting } from '../game/talents.ts';
+import { boostDrain, boostTimeLeft, pointsWaiting } from '../game/talents.ts';
 import { buyByItself, buyerWorks, workshopOpen } from '../game/workshop.ts';
 import { isSteel, STEEL_AFTER } from '../game/zones.ts';
 import { drawBreaker, showBreaker } from './breaker-window.ts';
@@ -241,9 +241,9 @@ export function drawHud(): void {
   $('menu-open').classList.toggle('dot', remind);
   $('run-open').classList.toggle('now', remind);
   setText($('balls-open').querySelector('.label')!, state.mix === 'away' ? 'Away mix' : 'Balls');
-  $('talents-open').hidden = !unlocked || !talentsUnlocked(state);
   // Only a number on a button says that something waits. That a ball level can be bought is almost always true, so it is no news.
-  setText($('talents-open').querySelector('.waiting')!, talentWaiting(state) ? String(pointsLeft(state)) : '');
+  const points = unlocked ? pointsWaiting(state) : 0;
+  setText($('balls-open').querySelector('.waiting')!, points > 0 ? String(points) : '');
   // The other mix is explained after it was used for the first time.
   const mixes = unlocked && state.awayMet;
   drawBreaker();
@@ -281,7 +281,7 @@ export function drawHud(): void {
     // Only when there is something to use one for.
     ['new-stars', !state.starsSeen && starsUseful(state)],
     ['new-run', state.guided !== null && !state.newRunSeen],
-    ['new-talents', unlocked && talentWaiting(state) && !state.talentsSeen],
+    ['new-talents', points > 0 && !state.talentsSeen],
   ];
   const name = ([button, , which]: (typeof waiting)[number]): string => which ?? button;
   const news = pickNews(state, waiting.filter(([, waits]) => waits).map(name));

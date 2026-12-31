@@ -132,7 +132,7 @@ function collectAll(): void {
 }
 
 /** Some goals are done in another window. A tap on them opens it. */
-const ELSEWHERE: Partial<Record<Metric, string>> = { star: 'stars-open', talent: 'talents-open', breaker: 'where' };
+const ELSEWHERE: Partial<Record<Metric, string>> = { star: 'stars-open', talent: 'new-talents', breaker: 'where' };
 const goesTo = (open: OpenGoal): string | undefined => (isDone(open) ? undefined : ELSEWHERE[metricOf(open)]);
 
 /** The one to show in the room: a finished one, or else the one that is furthest. */

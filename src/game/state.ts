@@ -6,7 +6,7 @@ import { newsFrom } from './news.ts';
 import { clamp } from './numbers.ts';
 import { type PerkId, setPerks } from './perks.ts';
 import { type Surprise, surpriseFrom } from './surprises.ts';
-import { setTalents, type TalentId } from './talents.ts';
+import { allowedTalents, setTalents, type TalentId } from './talents.ts';
 import { keepInRange } from './tokens.ts';
 import { oldKeystones, setWorkshop } from './workshop.ts';
 import { steelCleared, steelEndAfter } from './zones.ts';
@@ -111,7 +111,10 @@ export interface GameState {
   buying: boolean;
   /** How many rooms this run skipped with a shortcut. */
   startedAt: number;
+  /** The talents of the mix in use. */
   talents: TalentId[];
+  /** Those of the other mix. null: the same ones, until the player changes them for the away mix. */
+  otherTalents: TalentId[] | null;
   /** Has the player opened the talents since they unlocked? */
   talentsSeen: boolean;
   goals: GoalState;
@@ -183,6 +186,7 @@ export function newGame(now: number): GameState {
     buying: true,
     startedAt: 0,
     talents: [],
+    otherTalents: null,
     talentsSeen: false,
     goals: newGoals(),
     perks: [],
@@ -295,6 +299,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.ballLevelsSeen = r.ballLevelsSeen === true;
   s.talentsSeen = r.talentsSeen === true;
   setTalents(s, r.talents); // needs the furthest room and the walls
+  s.otherTalents = Array.isArray(r.otherTalents) ? allowedTalents(s, r.otherTalents) : null;
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
   s.starsFound = int(r.starsFound, MAX_LAYER);
   s.surpriseMet = r.surpriseMet !== false; // an older save may have had one

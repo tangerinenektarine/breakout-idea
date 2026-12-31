@@ -656,7 +656,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
   const starsBefore = steelCleared(furthestRoom(state));
   const hadBreaker = state.breaker > roomOf(state);
   const first = fastForward(state, boosted);
-  const { mix, heavy, collector, splitter } = state;
+  const { mix, heavy, collector, splitter, talents, otherTalents } = state;
   const awayMix = isUnlocked(state, 'heavy') && seconds > boosted;
   if (awayMix) useMix(state, 'away');
   if (awayMix && seconds >= AWAY_NOTICED) state.awayMet = true;
@@ -675,7 +675,7 @@ export function catchUp(state: GameState, now: number): AwayReport {
     rest.milestones.push(...more.milestones);
     for (const key of ['seconds', 'walls', 'rooms', 'golden'] as const) rest[key] += more[key];
   }
-  Object.assign(state, { mix, heavy, collector, splitter });
+  Object.assign(state, { mix, heavy, collector, splitter, talents, otherTalents });
   return {
     seconds,
     walls: first.walls + rest.walls,

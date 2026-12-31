@@ -1,4 +1,4 @@
-/** The window with the talent tree: a tab with a branch for each kind of ball. */
+/** The talent tree, in the window with your balls: a tab with a branch for each kind of ball. */
 import {
   ballCountAt, BOOST_SECONDS, BREAKTHROUGH, COMPANY_SPEED, EARLY_SPLIT_EVERY, FINDERS_FEE, FIRST_STRIKE, GIANT_DAMAGE, JACKPOT,
   JACKPOT_EVERY, LONG_BOOST, LONG_SPLIT_SECONDS, POWER_HIT, POWER_HIT_EVERY, QUICK_HANDS, RARE_FIND, SHOCKWAVE, SPLIT_SECONDS, STEEL_DRILL,
@@ -6,14 +6,13 @@ import {
 } from '../game/balance.ts';
 import { normalBalls, SPECIAL, withMix } from '../game/kinds.ts';
 import { formatCount, formatDuration } from '../game/numbers.ts';
-import { furthestRoom, type GameState } from '../game/state.ts';
+import { furthestRoom, type GameState, type MixId } from '../game/state.ts';
 import {
   type Branch, branchOpen, BRANCHES, canChoose, hasTalent, helpers, mostHelpers, pointsLeft, type Talent, talentCost, type TalentId, TALENTS, talentWaiting, type TeamId, toggleTalent,
 } from '../game/talents.ts';
 import { milestoneRoom, STEEL_AFTER, zoneOf } from '../game/zones.ts';
 import { $, setText } from './dom.ts';
-import { drawHud } from './hud.ts';
-import { game, persist } from './session.ts';
+import { game } from './session.ts';
 
 const percent = (part: number) => `${Number((part * 100).toFixed(1))}%`;
 
@@ -23,7 +22,10 @@ const times = (n: number) => (n === 2 ? 'twice' : `${n} times`);
 const team = (id: TeamId, who: string, what: (much: string) => string, amount = percent, away = false) => (s: GameState): string => {
   // Those for time away go by the balls that play then.
   const now = helpers(away ? withMix(s, 'away') : s, id);
-  return `Up to ${mostHelpers(s)} ${who} help: each ${what(amount(TEAM[id]))}. ${away ? 'Away mix' : 'Your balls'}: ${now}, so ${amount(TEAM[id] * now)}.`;
+  const does = `Up to ${mostHelpers(s)} ${who} help: each ${what(amount(TEAM[id]))}.`;
+  // Away has talents of its own, so this one would never do anything here.
+  if (away && s.mix === 'playing' && s.otherTalents) return `${does} Choose it for Away.`;
+  return `${does} ${away || s.mix === 'away' ? 'Away mix' : 'Your balls'}: ${now}, so ${amount(TEAM[id] * now)}.`;
 };
 const secs = (n: number): string => `${n} s`;
 
@@ -72,15 +74,15 @@ const cards = TALENTS.map((talent) => {
   cost.className = 'price';
   text.className = 'text';
   root.addEventListener('click', () => {
-    if (!toggleTalent(game.state, talent.id)) return;
-    persist();
-    draw();
-    drawHud();
+    if (toggleTalent(game.state, talent.id, mix)) changed();
   });
   return { talent, root, cost, text };
 });
 
 let branch: Branch = 'normal';
+/** The mix they are chosen for. */
+let mix: MixId = 'playing';
+let changed = (): void => {};
 
 /** Talents are not shown before the player has met what they are about. After clearing which room is that? 0 when it is now. */
 function comesAfter(state: GameState, talent: Talent): number {
@@ -97,12 +99,13 @@ function missing(state: GameState, talent: Talent): string {
   return `you have ${formatCount(pointsLeft(state))}`;
 }
 
-function draw(): void {
-  const { state } = game;
-  $('talent-points').ariaLabel = `${pointsText(pointsLeft(state))} to spend`;
-  setText($('talent-points'), pointsText(pointsLeft(state)));
+/** Draws the talents of this mix. */
+export function drawTalents(shown: MixId): void {
+  mix = shown;
+  const state = withMix(game.state, mix);
+  setText($('talent-points'), `${pointsText(pointsLeft(state))} left.`);
   const next = milestoneRoom(zoneOf(furthestRoom(state)));
-  setText($('talent-next'), `Clear room ${formatCount(next)} for the next point.`);
+  setText($('talent-next'), mix === 'away' && !state.otherTalents ? 'These are the same as for Playing, until you change one.' : `Next one after room ${formatCount(next)}.`);
   if (!branchOpen(state, branch)) branch = 'normal';
   for (const id of BRANCHES) {
     const tab = $(`branch-${id}`);
@@ -160,23 +163,14 @@ function buildTree(): void {
   }
 }
 
-export function setUpTalents(): void {
+/** `redraw` is called after every change. */
+export function setUpTalents(redraw: () => void): void {
+  changed = redraw;
   buildTree();
   for (const id of BRANCHES) {
     $(`branch-${id}`).addEventListener('click', () => {
       branch = id;
-      draw();
+      drawTalents(mix);
     });
   }
-  const dialog = $<HTMLDialogElement>('talents');
-  const open = () => {
-    game.state.talentsSeen = true;
-    persist();
-    draw();
-    drawHud();
-    dialog.showModal();
-  };
-  $('new-talents').addEventListener('click', open);
-  $('talents-open').addEventListener('click', open);
 }
-

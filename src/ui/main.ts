@@ -19,7 +19,6 @@ import { setUpSteel } from './steel-window.ts';
 import { setUpStars } from './stars-window.ts';
 import { elsewhere, game, persist, placeBalls, renderer, testMode } from './session.ts';
 import { setUpSurprise } from './surprise.ts';
-import { setUpTalents } from './talents-window.ts';
 import { setUpWindows } from './windows.ts';
 import { setUpWorkshop } from './workshop-window.ts';
 import { setUpTestMode } from './test-mode.ts';
@@ -43,7 +42,6 @@ setUpStars();
 setUpGoals();
 setUpPerks();
 setUpSurprise();
-setUpTalents();
 setUpSound();
 if (testMode) setUpTestMode(comeBack);
 window.addEventListener('hashchange', () => {
