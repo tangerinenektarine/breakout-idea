@@ -63,6 +63,8 @@ export interface GameState {
    * of a stretch, so it is used up by itself when the room gets there. 0 without one.
    */
   breaker: number;
+  /** Before this layer all walls are golden: a golden rush, bought with stars. 0 without one. */
+  rush: number;
   /** Has the player opened the steel breaker since it unlocked? */
   breakerSeen: boolean;
   /** Stars used so far. Those earned with steel follow from the furthest room: see stars.ts. */
@@ -158,6 +160,7 @@ export function newGame(now: number): GameState {
     steelSeen: false,
     goldenSeen: false,
     breaker: 0,
+    rush: 0,
     breakerSeen: false,
     starsSpent: 0,
     starsFound: 0,
@@ -301,6 +304,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   setTalents(s, r.talents); // needs the furthest room and the walls
   s.otherTalents = Array.isArray(r.otherTalents) ? allowedTalents(s, r.otherTalents) : null;
   s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1000), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
+  s.rush = int(r.rush, 2 * MAX_LAYER);
   s.starsFound = int(r.starsFound, MAX_LAYER);
   s.surpriseMet = r.surpriseMet !== false; // an older save may have had one
   Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));

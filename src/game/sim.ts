@@ -45,7 +45,7 @@ import {
   paidByWear,
 } from './balance.ts';
 import { noteMix, tallyRoom, tallyWall } from './goals.ts';
-import { goldenPay, goldenSide, goldenTimes, isGolden } from './golden.ts';
+import { goldenPay, goldenTimes, goldenWalls, isGolden } from './golden.ts';
 import { carriedPower, isHeavy, isUnlocked, type Kind, KIND_LIST, kindOfBall, NORMAL, normalBalls, lnStrengthOf, perkForce, SPLIT_KIND, strengthOf, useMix } from './kinds.ts';
 import { amount, clamp } from './numbers.ts';
 import { awayCap, perkEffect } from './perks.ts';
@@ -598,7 +598,7 @@ export function lookAhead(state: GameState, seconds: number): { tokens: number; 
     const part = now / time;
     tokens += incomePerSecond(there, false, false) * now;
     if (now === rest && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
-    if (goldenSide(there, layer) !== null) tokens += part * (goldenTimes(there) - 1) * wallReward(layer, there.levels.bounty, there.unit) * nightPay(there) * earnBonus(there);
+    tokens += goldenWalls(there, layer) * part * (goldenTimes(there) - 1) * wallReward(layer, there.levels.bounty, there.unit) * nightPay(there) * earnBonus(there);
     rooms += part;
     passed += now;
     cleared += part;

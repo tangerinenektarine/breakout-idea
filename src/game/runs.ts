@@ -1,6 +1,7 @@
 /** New run: start again from room 1, in exchange for a permanent bonus on all tokens earned. */
 import { ballCountAt, EARLY_RUN, NEW_RUN_ROOM, runBonus, runPower } from './balance.ts';
 import { collectAllGoals, startRunGoals } from './goals.ts';
+import { rushLeft } from './golden.ts';
 import { useMix } from './kinds.ts';
 import { breakerStretches } from './shop.ts';
 import { furthestRoom, type GameState, newGame, roomOf } from './state.ts';
@@ -51,6 +52,7 @@ export function startNewRun(state: GameState): boolean {
     furthest: furthestRoom(state),
     runs: state.runs + 1,
     breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0, // it may have cost a star, so it waits for the first steel
+    rush: rushLeft(state),
     refill: Math.max(state.refill, ballCountAt(state.levels.balls)),
   };
   Object.assign(state, newGame(countedTo), kept);

@@ -5,6 +5,7 @@
 import {
   BALL_LEVELS_ROOM, DEEP, EARLY_RUN, expectedBallLevel, expectedLevels, FAST_TRACK, HUNTERS, KEYSTONES, NIGHT_BUYER_FROM, OLD_RUNS, SHORTCUT, STRONG, type ToolId, toolsCost, UPGRADES, wallHealth, WORKSHOP, WORKSHOP_RUNS,
 } from './balance.ts';
+import { rushLeft } from './golden.ts';
 import { KIND_IDS, normalBalls, useMix } from './kinds.ts';
 import { breakerStretches, buyUpgrade, isOpen, levelBall, nextBallLevelCost, nextCost } from './shop.ts';
 import { type GameState, roomOf, SIDES } from './state.ts';
@@ -110,11 +111,13 @@ export function takeShortcut(state: GameState): boolean {
   const layer = shortcutRooms(state);
   if (layer <= roomOf(state)) return false;
   const breaker = breakerStretches(state);
+  const rush = rushLeft(state);
   for (const side of SIDES) state.walls[side] = { layer, hp: wallHealth(layer) };
   const levels = expectedLevels(layer);
   for (const { id } of UPGRADES) state.levels[id] = Math.max(state.levels[id], levels[id]);
   if (layer >= BALL_LEVELS_ROOM) for (const id of KIND_IDS) state.ballLevels[id] = Math.max(state.ballLevels[id], expectedBallLevel(layer));
   if (breaker > 0) state.breaker = steelEndAfter(layer, breaker);
+  if (rush > 0) state.rush = layer + rush;
   state.startedAt = layer;
   state.paces = [];
   useMix(state, state.mix);

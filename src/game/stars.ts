@@ -6,8 +6,9 @@
  * room, so a new run cannot earn them again, and older saves have theirs at once. Every tenth goal
  * and the last goal of a new run give one, and surprises rarely hold one; those are counted in the save, and so are the spent ones.
  */
-import { LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS, STAR_SWAP_BOOST } from './balance.ts';
+import { GOLDEN, LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS, STAR_SWAP_BOOST } from './balance.ts';
 import { fillGoals, goalsUnlocked, replaceUnfinished, tally, unfinished } from './goals.ts';
+import { startRush } from './golden.ts';
 import { awayCap, type PerkId, perksWaiting } from './perks.ts';
 import { breakerUnlocked, giveBreaker, hasBreaker, plainIncome } from './shop.ts';
 import { furthestRoom, type GameState } from './state.ts';
@@ -15,7 +16,7 @@ import { grantTokens } from './tokens.ts';
 import { steelCleared } from './zones.ts';
 
 export type TreatId = keyof typeof STAR_COST;
-export const TREATS: readonly TreatId[] = ['breaker', 'income', 'longer', 'fourth', 'newGoals'];
+export const TREATS: readonly TreatId[] = ['breaker', 'income', 'rush', 'longer', 'fourth', 'newGoals'];
 
 export function starsEarned(state: GameState): number {
   return steelCleared(furthestRoom(state)) + state.starsFound;
@@ -39,6 +40,7 @@ export function canUseStars(state: GameState, id: TreatId): boolean {
   if (starsLeft(state) < STAR_COST[id]) return false;
   switch (id) {
     case 'breaker': return breakerUnlocked(state) && !hasBreaker(state);
+    case 'rush': return furthestRoom(state) >= GOLDEN.from;
     case 'longer': return !state.longAway && awayCap(state) < LONG_AWAY_SECONDS;
     case 'fourth': return goalsUnlocked(state) && !state.goals.fourth;
     case 'newGoals': return unfinished(state) > 0;
@@ -53,6 +55,7 @@ export function useStars(state: GameState, id: TreatId): boolean {
   switch (id) {
     case 'breaker': giveBreaker(state, STAR_BREAKER_STRETCHES); break;
     case 'income': grantTokens(state, treatIncome(state), 'star'); break;
+    case 'rush': startRush(state); break;
     case 'longer': state.longAway = true; break;
     case 'fourth':
       state.goals.fourth = true;
