@@ -2,6 +2,7 @@
 import { expectedBallLevel, expectedLevels, wallHealth } from './balance.ts';
 import { fillGoals, slotsOf } from './goals.ts';
 import { KIND_IDS } from './kinds.ts';
+import { newLooks } from './looks.ts';
 import { incomePerSecond } from './sim.ts';
 import { type GameState, MAX_LAYER, SIDES } from './state.ts';
 import { setTalents, talentsOf } from './talents.ts';
@@ -31,6 +32,7 @@ export function jumpToRoom(state: GameState, room: number): void {
   state.rush = 0;
   state.vault = null;
   state.extraPerks = 0;
+  state.looks = newLooks();
   state.breakerSeen = false;
   state.starsSpent = 0;
   state.starsFound = 0;

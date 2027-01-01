@@ -3,12 +3,13 @@ import { test } from 'node:test';
 import { BOOST_MAX_SECONDS, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, STAR_COST, STAR_EXTRA_BOOST, STAR_SWAP_BOOST } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { fillGoals, GOALS, isDone } from '../src/game/goals.ts';
+import { wearLook } from '../src/game/looks.ts';
 import { setKind } from '../src/game/kinds.ts';
 import { nextPerkRoom, perkOffer, choosePerk, perksWaiting } from '../src/game/perks.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { breakerHelps, breakerStretches, hasBreaker } from '../src/game/shop.ts';
 import { type Ball, catchUp, step, syncBalls } from '../src/game/sim.ts';
-import { buyExtraBoost, canBuyExtraBoost, canSwapBoost, canUseStars, extraBoostCost, starsEarned, starsLeft, swapBoost, treatIncome, useStars } from '../src/game/stars.ts';
+import { buyExtraBoost, buyLook, canBuyExtraBoost, canSwapBoost, canUseStars, extraBoostCost, starsEarned, starsLeft, swapBoost, treatIncome, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
 import { isSteel, steelCleared } from '../src/game/zones.ts';
 
@@ -196,6 +197,21 @@ test('stars buy extra boosts, each for twice as much, and a new run starts over'
   assert.equal(perksWaiting(s), 12 + 3, 'also on top of the most');
   assert.ok(startNewRun(s));
   assert.deepEqual([extraBoostCost(s), s.perks.length, s.extraPerks], [STAR_EXTRA_BOOST.cost, 0, 0]);
+});
+
+test('looks cost stars once, stay after a new run and in a save, and odd saves load', () => {
+  const s = at(430); // 4 stars
+  assert.equal(wearLook(s.looks, 'floor', 'sea'), false, 'not yours yet');
+  assert.ok(buyLook(s, 'floor', 'sea') && buyLook(s, 'trail', 'comet'));
+  assert.deepEqual([starsLeft(s), s.looks.floor, s.looks.trail], [0, 'sea', 'comet']);
+  assert.equal(buyLook(s, 'floor', 'sea'), false, 'once');
+  assert.equal(buyLook(s, 'floor', 'dusk'), false, 'no stars');
+  assert.ok(wearLook(s.looks, 'floor', 'night') && wearLook(s.looks, 'floor', 'sea'));
+  startNewRun(s);
+  assert.deepEqual(reload(s).looks, { trail: 'comet', floor: 'sea', owned: ['comet', 'sea'] });
+  for (const looks of [undefined, 3, { trail: 'rainbow', floor: 'toString', owned: 'all' }]) {
+    assert.deepEqual(reload({ ...s, looks }).looks, { trail: 'plain', floor: 'night', owned: [] });
+  }
 });
 
 test('a steel breaker helps who is slow in steel, and not who races through it', () => {
