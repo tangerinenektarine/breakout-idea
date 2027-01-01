@@ -31,6 +31,13 @@ const listed: Record<Offer, (state: GameState) => boolean> = {
   longer: (s) => s.awayMet && (s.longAway || awayCap(s) < LONG_AWAY_SECONDS),
   fourth: (s) => !s.goals.fourth,
 };
+/** All of them do not fit on a small phone. Until golden rushes come there are fewer, and no tabs. */
+const PAGES = { now: ['income', 'rush', 'breaker'], run: ['extra', 'swap', 'longer', 'fourth'] } as const;
+type PageId = keyof typeof PAGES;
+let page: PageId = 'now';
+/** Is this one on the page that is open? */
+const onPage = (state: GameState, id: (typeof PAGES)[PageId][number]): boolean => !listed.rush(state) || (PAGES[page] as readonly string[]).includes(id);
+
 /** Is there a star, and something to use it for now? */
 export const starsUseful = (state: GameState): boolean => starsEarned(state) > 0 && OFFERS.some((id) => listed[id](state) && canUseStars(state, id));
 /** The treat that was tapped once and waits for a second tap. */
@@ -79,7 +86,7 @@ export function drawStars(): void {
   const extra = $('treat-extra');
   const canExtra = canBuyExtraBoost(state);
   if (sure === 'extra' && !canExtra) sure = null;
-  extra.hidden = state.runs === 0;
+  extra.hidden = !onPage(state, 'extra') || state.runs === 0;
   extra.classList.toggle('open', canExtra);
   extra.classList.toggle('sure', sure === 'extra');
   extra.setAttribute('aria-disabled', String(!canExtra));
@@ -88,13 +95,15 @@ export function drawStars(): void {
   setText(extra.querySelector('.text')!, sure === 'extra' ? `Tap again to use ${starCount(cost)}.`
     : perksWaiting(state) > 0 ? 'First choose the boost that waits for you.'
     : `Choose one more boost for this run.${state.extraPerks > 0 ? ` A new run starts at ${STAR_EXTRA_BOOST.cost} again.` : ` The next one costs ${cost * STAR_EXTRA_BOOST.growth}.`}`);
+  $('stars-tabs').hidden = !listed.rush(state);
+  for (const id of ['now', 'run'] as const) $(`stars-show-${id}`).setAttribute('aria-pressed', String(id === page));
   const swap = $('treat-swap');
-  swap.hidden = state.perks.length === 0;
+  swap.hidden = !onPage(state, 'swap') || state.perks.length === 0;
   swap.classList.toggle('open', canSwapBoost(state));
   swap.setAttribute('aria-disabled', String(!canSwapBoost(state)));
   for (const id of OFFERS) {
     const button = $(`treat-${id}`);
-    button.hidden = !listed[id](state);
+    button.hidden = !onPage(state, id) || !listed[id](state);
     const can = canUseStars(state, id);
     if (sure === id && !can) sure = null;
     button.classList.toggle('open', can);
@@ -126,6 +135,12 @@ export function setUpStars(): void {
       dialog.close();
       openPerks();
     }
+    drawHud();
+  });
+  for (const id of ['now', 'run'] as const) $(`stars-show-${id}`).addEventListener('click', () => {
+    page = id;
+    sure = null;
+    setText($('stars-note'), '');
     drawHud();
   });
   const open = () => {
