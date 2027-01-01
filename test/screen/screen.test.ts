@@ -1346,7 +1346,9 @@ describe('on a phone', { concurrency: 3 }, () => {
   test('looks are bought with two taps, used at once and changed for free', () => withPhone({
     save: gameAt(430, { ...seenAll, starsFound: 2 }), width: 320, height: 568,
   }, async ({ page, text, tap, tapAgain, saved }) => {
-    const color = () => page.$eval('#view', (c: HTMLCanvasElement) => [...c.getContext('2d')!.getImageData(c.width / 2, c.height * 0.3, 1, 1).data].slice(0, 3));
+    // The darkest of many places, because there can be a ball in any of them.
+    const color = () => page.$eval('#view', (c: HTMLCanvasElement) => Array.from({ length: 40 }, (_, i) => [...c.getContext('2d')!.getImageData(c.width * (0.35 + 0.0075 * i), c.height * 0.3, 1, 1).data].slice(0, 3))
+      .sort((p, q) => p[0]! + p[1]! + p[2]! - q[0]! - q[1]! - q[2]!)[0]!);
     await tap('#stars-open');
     await tap('#stars-show-looks');
     assert.ok(!(await page.isVisible('#treat-income')));
