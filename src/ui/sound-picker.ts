@@ -41,7 +41,7 @@ export class SoundPicker {
     // Only the biggest of what happens at the same moment. Gold is rare enough to be heard on top.
     if (events.some((e) => e.type === 'break' && e.golden)) add('golden');
     const rooms = events.filter((e) => e.type === 'room');
-    if (rooms.some((e) => e.milestone || e.stars)) add('milestone');
+    if (rooms.some((e) => e.milestone || e.stars || e.prize)) add('milestone');
     else if (rooms.length > 0) add('room');
     else if (events.some((e) => e.type === 'break')) add('break', 0.9);
     return heard;

@@ -1,5 +1,5 @@
 /** How to play, in the menu: three sentences, and the rest under headings. It explains only what the player has met. */
-import { MAX_PERKS, NEW_RUN_ROOM, PERK_ROOMS } from '../game/balance.ts';
+import { MAX_PERKS, NEW_RUN_ROOM, PERK_ROOMS, VAULT } from '../game/balance.ts';
 import { GOALS } from '../game/goals.ts';
 import { goldenEvery, goldenTimes } from '../game/golden.ts';
 import { formatCount } from '../game/numbers.ts';
@@ -14,6 +14,7 @@ import { game } from './session.ts';
 const met: Record<string, (state: GameState) => boolean> = {
   steel: (s) => s.steelSeen,
   breaker: (s) => s.breakerSeen,
+  vault: (s) => s.starsSeen && furthestRoom(s) >= VAULT.from,
   golden: (s) => s.goldenSeen,
   jump: (s) => s.levels.bounty >= SAY_JUMP_FROM || s.runs > 0,
   smash: (s) => s.boostHitsSeen,

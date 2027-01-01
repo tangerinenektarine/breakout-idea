@@ -26,6 +26,8 @@ export function showAway(r: AwayReport, gifts: number): void {
   setText($('away-bought'), `Your Night buyer bought ${formatCount(r.nightBought)} ${r.nightBought === 1 ? 'upgrade' : 'upgrades'}.`);
   $('away-golden').hidden = r.golden === 0;
   setText($('away-golden'), `${formatCount(r.golden)} golden ${r.golden === 1 ? 'wall' : 'walls'} broken.`);
+  $('away-vault').hidden = r.vault === null;
+  setText($('away-vault'), r.vault === 'fast' ? 'Your vault is open, in time for the whole prize and a star back.' : 'Your vault is open. It took too long for the whole prize, so you got half the tokens.');
   const lost = r.away - r.seconds >= 60;
   setText($('away-time'), `Counted ${formatDuration(r.seconds)}${lost ? ` of the ${formatDuration(r.away)} you were away` : ''}${r.awayMix && game.state.awaySeen ? ', with your away mix' : ''}.${lost ? ` ${formatDuration(r.seconds)} is the most.` : ''}${r.breakerUsed ? ' Your steel breaker is used up.' : ''}${r.longer ? ' Your longer time away is used up.' : ''}`);
   // Only for who has seen a star, and only when the treat would have worked.

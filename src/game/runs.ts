@@ -5,6 +5,7 @@ import { rushLeft } from './golden.ts';
 import { useMix } from './kinds.ts';
 import { breakerStretches } from './shop.ts';
 import { furthestRoom, type GameState, newGame, roomOf } from './state.ts';
+import { dropVault } from './vault.ts';
 import { nextKeystones, takeShortcut } from './workshop.ts';
 import { steelEndAfter } from './zones.ts';
 
@@ -38,6 +39,7 @@ export function roomForBonus(state: GameState): number {
 
 export function startNewRun(state: GameState): boolean {
   if (!canStartNewRun(state)) return false;
+  dropVault(state);
   const collected = collectAllGoals(state);
   useMix(state, 'playing'); // so that `talents` are those for playing
   const { version: _v, wallsBroken, mixes, heavySeen, collectorSeen, splitterSeen, steelSeen, goldenSeen, breakerSeen, ballLevelsSeen, starsSpent, starsFound, longAway, surprise, surpriseMet, surpriseIn, gifts, giftPart, starsSeen, boostHitsSeen, nightPaySeen, talents, otherTalents, talentsSeen, goals, awayMet, awaySeen, holdTold, countedTo, workshop, workshopSeen, buying } = state;
