@@ -29,6 +29,13 @@ const listed: Record<Offer, (state: GameState) => boolean> = {
   longer: (s) => s.awayMet && (s.longAway || awayCap(s) < LONG_AWAY_SECONDS),
   fourth: (s) => !s.goals.fourth,
 };
+/** All of them do not fit on a small phone. Until golden rushes come there are fewer, and no tabs. */
+const PAGES = { now: ['income', 'rush', 'breaker'], run: ['swap', 'longer', 'fourth'] } as const;
+type PageId = keyof typeof PAGES;
+let page: PageId = 'now';
+/** Is this one on the page that is open? */
+const onPage = (state: GameState, id: (typeof PAGES)[PageId][number]): boolean => !listed.rush(state) || (PAGES[page] as readonly string[]).includes(id);
+
 /** Is there a star, and something to use it for now? */
 export const starsUseful = (state: GameState): boolean => starsEarned(state) > 0 && OFFERS.some((id) => listed[id](state) && canUseStars(state, id));
 /** The treat that was tapped once and waits for a second tap. */
@@ -71,13 +78,15 @@ export function drawStars(): void {
   setText($('stars-next'), formatCount(steelEnd(furthestRoom(state))));
   const goal = nextStarGoal(state);
   setText($('stars-goal'), goal === null ? '' : `Goal ${goal} gives one too.`);
+  $('stars-tabs').hidden = !listed.rush(state);
+  for (const id of ['now', 'run'] as const) $(`stars-show-${id}`).setAttribute('aria-pressed', String(id === page));
   const swap = $('treat-swap');
-  swap.hidden = state.perks.length === 0;
+  swap.hidden = !onPage(state, 'swap') || state.perks.length === 0;
   swap.classList.toggle('open', canSwapBoost(state));
   swap.setAttribute('aria-disabled', String(!canSwapBoost(state)));
   for (const id of OFFERS) {
     const button = $(`treat-${id}`);
-    button.hidden = !listed[id](state);
+    button.hidden = !onPage(state, id) || !listed[id](state);
     const can = canUseStars(state, id);
     if (sure === id && !can) sure = null;
     button.classList.toggle('open', can);
@@ -95,6 +104,12 @@ export function setUpStars(): void {
     if (!canSwapBoost(game.state)) return;
     dialog.close();
     openSwap();
+  });
+  for (const id of ['now', 'run'] as const) $(`stars-show-${id}`).addEventListener('click', () => {
+    page = id;
+    sure = null;
+    setText($('stars-note'), '');
+    drawHud();
   });
   const open = () => {
     game.state.starsSeen = true;
