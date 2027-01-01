@@ -51,7 +51,7 @@ export const longer = (state: GameState, seconds: number): number => Math.min(LO
 /** Choices for getting far, after those for the goals of the run. */
 const forRooms = (state: GameState): number => (state.goals.runDone < PER_RUN ? 0 : Math.max(0, Math.floor((roomOf(state) - state.furthest) / PERK_ROOMS)));
 
-/** All choices of this run so far. */
+/** All choices of this run so far, without those bought with stars. */
 const perksEarned = (state: GameState): number => (state.runs === 0 ? 0 : Math.min(MAX_PERKS, Math.min(PER_RUN, state.goals.runDone) + forRooms(state)));
 
 /** The room, as the player counts them, that gives the next choice. Null before the goals of the run are done, and after the very last. */
@@ -61,7 +61,7 @@ export function nextPerkRoom(state: GameState): number | null {
 }
 
 /** How many can be chosen now. */
-export const perksWaiting = (state: GameState): number => Math.max(0, perksEarned(state) - state.perks.length);
+export const perksWaiting = (state: GameState): number => Math.max(0, perksEarned(state) + state.extraPerks - state.perks.length);
 
 const isKind = (id: PerkId): id is KindId => (KIND_IDS as readonly string[]).includes(id);
 
@@ -114,5 +114,5 @@ export function choosePerk(state: GameState, id: PerkId): boolean {
 /** From a save. What was offered depended on the balls at that time, so only the number is checked. */
 export function setPerks(state: GameState, ids: unknown): void {
   const known = Array.isArray(ids) ? ids.filter((id): id is PerkId => typeof id === 'string' && Object.hasOwn(PERK_EFFECT, id)) : [];
-  state.perks = known.slice(0, perksEarned(state));
+  state.perks = known.slice(0, perksEarned(state) + state.extraPerks);
 }

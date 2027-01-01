@@ -205,7 +205,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <details id="help-run" name="help">
 <summary>New run</summary>
 <p data-met="run">After room 300, walls get tougher faster than you do. With the power you carry over from a new run you race through them.</p>
-<p data-met="run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose a boost for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run.</p>
+<p data-met="run">Each new run has four goals of its own. They take the place of one goal, which comes back after them. Each lets you choose a boost for that run, and the last one gives a star. After that, every <span id="help-perks"></span> rooms past your old record give one more boost, up to <span id="help-perks-most"></span> in a run. Stars buy more, each for twice the price of the one before.</p>
 <p data-met="later">A goal about several kinds of balls counts a room if there were enough of each the whole time.</p>
 <p data-met="later">Every new run also gives <b>keystones</b> for the rooms you cleared, and ten times as many for rooms past your old record. You can also start over sooner, after 300 rooms, but a run that ends before your record gives only a third. Spend them in the workshop, for good.</p>
 </details>
@@ -279,6 +279,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Stars give help right now. The next one is for clearing room <b id="stars-next"></b>. <span id="stars-goal"></span></p>
 <button id="treat-income" type="button" class="talent"><b></b><span class="price"></span><span class="text"></span></button>
 <button id="treat-rush" type="button" class="talent"><b>Golden rush</b><span class="price"></span><span class="text"></span></button>
+<button id="treat-extra" type="button" class="talent"><b>Extra boost</b><span class="price"></span><span class="text"></span></button>
 <button id="treat-swap" type="button" class="talent"><b>Another boost</b><span class="price"></span><span class="text">Give up one boost of this run and choose again.</span></button>
 <button id="treat-breaker" type="button" class="talent"><b>Steel breaker</b><span class="price"></span><span class="text"></span></button>
 <button id="treat-longer" type="button" class="talent"><b>Longer away</b><span class="price"></span><span class="text"></span></button>
@@ -732,6 +733,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   var STAR_COST = { breaker: 1, income: 3, rush: 3, longer: 1, fourth: 3, newGoals: 1 };
   var RUSH_ROOMS = 50;
   var STAR_SWAP_BOOST = 2;
+  var STAR_EXTRA_BOOST = { cost: 5, growth: 2 };
   var STAR_HOURS = 3;
   var STAR_BREAKER_STRETCHES = 2;
   var SURPRISE_EVERY_SECONDS = [30 * 60, 90 * 60];
@@ -1670,6 +1672,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     }
     return true;
   }
+  var extraBoostCost = (state) => STAR_EXTRA_BOOST.cost * STAR_EXTRA_BOOST.growth ** state.extraPerks;
+  var canBuyExtraBoost = (state) => state.runs > 0 && perksWaiting(state) === 0 && starsLeft(state) >= extraBoostCost(state);
+  function buyExtraBoost(state) {
+    if (!canBuyExtraBoost(state)) return false;
+    state.starsSpent += extraBoostCost(state);
+    state.extraPerks += 1;
+    tally(state, "star");
+    return true;
+  }
   function canSwapBoost(state) {
     return state.perks.length > 0 && perksWaiting(state) === 0 && starsLeft(state) >= STAR_SWAP_BOOST;
   }
@@ -1792,6 +1803,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       talentsSeen: false,
       goals: newGoals(),
       perks: [],
+      extraPerks: 0,
       awayMet: false,
       awaySeen: false,
       holdTold: false,
@@ -1888,6 +1900,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
     s.longAway = r.longAway === true;
     s.goals = goalsFrom(r.goals);
+    s.extraPerks = s.runs > 0 ? int(r.extraPerks, 100) : 0;
     setPerks(s, r.perks);
     const back2 = r.perks === void 0 && s.goals.fourth ? 2 : 0;
     s.starsSpent = Math.max(0, int(r.starsSpent, steelCleared(furthestRoom(s)) + s.starsFound) - back2);
@@ -1952,7 +1965,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     if (state.runs === 0 || state.goals.runDone < PER_RUN || perksEarned(state) >= MAX_PERKS) return null;
     return state.furthest + (forRooms(state) + 1) * PERK_ROOMS + 1;
   }
-  var perksWaiting = (state) => Math.max(0, perksEarned(state) - state.perks.length);
+  var perksWaiting = (state) => Math.max(0, perksEarned(state) + state.extraPerks - state.perks.length);
   var isKind = (id) => KIND_IDS.includes(id);
   function kindPair(state) {
     const [a, b] = kindsInUse(state).sort((x, y) => perkCount(state, x) - perkCount(state, y));
@@ -1992,7 +2005,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
   function setPerks(state, ids) {
     const known = Array.isArray(ids) ? ids.filter((id) => typeof id === "string" && Object.hasOwn(PERK_EFFECT, id)) : [];
-    state.perks = known.slice(0, perksEarned(state));
+    state.perks = known.slice(0, perksEarned(state) + state.extraPerks);
   }
 
   // src/game/away.ts
@@ -3930,6 +3943,16 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("stars-next"), formatCount(steelEnd(furthestRoom(state))));
     const goal2 = nextStarGoal(state);
     setText($("stars-goal"), goal2 === null ? "" : `Goal ${goal2} gives one too.`);
+    const extra = $("treat-extra");
+    const canExtra = canBuyExtraBoost(state);
+    if (sure2 === "extra" && !canExtra) sure2 = null;
+    extra.hidden = state.runs === 0;
+    extra.classList.toggle("open", canExtra);
+    extra.classList.toggle("sure", sure2 === "extra");
+    extra.setAttribute("aria-disabled", String(!canExtra));
+    const cost = extraBoostCost(state);
+    setText(extra.querySelector(".price"), starCount(cost));
+    setText(extra.querySelector(".text"), sure2 === "extra" ? `Tap again to use ${starCount(cost)}.` : perksWaiting(state) > 0 ? "First choose the boost that waits for you." : `Choose one more boost for this run.${state.extraPerks > 0 ? ` A new run starts at ${STAR_EXTRA_BOOST.cost} again.` : ` The next one costs ${cost * STAR_EXTRA_BOOST.growth}.`}`);
     const swap = $("treat-swap");
     swap.hidden = state.perks.length === 0;
     swap.classList.toggle("open", canSwapBoost(state));
@@ -3953,6 +3976,21 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (!canSwapBoost(game.state)) return;
       dialog4.close();
       openSwap();
+    });
+    $("treat-extra").addEventListener("click", () => {
+      if (!canBuyExtraBoost(game.state)) return;
+      if (sure2 !== "extra") {
+        sure2 = "extra";
+        second2.ask();
+        setText($("stars-note"), "");
+      } else if (!second2.tooSoon() && buyExtraBoost(game.state)) {
+        sure2 = null;
+        hearTap("buy");
+        persist();
+        dialog4.close();
+        openPerks();
+      }
+      drawHud();
     });
     const open = () => {
       game.state.starsSeen = true;
@@ -5300,6 +5338,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.goldenSeen = false;
     state.breaker = 0;
     state.rush = 0;
+    state.extraPerks = 0;
     state.breakerSeen = false;
     state.starsSpent = 0;
     state.starsFound = 0;

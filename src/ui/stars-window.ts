@@ -1,16 +1,16 @@
 /** Stars, the rare tokens: the button that shows how many there are, and the window to use them. */
-import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, GOLDEN, RUSH_ROOMS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS, STAR_SWAP_BOOST } from '../game/balance.ts';
+import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, GOLDEN, RUSH_ROOMS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_EXTRA_BOOST, STAR_HOURS, STAR_SWAP_BOOST } from '../game/balance.ts';
 import { nextStarGoal } from '../game/goals.ts';
 import { goldenTimes, rushLeft } from '../game/golden.ts';
 import { format, formatCount } from '../game/numbers.ts';
-import { awayCap } from '../game/perks.ts';
+import { awayCap, perksWaiting } from '../game/perks.ts';
 import { hasBreaker } from '../game/shop.ts';
-import { canSwapBoost, canUseStars, starsEarned, starsLeft, type TreatId, treatIncome, useStars } from '../game/stars.ts';
+import { buyExtraBoost, canBuyExtraBoost, canSwapBoost, canUseStars, extraBoostCost, starsEarned, starsLeft, type TreatId, treatIncome, useStars } from '../game/stars.ts';
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
 import { steelEnd } from '../game/zones.ts';
 import { steelRoomsText } from './steel-window.ts';
 import { showBreaker } from './breaker-window.ts';
-import { openSwap } from './perks-window.ts';
+import { openPerks, openSwap } from './perks-window.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
 import { game, persist, renderer } from './session.ts';
@@ -32,7 +32,7 @@ const listed: Record<Offer, (state: GameState) => boolean> = {
 /** Is there a star, and something to use it for now? */
 export const starsUseful = (state: GameState): boolean => starsEarned(state) > 0 && OFFERS.some((id) => listed[id](state) && canUseStars(state, id));
 /** The treat that was tapped once and waits for a second tap. */
-let sure: Offer | null = null;
+let sure: Offer | 'extra' | null = null;
 const second = secondTap();
 
 export const starCount = (n: number): string => `${formatCount(n)} ${n === 1 ? 'star' : 'stars'}`;
@@ -71,6 +71,18 @@ export function drawStars(): void {
   setText($('stars-next'), formatCount(steelEnd(furthestRoom(state))));
   const goal = nextStarGoal(state);
   setText($('stars-goal'), goal === null ? '' : `Goal ${goal} gives one too.`);
+  const extra = $('treat-extra');
+  const canExtra = canBuyExtraBoost(state);
+  if (sure === 'extra' && !canExtra) sure = null;
+  extra.hidden = state.runs === 0;
+  extra.classList.toggle('open', canExtra);
+  extra.classList.toggle('sure', sure === 'extra');
+  extra.setAttribute('aria-disabled', String(!canExtra));
+  const cost = extraBoostCost(state);
+  setText(extra.querySelector('.price')!, starCount(cost));
+  setText(extra.querySelector('.text')!, sure === 'extra' ? `Tap again to use ${starCount(cost)}.`
+    : perksWaiting(state) > 0 ? 'First choose the boost that waits for you.'
+    : `Choose one more boost for this run.${state.extraPerks > 0 ? ` A new run starts at ${STAR_EXTRA_BOOST.cost} again.` : ` The next one costs ${cost * STAR_EXTRA_BOOST.growth}.`}`);
   const swap = $('treat-swap');
   swap.hidden = state.perks.length === 0;
   swap.classList.toggle('open', canSwapBoost(state));
@@ -95,6 +107,21 @@ export function setUpStars(): void {
     if (!canSwapBoost(game.state)) return;
     dialog.close();
     openSwap();
+  });
+  $('treat-extra').addEventListener('click', () => {
+    if (!canBuyExtraBoost(game.state)) return;
+    if (sure !== 'extra') {
+      sure = 'extra';
+      second.ask();
+      setText($('stars-note'), '');
+    } else if (!second.tooSoon() && buyExtraBoost(game.state)) {
+      sure = null;
+      hearTap('buy');
+      persist();
+      dialog.close();
+      openPerks();
+    }
+    drawHud();
   });
   const open = () => {
     game.state.starsSeen = true;
