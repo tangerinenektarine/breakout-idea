@@ -7,7 +7,7 @@ import type { SoundId } from './synth.ts';
 export interface Heard { id: SoundId; loud: number; /** Times the normal pitch. */ pitch: number }
 
 /** Seconds before the same sound may come again. A hit waits up to twice as long, so it never ticks like a clock. */
-const GAP: Partial<Record<SoundId, number>> = { normal: 0.1, heavy: 0.13, coin: 0.13, jackpot: 0.3, break: 0.12, room: 0.4, milestone: 1, golden: 1.5 };
+const GAP: Partial<Record<SoundId, number>> = { normal: 0.1, heavy: 0.13, coin: 0.13, jackpot: 0.3, break: 0.12, room: 0.4, milestone: 1, golden: 5 };
 /** Every this many hits a second makes each one clearly quieter, but never quieter than this. */
 const BUSY = 6;
 const QUIETEST = 0.4;
