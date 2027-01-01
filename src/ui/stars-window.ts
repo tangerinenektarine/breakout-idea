@@ -52,9 +52,9 @@ const about: Record<Offer, (state: GameState) => string> = {
     : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`),
   income: (s) => `${format(treatIncome(s), s.unit)} tokens at once, counted with normal balls only. Upgrades raise it.`,
   rush: (s) => (rushLeft(s) > 0 ? `Your golden rush lasts ${formatCount(rushLeft(s))} more ${rushLeft(s) === 1 ? 'room' : 'rooms'}. Another one adds ${RUSH_ROOMS}.`
-    : `All walls are golden for ${RUSH_ROOMS} rooms, and pay ${formatCount(goldenTimes(s))} times as much. Best when rooms are slow.`),
+    : `All walls of ${RUSH_ROOMS} rooms pay ${formatCount(goldenTimes(s))} times as much. Best when rooms are slow.`),
   vault: (s) => (s.vault ? 'One is waiting to be cleared. It comes first.'
-    : `A tough room, as hard as steel. Clear it in ${formatCount(planVault(s).left / 60)} minutes for ${format(vaultPrize(s, true), s.unit)} tokens and ${starCount(VAULT.back)} back, or later for half the tokens.`),
+    : `One room as hard as steel. Open it in ${formatCount(planVault(s).left / 60)} minutes for ${format(vaultPrize(s, true), s.unit)} tokens and ${starCount(VAULT.back)} back, or later for half.`),
   longer: (s) => (s.longAway ? `Ready. Used up when you are away for ${awayCap(s) > LONG_AWAY_FROM ? `more than ${awayCap(s) / HOUR} hours` : `${LONG_AWAY_FROM / HOUR} hours or more`}.`
     : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${awayCap(s) / HOUR}.`),
   fourth: () => 'One more goal at a time, which always gives double. For good.',
