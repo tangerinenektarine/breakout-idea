@@ -32,7 +32,7 @@ const listed: Record<Offer, (state: GameState) => boolean> = {
   fourth: (s) => !s.goals.fourth,
 };
 /** All of them do not fit on a small phone. Until golden rushes come there are fewer, and no tabs. */
-const PAGES = { now: ['income', 'rush', 'breaker'], run: ['extra', 'swap', 'longer', 'fourth'] } as const;
+const PAGES = { now: ['income', 'rush', 'vault', 'breaker'], run: ['extra', 'swap', 'longer', 'fourth'] } as const;
 type PageId = keyof typeof PAGES;
 let page: PageId = 'now';
 /** Is this one on the page that is open? */

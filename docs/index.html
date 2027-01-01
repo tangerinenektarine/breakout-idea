@@ -4018,7 +4018,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     longer: (s) => s.awayMet && (s.longAway || awayCap(s) < LONG_AWAY_SECONDS),
     fourth: (s) => !s.goals.fourth
   };
-  var PAGES = { now: ["income", "rush", "breaker"], run: ["extra", "swap", "longer", "fourth"] };
+  var PAGES = { now: ["income", "rush", "vault", "breaker"], run: ["extra", "swap", "longer", "fourth"] };
   var page = "now";
   var onPage = (state, id) => !listed.rush(state) || PAGES[page].includes(id);
   var starsUseful = (state) => starsEarned(state) > 0 && OFFERS.some((id) => listed[id](state) && canUseStars(state, id));
