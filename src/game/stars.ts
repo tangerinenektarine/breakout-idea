@@ -6,7 +6,7 @@
  * room, so a new run cannot earn them again, and older saves have theirs at once. Every tenth goal
  * and the last goal of a new run give one, and surprises rarely hold one; those are counted in the save, and so are the spent ones.
  */
-import { GOLDEN, LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS, STAR_SWAP_BOOST } from './balance.ts';
+import { GOLDEN, LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_EXTRA_BOOST, STAR_HOURS, STAR_SWAP_BOOST } from './balance.ts';
 import { fillGoals, goalsUnlocked, replaceUnfinished, tally, unfinished } from './goals.ts';
 import { startRush } from './golden.ts';
 import { awayCap, type PerkId, perksWaiting } from './perks.ts';
@@ -63,6 +63,21 @@ export function useStars(state: GameState, id: TreatId): boolean {
       break;
     case 'newGoals': replaceUnfinished(state); break;
   }
+  return true;
+}
+
+/** What the next extra boost of this run costs. */
+export const extraBoostCost = (state: GameState): number => STAR_EXTRA_BOOST.cost * STAR_EXTRA_BOOST.growth ** state.extraPerks;
+
+/** One more choice of boost for this run. Not while one still waits to be chosen. */
+export const canBuyExtraBoost = (state: GameState): boolean => state.runs > 0 && perksWaiting(state) === 0 && starsLeft(state) >= extraBoostCost(state);
+
+/** The choice is then offered like any other. */
+export function buyExtraBoost(state: GameState): boolean {
+  if (!canBuyExtraBoost(state)) return false;
+  state.starsSpent += extraBoostCost(state);
+  state.extraPerks += 1;
+  tally(state, 'star');
   return true;
 }
 

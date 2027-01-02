@@ -122,6 +122,8 @@ export interface GameState {
   goals: GoalState;
   /** The boosts chosen in this run. */
   perks: PerkId[];
+  /** How many of them were bought with stars, on top of the others. */
+  extraPerks: number;
   /** Did the away mix take over once? Only then can it be changed. And has the player opened it since? */
   awayMet: boolean;
   awaySeen: boolean;
@@ -193,6 +195,7 @@ export function newGame(now: number): GameState {
     talentsSeen: false,
     goals: newGoals(),
     perks: [],
+    extraPerks: 0,
     awayMet: false,
     awaySeen: false,
     holdTold: false,
@@ -310,6 +313,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
   s.longAway = r.longAway === true;
   s.goals = goalsFrom(r.goals);
+  s.extraPerks = s.runs > 0 ? int(r.extraPerks, 100) : 0;
   setPerks(s, r.perks); // needs the goals and the runs
   // The fourth goal cost 5 stars before there were boosts for a run. It costs 3 now, so 2 come back.
   const back = r.perks === undefined && s.goals.fourth ? 2 : 0;

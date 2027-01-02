@@ -1327,6 +1327,22 @@ describe('on a phone', { concurrency: 3 }, () => {
     }
   });
 
+  test('an extra boost is bought with two taps and chosen right away', () => withPhone({
+    save: gameAt(430, { ...seenAll, runs: 1, furthest: 430, bonus: 3, starsFound: 20, goals: { ...newGoals(), seen: true } }), width: 320, height: 568,
+  }, async ({ page, text, tap, tapAgain, saved }) => {
+    await tap('#stars-open');
+    await tap('#stars-show-run');
+    assert.match(await text('#treat-extra'), /5 stars[^]*one more boost for this run\. The next one costs 10/);
+    await tap('#treat-extra');
+    await tapAgain('#treat-extra');
+    assert.ok(await page.isVisible('#perks') && !(await page.isVisible('#stars')));
+    await tapAgain('#perk-0');
+    const state = await saved();
+    assert.deepEqual([state.starsSpent, state.extraPerks, state.perks.length], [5, 1, 1]);
+    await tap('#stars-open');
+    assert.match(await text('#treat-extra'), /10 stars[^]*A new run starts at 5 again/);
+  }));
+
   test('a golden rush starts with two taps, closes the window and is kept', () => withPhone({
     save: gameAt(430, { ...seenAll, starsFound: 2 }), width: 320, height: 568,
   }, async ({ page, text, tap, tapAgain, saved }) => {

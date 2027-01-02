@@ -552,6 +552,8 @@ export const STAR_COST = { breaker: 1, income: 3, rush: 3, longer: 1, fourth: 3,
 export const RUSH_ROOMS = 50;
 /** What it costs in stars to give up a boost of this run and choose another. */
 export const STAR_SWAP_BOOST = 2;
+/** The first boost of a run that is bought costs this many stars, and every next one this many times as much. A new run starts over. */
+export const STAR_EXTRA_BOOST = { cost: 5, growth: 2 };
 /** The income treat gives the tokens of this many hours. */
 export const STAR_HOURS = 3;
 /** A steel breaker for a star lasts for this many stretches of steel. */

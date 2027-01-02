@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOOST_MAX_SECONDS, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, STAR_COST, STAR_SWAP_BOOST } from '../src/game/balance.ts';
+import { BOOST_MAX_SECONDS, LONG_AWAY_FROM, LONG_AWAY_SECONDS, OFFLINE_CAP_SECONDS, STAR_COST, STAR_EXTRA_BOOST, STAR_SWAP_BOOST } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
 import { fillGoals, GOALS, isDone } from '../src/game/goals.ts';
 import { setKind } from '../src/game/kinds.ts';
-import { perkOffer, choosePerk } from '../src/game/perks.ts';
+import { nextPerkRoom, perkOffer, choosePerk, perksWaiting } from '../src/game/perks.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { breakerHelps, breakerStretches, hasBreaker } from '../src/game/shop.ts';
 import { type Ball, catchUp, step, syncBalls } from '../src/game/sim.ts';
-import { canSwapBoost, canUseStars, starsEarned, starsLeft, swapBoost, treatIncome, useStars } from '../src/game/stars.ts';
+import { buyExtraBoost, canBuyExtraBoost, canSwapBoost, canUseStars, extraBoostCost, starsEarned, starsLeft, swapBoost, treatIncome, useStars } from '../src/game/stars.ts';
 import { type GameState, newGame, restore, roomOf } from '../src/game/state.ts';
 import { isSteel, steelCleared } from '../src/game/zones.ts';
 
@@ -168,6 +168,34 @@ test('stars swap a boost of this run for another choice, one at a time', () => {
   assert.ok(perkOffer(s)!.includes(first[1]!), 'the other one can be chosen now');
   assert.equal(swapBoost(s, s.perks[0]!), false, 'first choose');
   assert.equal(starsLeft(reload(s)), stars - STAR_SWAP_BOOST);
+});
+
+test('stars buy extra boosts, each for twice as much, and a new run starts over', () => {
+  const s = at(430);
+  s.starsFound = 100;
+  assert.equal(buyExtraBoost(s), false, 'no boosts in the first run');
+  startNewRun(s);
+  const stars = starsLeft(s);
+  for (let n = 0; n < 3; n++) {
+    assert.equal(extraBoostCost(s), STAR_EXTRA_BOOST.cost * 2 ** n);
+    assert.ok(buyExtraBoost(s));
+    assert.equal(canBuyExtraBoost(s), false, 'first choose');
+    assert.ok(choosePerk(s, perkOffer(s)![0]!));
+  }
+  assert.deepEqual([starsLeft(s), s.perks.length, perksWaiting(s)], [stars - 35, 3, 0]);
+  assert.deepEqual(reload(s).perks, s.perks);
+  // The others still come.
+  s.goals.runDone = 1;
+  assert.equal(perksWaiting(s), 1);
+  s.goals.runDone = 4;
+  const usual = nextPerkRoom({ ...s, extraPerks: 0 });
+  assert.equal(nextPerkRoom(s), usual);
+  assert.equal(starsLeft(s), stars - 35);
+  s.perks = [];
+  for (const wall of s.walls) wall.layer = 1e5;
+  assert.equal(perksWaiting(s), 12 + 3, 'also on top of the most');
+  assert.ok(startNewRun(s));
+  assert.deepEqual([extraBoostCost(s), s.perks.length, s.extraPerks], [STAR_EXTRA_BOOST.cost, 0, 0]);
 });
 
 test('a steel breaker helps who is slow in steel, and not who races through it', () => {
