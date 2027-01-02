@@ -86,7 +86,7 @@ export function levelBall(state: GameState, id: KindId): boolean {
  * which kind that is.
  */
 export function plainly(state: GameState): GameState {
-  return { ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, perks: state.perks.filter((id) => id !== 'normal'), ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } };
+  return { ...state, heavy: 0, collector: 0, splitter: 0, breaker: Infinity, vault: null, perks: state.perks.filter((id) => id !== 'normal'), ballLevels: { ...state.ballLevels, normal: bestBallLevel(state) } };
 }
 
 /** Tokens per second like that. */
@@ -140,9 +140,9 @@ export function buyBreaker(state: GameState): boolean {
 /** Does a steel breaker save a clear amount of time in this stretch of steel, or in the next one, at the speed of now? */
 export function breakerHelps(state: GameState): boolean {
   const first = nextSteel(roomOf(state));
-  const steel = { ...state, walls: state.walls.map(() => ({ layer: first, hp: wallHealth(first) })) as GameState['walls'] };
+  const steel = { ...state, vault: null, walls: state.walls.map(() => ({ layer: first, hp: wallHealth(first) })) as GameState['walls'] };
   const slower = secondsPerRoom({ ...steel, breaker: 0 }) / secondsPerRoom({ ...steel, breaker: Infinity });
-  return (steelEnd(first) - first) * secondsPerRoom({ ...state, breaker: Infinity }) * (slower - 1) >= BREAKER_WORTH_SECONDS;
+  return (steelEnd(first) - first) * secondsPerRoom({ ...state, vault: null, breaker: Infinity }) * (slower - 1) >= BREAKER_WORTH_SECONDS;
 }
 
 /** How many stretches of steel the breaker still works for, with the one you are in. */

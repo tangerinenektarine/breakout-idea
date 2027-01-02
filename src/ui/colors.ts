@@ -31,6 +31,9 @@ export const MILESTONE = '#fff6d6';
 /** Steel walls, in every zone. They also have rivets, so they do not depend on colour. */
 export const STEEL = ['#8f99a9', '#bcc5d2'] as const;
 export const RIVET = '#444c59';
+/** Walls of a vault, in the colour of stars. They also have a star on every brick. */
+export const VAULT_WALL = '#7d5fd3';
+export const VAULT_STAR = '#e6dbff';
 
 export function wallColor(layer: number): string {
   if (isSteel(layer)) return STEEL[layer % 2]!;

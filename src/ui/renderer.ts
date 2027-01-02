@@ -1,14 +1,15 @@
 /** Draws the room. Reads the game state but never changes it. */
-import { COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth, wallUnit } from '../game/balance.ts';
+import { COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallUnit } from '../game/balance.ts';
 import { idOf, isHeavy, kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { type Ball, ballSpeed, type GameEvent, isSplit, sideLength } from '../game/sim.ts';
 import { isGolden, rushLeft } from '../game/golden.ts';
 import { helpsNow, splitParts } from '../game/talents.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
+import { healthOf, isVault, roomsToVault } from '../game/vault.ts';
 import { isMilestone, isSteel, milestoneRoom, nextSteel, STEEL_ROOMS, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
-import { BALL, FLOOR, GROUND, distantWallColor, MILESTONE, RIVET, ROOM_NUMBER, STEEL, TEXT, wallColor, zoneColor } from './colors.ts';
+import { BALL, FLOOR, GROUND, distantWallColor, MILESTONE, RIVET, ROOM_NUMBER, STEEL, TEXT, VAULT_STAR, VAULT_WALL, wallColor, zoneColor } from './colors.ts';
 
 /** Front wall, then two more layers peeking out behind it. Distances outward from the room. */
 const EDGES = [0, 7, 9.6, 11.4];
@@ -105,7 +106,7 @@ export class Renderer {
       this.walls[side] = { slide: 0, kick: 0, bricks: fullWall(), flash: [], glow: 0, glowColor: BALL, dim: isWaiting(state, side) ? 1 : 0 };
       // Where the earlier hits landed is not saved, so spread the damage around.
       const { layer, hp } = state.walls[side];
-      const lost = 1 - hp / wallHealth(layer);
+      const lost = 1 - hp / healthOf(state, layer);
       for (let i = 0; i < 20; i++) drain(this.walls[side]!.bricks, Math.random(), lost / 20);
     }
   }
@@ -122,7 +123,7 @@ export class Renderer {
           this.walls[e.bounced]!.kick = 1;
           if (helpsNow(state, idOf(e.kind))) Object.assign(view, { glow: 1, glowColor: isHeavy(e.kind) ? '#e3e9f3' : e.kind === COLLECTOR ? COIN : e.kind === SPLITTER ? SPLIT : BALL });
           if (e.special) this.burst(e.side, e.at, 4, e.paid > 0 ? COIN : BALL, 6);
-          this.burst(e.side, e.at, 2, e.paid > 0 || isGolden(state, e.side, state.walls[e.side].layer) ? COIN : wallColor(state.walls[e.side].layer), 4);
+          this.burst(e.side, e.at, 2, e.paid > 0 || isGolden(state, e.side, state.walls[e.side].layer) ? COIN : colorOf(state, state.walls[e.side].layer), 4);
         }
         continue;
       }
@@ -134,7 +135,7 @@ export class Renderer {
         if (!calm) {
           view.slide = SLIDE_TIME;
           this.shake = Math.max(this.shake, 0.6);
-          this.burst(e.side, e.at, e.golden ? 60 : 20, e.golden ? COIN : wallColor(e.layer), sideLength(e.side) * (e.golden ? 1 : 0.8));
+          this.burst(e.side, e.at, e.golden ? 60 : 20, e.golden ? COIN : colorOf(state, e.layer), sideLength(e.side) * (e.golden ? 1 : 0.8));
         }
         continue;
       }
@@ -142,6 +143,7 @@ export class Renderer {
         this.popups.push({ x: ROOM_W / 2, y: 22, text: `Room ${formatCount(e.room)} cleared`, life: 4, size: 9 });
         this.popups.push({ x: ROOM_W / 2, y: 33, text: `+${format(e.milestone, state.unit)} bonus`, life: 4, size: 9 });
       }
+      if (e.prize) this.announce(e.prize.fast ? 'Vault open in time!' : 'Vault open', `+${format(e.prize.tokens, state.unit)} tokens`, ...(e.prize.fast ? ['★ 1 star back'] : []));
       // The last room of steel is never a milestone, so there is space.
       if (e.stars > 0) this.announce('★ You got a star');
       if (!calm) {
@@ -312,13 +314,14 @@ export class Renderer {
       for (let i = -count; i <= count; i++) circle(ctx, length / 2 + i * gap, (a + b) / 2, thick * 0.28);
     };
     this.drawAhead(state, side, layer, edge, slab, rivets, coins, open, scale);
-    const golden = isGolden(state, side, layer);
+    const vault = isVault(state, layer);
+    const golden = !vault && isGolden(state, side, layer);
     const a = edge(layer) + view.kick * 0.7;
     const b = edge(layer + 1);
     for (let i = 0; i < BRICKS; i++) {
       const health = view.bricks[i]!;
       const flash = view.flash[i] ?? 0;
-      ctx.fillStyle = golden ? COIN : wallColor(layer);
+      ctx.fillStyle = vault ? VAULT_WALL : golden ? COIN : wallColor(layer);
       // A clear step between nearly out and out.
       const lit = health > 0 ? 0.35 + 0.65 * health : 0.1;
       ctx.globalAlpha = lit + (Math.min(lit, 0.22) - lit) * view.dim;
@@ -339,7 +342,11 @@ export class Renderer {
         ctx.fillStyle = COIN_DARK;
         ctx.fillRect(x - 0.35, y - 1.1, 0.7, 2.2);
       }
-      if (isSteel(layer)) {
+      if (vault) {
+        // A star on every brick.
+        ctx.fillStyle = VAULT_STAR;
+        star(ctx, ((i + 0.5) / BRICKS) * length, (a + b) / 2, 2.3);
+      } else if (isSteel(layer)) {
         // A plate: a bright edge, and a rivet in every corner. Also on a golden wall, because steel stays as tough.
         ctx.fillStyle = layer < state.breaker ? COIN : '#ffffff'; // golden while a steel breaker works
         const plate = ctx.globalAlpha;
@@ -433,9 +440,10 @@ export class Renderer {
       const b = edge(l + 1);
       if (b - a < 0.1) continue;
       ctx.globalAlpha = closed * (1 - open) + (isMilestone(l) ? open : strength);
-      const golden = isGolden(state, side, l);
-      ctx.fillStyle = golden ? COIN : distantWallColor(l, detail);
-      if (golden) ctx.globalAlpha = Math.max(ctx.globalAlpha, open);
+      const vault = isVault(state, l);
+      const golden = !vault && isGolden(state, side, l);
+      ctx.fillStyle = vault ? VAULT_WALL : golden ? COIN : distantWallColor(l, detail);
+      if (vault || golden) ctx.globalAlpha = Math.max(ctx.globalAlpha, open);
       slab(a + 0.5 * detail, b);
       if (golden) {
         if ((b - a) / pixel > 4) coins(a + 0.5 * detail, b);
@@ -492,7 +500,7 @@ export class Renderer {
       ctx.fillRect(0, 0, ROOM_W, ROOM_H);
       ctx.beginPath();
       ctx.arc(wipe.x, wipe.y, 160 * t, 0, Math.PI * 2);
-      ctx.fillStyle = wallColor(room);
+      ctx.fillStyle = colorOf(state, room);
       ctx.fill();
       ctx.beginPath();
       ctx.arc(wipe.x, wipe.y, Math.max(0, 160 * t - 7), 0, Math.PI * 2);
@@ -509,7 +517,11 @@ export class Renderer {
     ctx.fillStyle = ROOM_NUMBER;
     ctx.fillText(text, ROOM_W / 2, ROOM_H / 2 + 2);
     const rush = rushLeft(state);
-    if (rush > 0) this.note(`${formatCount(rush)} golden ${rush === 1 ? 'room' : 'rooms'}`, COIN);
+    const ahead = roomsToVault(state);
+    if (ahead !== null && state.vault) {
+      const left = Math.ceil(state.vault.left);
+      this.note(ahead > 0 ? `Vault in ${ahead} ${ahead === 1 ? 'room' : 'rooms'}` : left > 0 ? `Vault: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Vault: too late for the star', VAULT_STAR);
+    } else if (rush > 0) this.note(`${formatCount(rush)} golden ${rush === 1 ? 'room' : 'rooms'}`, COIN);
     ctx.restore();
   }
 
@@ -625,6 +637,19 @@ function steel(ctx: CanvasRenderingContext2D, r: number): CanvasGradient {
 function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** The colour of the walls of this layer, without gold. */
+const colorOf = (state: GameState, layer: number): string => (isVault(state, layer) ? VAULT_WALL : wallColor(layer));
+
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.beginPath();
+  for (let n = 0; n < 10; n++) {
+    const a = (n * Math.PI) / 5 - Math.PI / 2;
+    const d = n % 2 === 0 ? r : r * 0.48;
+    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
   ctx.fill();
 }
 

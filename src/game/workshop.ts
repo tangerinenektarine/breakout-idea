@@ -3,7 +3,7 @@
  * what they buy stays for good. The tuning is in balance.ts.
  */
 import {
-  BALL_LEVELS_ROOM, DEEP, EARLY_RUN, expectedBallLevel, expectedLevels, FAST_TRACK, HUNTERS, KEYSTONES, NIGHT_BUYER_FROM, OLD_RUNS, SHORTCUT, STRONG, type ToolId, toolsCost, UPGRADES, wallHealth, WORKSHOP, WORKSHOP_RUNS,
+  BALL_LEVELS_ROOM, DEEP, EARLY_RUN, expectedBallLevel, expectedLevels, FAST_TRACK, HUNTERS, KEYSTONES, NIGHT_BUYER_FROM, OLD_RUNS, SHORTCUT, STRONG, type ToolId, toolsCost, UPGRADES, WORKSHOP, WORKSHOP_RUNS,
 } from './balance.ts';
 import { rushLeft } from './golden.ts';
 import { KIND_IDS, normalBalls, useMix } from './kinds.ts';
@@ -11,6 +11,7 @@ import { breakerStretches, buyUpgrade, isOpen, levelBall, nextBallLevelCost, nex
 import { type GameState, roomOf, SIDES } from './state.ts';
 import { teamWork } from './talents.ts';
 import { keepInRange } from './tokens.ts';
+import { dropVault, healthOf } from './vault.ts';
 import { steelEndAfter } from './zones.ts';
 
 export const TOOLS = Object.keys(WORKSHOP) as ToolId[];
@@ -112,7 +113,8 @@ export function takeShortcut(state: GameState): boolean {
   if (layer <= roomOf(state)) return false;
   const breaker = breakerStretches(state);
   const rush = rushLeft(state);
-  for (const side of SIDES) state.walls[side] = { layer, hp: wallHealth(layer) };
+  if (state.vault && state.vault.layer < layer) dropVault(state);
+  for (const side of SIDES) state.walls[side] = { layer, hp: healthOf(state, layer) };
   const levels = expectedLevels(layer);
   for (const { id } of UPGRADES) state.levels[id] = Math.max(state.levels[id], levels[id]);
   if (layer >= BALL_LEVELS_ROOM) for (const id of KIND_IDS) state.ballLevels[id] = Math.max(state.ballLevels[id], expectedBallLevel(layer));

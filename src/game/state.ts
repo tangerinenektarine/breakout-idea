@@ -10,6 +10,7 @@ import { allowedTalents, setTalents, type TalentId } from './talents.ts';
 import { keepInRange } from './tokens.ts';
 import { oldKeystones, setWorkshop } from './workshop.ts';
 import { steelCleared, steelEndAfter } from './zones.ts';
+import { healthOf, type Vault, vaultFrom } from './vault.ts';
 
 /** 0 top, 1 right, 2 bottom, 3 left. */
 export type Side = 0 | 1 | 2 | 3;
@@ -65,6 +66,8 @@ export interface GameState {
   breaker: number;
   /** Before this layer all walls are golden: a golden rush, bought with stars. 0 without one. */
   rush: number;
+  /** The tough room that was opened with stars and is not cleared yet. */
+  vault: Vault | null;
   /** Has the player opened the steel breaker since it unlocked? */
   breakerSeen: boolean;
   /** Stars used so far. Those earned with steel follow from the furthest room: see stars.ts. */
@@ -163,6 +166,7 @@ export function newGame(now: number): GameState {
     goldenSeen: false,
     breaker: 0,
     rush: 0,
+    vault: null,
     breakerSeen: false,
     starsSpent: 0,
     starsFound: 0,
@@ -278,15 +282,17 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.startedAt = int(r.startedAt, s.furthest);
   s.paces = pacesFrom(r.paces);
   s.refill = int(r.refill, ballCountAt(upgradeDef('balls').maxLevel));
+  s.vault = vaultFrom(r.vault); // the walls in it are tougher
   const old = r.payoutJumps !== true;
   for (const side of SIDES) {
     const w = (r.walls[side] ?? {}) as Record<string, unknown>;
     const layer = int(w.layer, MAX_LAYER);
-    const full = wallHealth(layer);
+    const full = healthOf(s, layer);
     // Walls became tougher when the levels came, and again with the jumps of Payout: the same part of it stays.
     const hp = num(w.hp, full) * (r.ballLevels === undefined ? ballLevelHealth(layer, false) : 1) * (old ? payoutJumpHealth(layer) : 1) * (r.carried === undefined ? thickness(layer) : 1);
     s.walls[side] = { layer, hp: hp > 0 ? Math.min(hp, full) : full };
   }
+  if (s.vault && s.vault.layer < roomOf(s)) s.vault = null;
   // Saves from before power carried over get what goes with their earlier runs.
   s.carried = r.carried === undefined ? (s.runs > 0 ? runPower(s.furthest) : 1) : Math.min(runPower(MAX_LAYER), Math.max(1, num(r.carried, 1)));
   s.thinWalls = r.carried === undefined ? roomOf(s) >= NEW_RUN_ROOM : r.thinWalls === true;

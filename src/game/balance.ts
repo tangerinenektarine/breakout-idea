@@ -547,7 +547,13 @@ export const TRIPLETS = 3;
 export const EARLY_SPLIT_EVERY = 30;
 
 /** What the treats cost in stars. */
-export const STAR_COST = { breaker: 1, income: 3, rush: 3, longer: 1, fourth: 3, newGoals: 1 } as const;
+export const STAR_COST = { breaker: 1, income: 3, rush: 3, vault: 3, longer: 1, fourth: 3, newGoals: 1 } as const;
+/**
+ * A vault, from this many cleared rooms on. It is built so many rooms ahead and takes the best balls about so many
+ * seconds, or as long as so many rooms when those are slow. Cleared within `fast` times that, it gives the tokens of
+ * so many hours and so many stars back, and only half of the tokens later. More tokens alone hardly help: prices grow too fast.
+ */
+export const VAULT = { from: 150, ahead: 2, seconds: 60, rooms: 2, fast: 2, hours: 8, back: 1 };
 /** In a golden rush all walls of this many rooms are golden. Around room 1,800 that is worth about as much as the income treat. */
 export const RUSH_ROOMS = 50;
 /** What it costs in stars to give up a boost of this run and choose another. */

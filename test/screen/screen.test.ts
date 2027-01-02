@@ -1343,11 +1343,28 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.match(await text('#treat-extra'), /10 stars[^]*A new run starts at 5 again/);
   }));
 
+  test('a vault is opened with two taps, counts down in the room and says what it gave', () => withPhone({
+    save: gameAt(208, { ...seenAll, starsFound: 2, runs: 3, furthest: 900, carried: 60 }), width: 320, height: 568,
+  }, async ({ page, text, tap, tapAgain, until, saved }) => {
+    await tap('#stars-open');
+    assert.match(await text('#treat-vault'), /3 stars[^]*Open it in 2 minutes for .+ tokens and 1 star back, or later for half/);
+    await tap('#treat-vault');
+    await tapAgain('#treat-vault');
+    assert.equal(await page.locator('dialog[open]').count(), 0, 'the room is visible');
+    const { starsSpent, vault } = await saved();
+    assert.equal(starsSpent, 3);
+    await tap('#stars-open');
+    assert.match(await text('#treat-vault'), /One is waiting/);
+    await tap('#stars-close');
+    await until('the vault', async () => (await text('#room')) === `Room ${vault!.layer + 1}`);
+    await until('the time runs', async () => (await saved()).vault!.left < 119);
+  }));
+
   test('a golden rush starts with two taps, closes the window and is kept', () => withPhone({
     save: gameAt(430, { ...seenAll, starsFound: 2 }), width: 320, height: 568,
   }, async ({ page, text, tap, tapAgain, saved }) => {
     await tap('#stars-open');
-    assert.match(await text('#treat-rush'), /golden for 50 rooms, and pay 10 times/);
+    assert.match(await text('#treat-rush'), /All walls of 50 rooms pay 10 times/);
     await tap('#treat-rush');
     assert.match(await text('#treat-rush'), /Tap again to use 3 stars/);
     await tapAgain('#treat-rush');
