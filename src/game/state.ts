@@ -2,6 +2,7 @@ import { ballCountAt, ballLevelHealth, expectedBallLevel, MAX_BALL_LEVEL, levels
 import { type GoalState, goalsFrom, newGoals } from './goals.ts';
 import { pacesFrom } from './guide.ts';
 import { type KindId, KIND_IDS } from './kinds.ts';
+import { type Looks, looksFrom, newLooks } from './looks.ts';
 import { newsFrom } from './news.ts';
 import { clamp } from './numbers.ts';
 import { type PerkId, setPerks } from './perks.ts';
@@ -84,6 +85,8 @@ export interface GameState {
   /** What is in the gifts that come after that one, and the part of the next that heavy balls have already found. */
   gifts: Surprise[];
   giftPart: number;
+  /** Trails and room colours bought with stars. */
+  looks: Looks;
   /** Has the player opened the stars since the first one? */
   starsSeen: boolean;
   /** Has the player read about the upgrades that take the place of Speed and Extra ball? */
@@ -176,6 +179,7 @@ export function newGame(now: number): GameState {
     surpriseIn: SURPRISE_FIRST_SECONDS,
     gifts: [],
     giftPart: 0,
+    looks: newLooks(),
     starsSeen: false,
     boostHitsSeen: false,
     nightPaySeen: false,
@@ -329,6 +333,7 @@ export function restore(raw: unknown, now: number, boostMax: number): GameState 
   s.awaySeen = r.awaySeen === undefined ? s.heavySeen : r.awaySeen === true;
   s.holdTold = r.holdTold === true;
   s.news = newsFrom(r.news);
+  s.looks = looksFrom(r.looks);
   s.starsSeen = r.starsSeen === true;
   s.boostHitsSeen = r.boostHitsSeen === true;
   s.nightPaySeen = r.nightPaySeen === true;

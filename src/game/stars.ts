@@ -1,6 +1,7 @@
 /**
  * Stars, the rare tokens, and the treats they buy. The only place stars are gained or spent.
- * Stars are for help right now, and keystones (workshop.ts) for help in every run.
+ * Stars are for help right now, and keystones (workshop.ts) for help in every run. Stars also buy looks (looks.ts),
+ * which stay but help nobody.
  *
  * Every stretch of steel cleared for the first time ever gives one. They follow from the furthest
  * room, so a new run cannot earn them again, and older saves have theirs at once. Every tenth goal
@@ -9,6 +10,7 @@
 import { GOLDEN, LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_EXTRA_BOOST, STAR_HOURS, STAR_SWAP_BOOST, VAULT } from './balance.ts';
 import { fillGoals, goalsUnlocked, replaceUnfinished, tally, unfinished } from './goals.ts';
 import { startRush } from './golden.ts';
+import { lookInfo, type LookId, ownsLook, type Part, wearLook } from './looks.ts';
 import { awayCap, type PerkId, perksWaiting } from './perks.ts';
 import { breakerUnlocked, giveBreaker, hasBreaker, plainIncome } from './shop.ts';
 import { furthestRoom, type GameState } from './state.ts';
@@ -100,6 +102,17 @@ export function swapBoost(state: GameState, id: PerkId): boolean {
   if (place < 0 || !canSwapBoost(state)) return false;
   state.starsSpent += STAR_SWAP_BOOST;
   state.perks.splice(place, 1);
+  tally(state, 'star');
+  return true;
+}
+
+/** Buys a look and uses it. */
+export function buyLook(state: GameState, part: Part, id: LookId): boolean {
+  const { cost } = lookInfo(part, id);
+  if (ownsLook(state.looks, part, id) || starsLeft(state) < cost) return false;
+  state.starsSpent += cost;
+  state.looks.owned.push(id);
+  wearLook(state.looks, part, id);
   tally(state, 'star');
   return true;
 }

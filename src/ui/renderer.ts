@@ -9,7 +9,8 @@ import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/sta
 import { healthOf, isVault, roomsToVault } from '../game/vault.ts';
 import { isMilestone, isSteel, milestoneRoom, nextSteel, STEEL_ROOMS, zoneOf, zoneStart } from '../game/zones.ts';
 import { BRICKS, drain, fullWall } from './bricks.ts';
-import { BALL, FLOOR, GROUND, distantWallColor, MILESTONE, RIVET, ROOM_NUMBER, STEEL, TEXT, VAULT_STAR, VAULT_WALL, wallColor, zoneColor } from './colors.ts';
+import { drawTrail, FLOORS, TRAIL_LENGTH } from './trails.ts';
+import { BALL, GROUND, distantWallColor, MILESTONE, RIVET, ROOM_NUMBER, STEEL, TEXT, VAULT_STAR, VAULT_WALL, wallColor, zoneColor } from './colors.ts';
 
 /** Front wall, then two more layers peeking out behind it. Distances outward from the room. */
 const EDGES = [0, 7, 9.6, 11.4];
@@ -487,6 +488,7 @@ export class Renderer {
 
   private drawFloor(state: GameState): void {
     const { ctx, wipe } = this;
+    const floor = FLOORS[state.looks.floor];
     const room = roomOf(state);
     ctx.save();
     ctx.beginPath();
@@ -496,7 +498,7 @@ export class Renderer {
     if (wipe.left > 0) {
       const t = 1 - wipe.left / WIPE_TIME;
       pop = Math.sin(t * Math.PI) * 0.18;
-      ctx.fillStyle = FLOOR;
+      ctx.fillStyle = floor;
       ctx.fillRect(0, 0, ROOM_W, ROOM_H);
       ctx.beginPath();
       ctx.arc(wipe.x, wipe.y, 160 * t, 0, Math.PI * 2);
@@ -504,10 +506,10 @@ export class Renderer {
       ctx.fill();
       ctx.beginPath();
       ctx.arc(wipe.x, wipe.y, Math.max(0, 160 * t - 7), 0, Math.PI * 2);
-      ctx.fillStyle = FLOOR;
+      ctx.fillStyle = floor;
       ctx.fill();
     } else {
-      ctx.fillStyle = FLOOR;
+      ctx.fillStyle = floor;
       ctx.fillRect(0, 0, ROOM_W, ROOM_H);
     }
     const text = formatCount(room + 1);
@@ -539,23 +541,21 @@ export class Renderer {
   private drawBalls(state: GameState, balls: Ball[]): void {
     const { ctx } = this;
     const boosted = state.boostSeconds > 0;
+    const { trail } = state.looks;
     if (!this.reducedMotion) {
       ctx.lineCap = 'round';
       for (const [i, b] of balls.entries()) {
         const kind = kindOfBall(state, i);
         const r = kind.radius;
-        const tail = Math.min(34, ballSpeed(state, kind, boosted) * 0.085);
-        ctx.globalAlpha = boosted && kind.boosts ? 0.5 : 0.28;
+        const tail = Math.min(34, ballSpeed(state, kind, boosted) * 0.085) * TRAIL_LENGTH[trail];
         // Only back to the last bounce, so a tail never sticks through a wall.
         const backX = (b.dx > 0 ? b.x - r : ROOM_W - r - b.x) / Math.abs(b.dx);
         const backY = (b.dy > 0 ? b.y - r : ROOM_H - r - b.y) / Math.abs(b.dy);
         const len = Math.max(0, Math.min(tail, backX, backY));
-        ctx.strokeStyle = isHeavy(kind) ? HEAVY_TAIL : kind === COLLECTOR ? COIN : kind === SPLITTER ? SPLIT : BALL;
-        ctx.lineWidth = r * 1.5;
-        ctx.beginPath();
-        ctx.moveTo(b.x, b.y);
-        ctx.lineTo(b.x - b.dx * len, b.y - b.dy * len);
-        ctx.stroke();
+        drawTrail(ctx, trail, {
+          x: b.x, y: b.y, dx: b.dx, dy: b.dy, radius: r, length: len, time: this.time, alpha: boosted && kind.boosts ? 0.5 : 0.28,
+          color: isHeavy(kind) ? HEAVY_TAIL : kind === COLLECTOR ? COIN : kind === SPLITTER ? SPLIT : BALL,
+        });
       }
       ctx.globalAlpha = 1;
     }

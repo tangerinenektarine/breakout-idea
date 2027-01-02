@@ -1343,6 +1343,29 @@ describe('on a phone', { concurrency: 3 }, () => {
     assert.match(await text('#treat-extra'), /10 stars[^]*A new run starts at 5 again/);
   }));
 
+  test('looks are bought with two taps, used at once and changed for free', () => withPhone({
+    save: gameAt(430, { ...seenAll, starsFound: 2 }), width: 320, height: 568,
+  }, async ({ page, text, tap, tapAgain, saved }) => {
+    // The darkest of many places, because there can be a ball in any of them.
+    const color = () => page.$eval('#view', (c: HTMLCanvasElement) => Array.from({ length: 40 }, (_, i) => [...c.getContext('2d')!.getImageData(c.width * (0.35 + 0.0075 * i), c.height * 0.3, 1, 1).data].slice(0, 3))
+      .sort((p, q) => p[0]! + p[1]! + p[2]! - q[0]! - q[1]! - q[2]!)[0]!);
+    await tap('#stars-open');
+    await tap('#stars-show-looks');
+    assert.ok(!(await page.isVisible('#treat-income')));
+    await tap('#look-comet');
+    assert.match(await text('#look-comet'), /Tap again/);
+    await tapAgain('#look-comet');
+    await tap('#look-sea');
+    await tapAgain('#look-sea');
+    const state = await saved();
+    assert.deepEqual([state.starsSpent, state.looks], [4, { trail: 'comet', floor: 'sea', owned: ['comet', 'sea'] }]);
+    assert.equal(await page.getAttribute('#look-rainbow', 'aria-disabled'), 'true', 'too few stars');
+    const [red, , blue] = await color();
+    assert.ok(blue! > red! + 20, `${red} ${blue}`);
+    await tap('#look-night');
+    assert.deepEqual([(await saved()).starsSpent, (await saved()).looks.floor, await text('#look-sea small')], [4, 'night', 'Yours']);
+  }));
+
   test('a vault is opened with two taps, counts down in the room and says what it gave', () => withPhone({
     save: gameAt(208, { ...seenAll, starsFound: 2, runs: 3, furthest: 900, carried: 60 }), width: 320, height: 568,
   }, async ({ page, text, tap, tapAgain, until, saved }) => {
@@ -2126,6 +2149,8 @@ describe('on a phone', { concurrency: 3 }, () => {
       assert.deepEqual(await outside('#stars'), []);
       assert.deepEqual(await cut('#stars'), [0, 0]);
       await tap('#stars-show-run');
+      assert.deepEqual([await outside('#stars'), await cut('#stars')], [[], [0, 0]]);
+      await tap('#stars-show-looks');
       assert.deepEqual([await outside('#stars'), await cut('#stars')], [[], [0, 0]]);
       await tap('#stars-close');
       assert.deepEqual(await outside('#app'), []);

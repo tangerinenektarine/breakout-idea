@@ -9,6 +9,7 @@ import { buyExtraBoost, canBuyExtraBoost, canSwapBoost, canUseStars, extraBoostC
 import { furthestRoom, type GameState, roomOf } from '../game/state.ts';
 import { planVault, roomsToVault, vaultPrize } from '../game/vault.ts';
 import { steelEnd } from '../game/zones.ts';
+import { drawLooks, forgetLook } from './looks-page.ts';
 import { steelRoomsText } from './steel-window.ts';
 import { showBreaker } from './breaker-window.ts';
 import { openPerks, openSwap } from './perks-window.ts';
@@ -32,10 +33,11 @@ const listed: Record<Offer, (state: GameState) => boolean> = {
   fourth: (s) => !s.goals.fourth,
 };
 /** All of them do not fit on a small phone. Until golden rushes come there are fewer, and no tabs. */
-const PAGES = { now: ['income', 'rush', 'vault', 'breaker'], run: ['extra', 'swap', 'longer', 'fourth'] } as const;
+const PAGES = { now: ['income', 'rush', 'vault', 'breaker'], run: ['extra', 'swap', 'longer', 'fourth'], looks: ['looks'] } as const;
 type PageId = keyof typeof PAGES;
 let page: PageId = 'now';
 /** Is this one on the page that is open? */
+const TABS = Object.keys(PAGES) as PageId[];
 const onPage = (state: GameState, id: (typeof PAGES)[PageId][number]): boolean => !listed.rush(state) || (PAGES[page] as readonly string[]).includes(id);
 
 /** Is there a star, and something to use it for now? */
@@ -83,6 +85,8 @@ export function drawStars(): void {
   setText($('stars-next'), formatCount(steelEnd(furthestRoom(state))));
   const goal = nextStarGoal(state);
   setText($('stars-goal'), goal === null ? '' : `Goal ${goal} gives one too.`);
+  $('looks').hidden = !listed.rush(state) || page !== 'looks';
+  if (!$('looks').hidden) drawLooks();
   const extra = $('treat-extra');
   const canExtra = canBuyExtraBoost(state);
   if (sure === 'extra' && !canExtra) sure = null;
@@ -96,7 +100,7 @@ export function drawStars(): void {
     : perksWaiting(state) > 0 ? 'First choose the boost that waits for you.'
     : `Choose one more boost for this run.${state.extraPerks > 0 ? ` A new run starts at ${STAR_EXTRA_BOOST.cost} again.` : ` The next one costs ${cost * STAR_EXTRA_BOOST.growth}.`}`);
   $('stars-tabs').hidden = !listed.rush(state);
-  for (const id of ['now', 'run'] as const) $(`stars-show-${id}`).setAttribute('aria-pressed', String(id === page));
+  for (const id of TABS) $(`stars-show-${id}`).setAttribute('aria-pressed', String(id === page));
   const swap = $('treat-swap');
   swap.hidden = !onPage(state, 'swap') || state.perks.length === 0;
   swap.classList.toggle('open', canSwapBoost(state));
@@ -137,13 +141,15 @@ export function setUpStars(): void {
     }
     drawHud();
   });
-  for (const id of ['now', 'run'] as const) $(`stars-show-${id}`).addEventListener('click', () => {
+  for (const id of TABS) $(`stars-show-${id}`).addEventListener('click', () => {
     page = id;
+    forgetLook();
     sure = null;
     setText($('stars-note'), '');
     drawHud();
   });
   const open = () => {
+    forgetLook();
     game.state.starsSeen = true;
     sure = null;
     setText($('stars-note'), '');
