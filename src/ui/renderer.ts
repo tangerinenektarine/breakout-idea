@@ -3,7 +3,7 @@ import { COLLECTOR, ROOM_H, ROOM_W, SPLITTER, wallHealth, wallUnit } from '../ga
 import { idOf, isHeavy, kindOfBall } from '../game/kinds.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { type Ball, ballSpeed, type GameEvent, isSplit, sideLength } from '../game/sim.ts';
-import { goldenSide, isGolden } from '../game/golden.ts';
+import { isGolden, rushLeft } from '../game/golden.ts';
 import { helpsNow, splitParts } from '../game/talents.ts';
 import { type GameState, isWaiting, roomOf, type Side, SIDES } from '../game/state.ts';
 import { isMilestone, isSteel, milestoneRoom, nextSteel, STEEL_ROOMS, zoneOf, zoneStart } from '../game/zones.ts';
@@ -338,8 +338,9 @@ export class Renderer {
         circle(ctx, x, y, 1.9);
         ctx.fillStyle = COIN_DARK;
         ctx.fillRect(x - 0.35, y - 1.1, 0.7, 2.2);
-      } else if (isSteel(layer)) {
-        // A plate: a bright edge, and a rivet in every corner.
+      }
+      if (isSteel(layer)) {
+        // A plate: a bright edge, and a rivet in every corner. Also on a golden wall, because steel stays as tough.
         ctx.fillStyle = layer < state.breaker ? COIN : '#ffffff'; // golden while a steel breaker works
         const plate = ctx.globalAlpha;
         ctx.globalAlpha = plate * (layer < state.breaker ? 0.95 : 0.55);
@@ -423,7 +424,7 @@ export class Renderer {
         slab(inner, Math.max(inner + 1.5 * pixel, edge(milestoneRoom(zone))));
       }
       ctx.fillStyle = COIN;
-      for (let l = layer + 1; l < end; l++) if (goldenSide(state, l) === side) slab(edge(l), Math.max(edge(l) + pixel, edge(l + 1)));
+      for (let l = layer + 1; l < end; l++) if (isGolden(state, side, l)) slab(edge(l), Math.max(edge(l) + pixel, edge(l + 1)));
       return;
     }
     for (let l = layer + 1; l < end; l++) {
@@ -507,7 +508,20 @@ export class Renderer {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = ROOM_NUMBER;
     ctx.fillText(text, ROOM_W / 2, ROOM_H / 2 + 2);
+    const rush = rushLeft(state);
+    if (rush > 0) this.note(`${formatCount(rush)} golden ${rush === 1 ? 'room' : 'rooms'}`, COIN);
     ctx.restore();
+  }
+
+  /** A line under the room number, for what goes on for some rooms. */
+  private note(text: string, color: string): void {
+    const { ctx } = this;
+    const pixels = this.scale / Math.min(window.devicePixelRatio || 1, 2);
+    ctx.font = `800 ${Math.max(6.4, 13 / pixels)}px ${FONT}`;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.75;
+    ctx.fillText(text, ROOM_W / 2, ROOM_H / 2 + 30);
+    ctx.globalAlpha = 1;
   }
 
   private drawBalls(state: GameState, balls: Ball[]): void {

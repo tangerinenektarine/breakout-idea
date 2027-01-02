@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GOLDEN, wallHealth, wallReward } from '../src/game/balance.ts';
+import { GOLDEN, RUSH_ROOMS, STAR_COST, wallHealth, wallReward } from '../src/game/balance.ts';
 import { jumpToRoom } from '../src/game/cheats.ts';
-import { goldenHere, goldenSide } from '../src/game/golden.ts';
+import { goldenHere, goldenSide, isGolden, rushLeft } from '../src/game/golden.ts';
 import { setKind } from '../src/game/kinds.ts';
 import { startNewRun } from '../src/game/runs.ts';
 import { plainIncome } from '../src/game/shop.ts';
+import { canUseStars, starsLeft, useStars } from '../src/game/stars.ts';
 import { type Ball, catchUp, fastForward, type GameEvent, lookAhead, scatterBalls, secondsPerRoom, step, syncBalls } from '../src/game/sim.ts';
 import { type GameState, newGame, restore, roomOf, SIDES } from '../src/game/state.ts';
+import { takeShortcut } from '../src/game/workshop.ts';
 import { isMilestone, isSteel } from '../src/game/zones.ts';
 
 const H = 3600;
@@ -85,4 +87,47 @@ test('they are explained once, also after a new run, and older saves load', () =
   assert.equal(s.goldenSeen, true);
   const { goldenSeen: _g, ...old } = s;
   assert.equal(restore(JSON.parse(JSON.stringify(old)), 0, 300)!.goldenSeen, false);
+});
+
+test('a golden rush makes all walls golden for some rooms, and another one adds as many', () => {
+  const s = at(430); // 4 stars
+  s.starsFound = 5;
+  assert.ok(useStars(s, 'rush'));
+  assert.equal(starsLeft(s), 9 - STAR_COST.rush);
+  assert.equal(rushLeft(s), RUSH_ROOMS);
+  assert.ok(goldenHere(s) && SIDES.every((side) => isGolden(s, side, 429) && isGolden(s, side, 429 + RUSH_ROOMS - 1)));
+  assert.ok(!SIDES.every((side) => isGolden(s, side, 429 + RUSH_ROOMS)));
+  assert.ok(useStars(s, 'rush'));
+  assert.equal(rushLeft(s), 2 * RUSH_ROOMS);
+  assert.equal(plainIncome(s), plainIncome(at(430)), 'prices do not jump');
+  assert.equal(rushLeft(restore(JSON.parse(JSON.stringify(s)), 0, 300)!), 2 * RUSH_ROOMS);
+  assert.equal(canUseStars(at(140, { starsFound: 9 }), 'rush'), false, 'not before the first golden wall');
+  const { rush: _r, ...old } = s;
+  assert.equal(rushLeft(restore(JSON.parse(JSON.stringify(old)), 0, 300)!), 0);
+});
+
+test('what is left of a golden rush goes along into a new run, also with a shortcut', () => {
+  const s = at(430, { starsFound: 9 });
+  useStars(s, 'rush');
+  for (const wall of s.walls) wall.layer += 20;
+  startNewRun(s);
+  assert.deepEqual([roomOf(s), rushLeft(s)], [0, RUSH_ROOMS - 20]);
+  s.workshop.shortcut = 1;
+  assert.ok(takeShortcut(s) && roomOf(s) > 0);
+  assert.equal(rushLeft(s), RUSH_ROOMS - 20);
+});
+
+test('a golden rush earns the same away as on screen, and the forecast knows it', () => {
+  const make = () => { const s = at(430, { starsFound: 9 }); setKind(s, 'heavy', 8); useStars(s, 'rush'); return s; };
+  const [shown, away] = [make(), make()];
+  const ahead = lookAhead(away, 2 * H);
+  const balls: Ball[] = [];
+  syncBalls(balls, shown);
+  let seed = 7;
+  scatterBalls(balls, () => (seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 4 * H; i++) step(shown, balls, 0.5, false);
+  const real = fastForward(away, 2 * H);
+  assert.ok(real.golden > 20, `${real.golden}`);
+  assert.ok(Math.abs(shown.tokens / away.tokens - 1) < 0.04, `${shown.tokens / away.tokens}`);
+  assert.ok(Math.abs(ahead.tokens / real.tokens - 1) < 0.08, `${ahead.tokens / real.tokens}`);
 });

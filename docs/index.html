@@ -41,7 +41,7 @@ header{display:flex;align-items:center;gap:10px}
 #stage{flex:1;touch-action:none;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #surprise{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(18,19,22,.8);box-shadow:0 0 0 3px var(--reward)}@media (prefers-reduced-motion:no-preference){#surprise{animation:gift 1.6s ease-in-out infinite}@keyframes gift{50%{transform:scale(1.1) rotate(4deg)}}}
-.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.stone{flex:none;fill:#7fd6c8;stroke:#3f8f86;stroke-width:2;stroke-linejoin:round}#stars .talent:not(:last-child)::after,#workshop .talent::after{display:none}#workshop .tabs{gap:0}#workshop .tabs button{flex:1 1 auto;width:auto;min-width:56px;padding:0 4px;font-size:14px;white-space:nowrap}#workshop .talent b{white-space:nowrap}#workshop,#balls{margin-top:4vh}#workshop-tools{display:grid}#workshop-tools>*{grid-area:1/1}#workshop-tools>.away{visibility:hidden}#workshop .level-now{color:var(--card-text);font-size:13px;font-weight:500}#workshop-line{display:flex;align-items:center;gap:10px;min-height:56px;margin-bottom:8px}#workshop-line p{flex:1;margin:0}#workshop #workshop-undo{flex:none;width:auto;min-height:44px;margin:0;padding:0 16px}:is(#stars,#workshop) p{margin-bottom:10px;font-size:14px}:is(#stars,#workshop) .talent{margin-bottom:8px;padding:8px 12px}#stars .sure{border-color:var(--chosen);background:var(--fill);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
+.star{width:19px;height:19px;flex:none;fill:#d8c7ff;stroke:#7d5fd3;stroke-width:1.5;stroke-linejoin:round}.stone{flex:none;fill:#7fd6c8;stroke:#3f8f86;stroke-width:2;stroke-linejoin:round}#stars .talent:not(:last-child)::after,#workshop .talent::after{display:none}#workshop .tabs{gap:0}#workshop .tabs button{flex:1 1 auto;width:auto;min-width:56px;padding:0 4px;font-size:14px;white-space:nowrap}#workshop .talent b{white-space:nowrap}#workshop,#balls{margin-top:4vh}#workshop-tools{display:grid}#workshop-tools>*{grid-area:1/1}#workshop-tools>.away{visibility:hidden}#workshop .level-now{color:var(--card-text);font-size:13px;font-weight:500}#workshop-line{display:flex;align-items:center;gap:10px;min-height:56px;margin-bottom:8px}#workshop-line p{flex:1;margin:0}#workshop #workshop-undo{flex:none;width:auto;min-height:44px;margin:0;padding:0 16px}:is(#stars,#workshop) p{margin-bottom:10px;font-size:14px}:is(#stars,#workshop) .talent{margin-bottom:8px;padding:8px 12px}#stars .tabs{margin-bottom:8px;padding:3px}#stars .tabs button{width:auto;flex:1;padding:0 4px;font-size:14px;white-space:nowrap}#stars .sure{border-color:var(--chosen);background:var(--fill);color:var(--text)}#stars-note{color:var(--coin);font-weight:800}#stars-note:empty{display:none}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}#sound .state{margin-left:auto;color:var(--card-text)}
 /* --floor is the space between the bottom of the picture and the floor of the room: nothing covers a wall. */
 #hint{position:absolute;left:50%;bottom:calc(var(--floor,0px) + 62px);transform:translateX(-50%);width:max-content;max-width:62%;margin:0;padding:8px 14px;border-radius:12px;background:rgba(18,19,22,.9);color:var(--text);box-shadow:0 0 0 1px #4a4e58;text-align:center;pointer-events:none}
@@ -173,7 +173,7 @@ dialog button.quiet{background:none;color:#ff8a80}
 <p>Pinch the room to zoom out and see the walls ahead.</p>
 <p data-met="steel"><b>Steel walls</b> come in some rooms after room 100. Heavy balls hit them best, unless other balls have many more levels.</p>
 <p data-met="breaker"><b>A steel breaker</b> lets all your balls hit steel fully. When one is worth it, tap the label under the room number.</p>
-<p data-met="golden"><b>Golden walls</b> come after room 150, one wall in every <span id="help-golden"></span> rooms. They pay <span id="help-gold-pay"></span> times as much.</p>
+<p data-met="golden"><b>Golden walls</b> come after room 150, one wall in every <span id="help-golden"></span> rooms. They pay <span id="help-gold-pay"></span> times as much. In a golden rush, bought with stars, all walls are golden for a while.</p>
 </details>
 <details id="help-upgrades" name="help">
 <summary>Upgrades</summary>
@@ -277,7 +277,9 @@ dialog button.quiet{background:none;color:#ff8a80}
 <dialog id="stars" aria-labelledby="stars-title">
 <div class="top"><h2 id="stars-title" tabindex="-1" autofocus>Stars</h2><div class="big"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 18.1l-6.7 3.8 1.6-7.5L1.2 9.3l7.6-.8z"/></svg><span id="stars-left"></span></div><button id="stars-close" type="button" class="cross" aria-label="Close"></button></div>
 <p>Stars give help right now. The next one is for clearing room <b id="stars-next"></b>. <span id="stars-goal"></span></p>
+<div class="tabs" id="stars-tabs" hidden><button id="stars-show-now" type="button">Tokens &amp; walls</button><button id="stars-show-run" type="button">Run &amp; goals</button></div>
 <button id="treat-income" type="button" class="talent"><b></b><span class="price"></span><span class="text"></span></button>
+<button id="treat-rush" type="button" class="talent"><b>Golden rush</b><span class="price"></span><span class="text"></span></button>
 <button id="treat-swap" type="button" class="talent"><b>Another boost</b><span class="price"></span><span class="text">Give up one boost of this run and choose again.</span></button>
 <button id="treat-breaker" type="button" class="talent"><b>Steel breaker</b><span class="price"></span><span class="text"></span></button>
 <button id="treat-longer" type="button" class="talent"><b>Longer away</b><span class="price"></span><span class="text"></span></button>
@@ -728,7 +730,8 @@ dialog button.quiet{background:none;color:#ff8a80}
   var STRONG_PAIR = 1.1;
   var TRIPLETS = 3;
   var EARLY_SPLIT_EVERY = 30;
-  var STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 3, newGoals: 1 };
+  var STAR_COST = { breaker: 1, income: 3, rush: 3, longer: 1, fourth: 3, newGoals: 1 };
+  var RUSH_ROOMS = 50;
   var STAR_SWAP_BOOST = 2;
   var STAR_HOURS = 3;
   var STAR_BREAKER_STRETCHES = 2;
@@ -792,12 +795,17 @@ dialog button.quiet{background:none;color:#ff8a80}
     h = (h ^ h >>> 15) >>> 0;
     return layer % every === h % (every - 1) ? Math.floor(h / every) % 4 : null;
   }
-  var isGolden = (state, side, layer) => goldenSide(state, layer) === side;
+  var inRush = (run, layer) => layer < (run.rush ?? 0);
+  var rushLeft = (state) => Math.max(0, state.rush - roomOf(state));
+  function startRush(state) {
+    state.rush = roomOf(state) + rushLeft(state) + RUSH_ROOMS;
+  }
+  var isGolden = (state, side, layer) => inRush(state, layer) || goldenSide(state, layer) === side;
+  var goldenWalls = (state, layer) => inRush(state, layer) ? SIDES.length : goldenSide(state, layer) === null ? 0 : 1;
   var goldenPay = (state, side, layer) => isGolden(state, side, layer) ? goldenTimes(state) : 1;
   function goldenHere(state) {
     const room = roomOf(state);
-    const side = goldenSide(state, room);
-    return side !== null && state.walls[side].layer === room;
+    return SIDES.some((side) => state.walls[side].layer === room && isGolden(state, side, room));
   }
 
   // src/game/talents.ts
@@ -994,11 +1002,13 @@ dialog button.quiet{background:none;color:#ff8a80}
     const layer = shortcutRooms(state);
     if (layer <= roomOf(state)) return false;
     const breaker = breakerStretches(state);
+    const rush = rushLeft(state);
     for (const side of SIDES) state.walls[side] = { layer, hp: wallHealth(layer) };
     const levels = expectedLevels(layer);
     for (const { id } of UPGRADES) state.levels[id] = Math.max(state.levels[id], levels[id]);
     if (layer >= BALL_LEVELS_ROOM) for (const id of KIND_IDS) state.ballLevels[id] = Math.max(state.ballLevels[id], expectedBallLevel(layer));
     if (breaker > 0) state.breaker = steelEndAfter(layer, breaker);
+    if (rush > 0) state.rush = layer + rush;
     state.startedAt = layer;
     state.paces = [];
     useMix(state, state.mix);
@@ -1437,7 +1447,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       const part = now / time;
       tokens += incomePerSecond(there, false, false) * now;
       if (now === rest && isMilestone(layer)) tokens += milestonePay(there, layer) * nightPay(there) * earnBonus(there);
-      if (goldenSide(there, layer) !== null) tokens += part * (goldenTimes(there) - 1) * wallReward(layer, there.levels.bounty, there.unit) * nightPay(there) * earnBonus(there);
+      tokens += goldenWalls(there, layer) * part * (goldenTimes(there) - 1) * wallReward(layer, there.levels.bounty, there.unit) * nightPay(there) * earnBonus(there);
       rooms += part;
       passed += now;
       cleared += part;
@@ -1622,6 +1632,8 @@ dialog button.quiet{background:none;color:#ff8a80}
     switch (id) {
       case "breaker":
         return breakerUnlocked(state) && !hasBreaker(state);
+      case "rush":
+        return furthestRoom(state) >= GOLDEN.from;
       case "longer":
         return !state.longAway && awayCap(state) < LONG_AWAY_SECONDS;
       case "fourth":
@@ -1642,6 +1654,9 @@ dialog button.quiet{background:none;color:#ff8a80}
         break;
       case "income":
         grantTokens(state, treatIncome(state), "star");
+        break;
+      case "rush":
+        startRush(state);
         break;
       case "longer":
         state.longAway = true;
@@ -1745,6 +1760,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       steelSeen: false,
       goldenSeen: false,
       breaker: 0,
+      rush: 0,
       breakerSeen: false,
       starsSpent: 0,
       starsFound: 0,
@@ -1867,6 +1883,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     setTalents(s, r.talents);
     s.otherTalents = Array.isArray(r.otherTalents) ? allowedTalents(s, r.otherTalents) : null;
     s.breaker = Math.min(int(r.breaker, MAX_LAYER + 1e3), steelEndAfter(roomOf(s), STAR_BREAKER_STRETCHES));
+    s.rush = int(r.rush, 2 * MAX_LAYER);
     s.starsFound = int(r.starsFound, MAX_LAYER);
     s.surpriseMet = r.surpriseMet !== false;
     Object.assign(s, surpriseFrom(r.surprise, r.surpriseIn, r.gifts, r.giftPart));
@@ -2553,6 +2570,7 @@ dialog button.quiet{background:none;color:#ff8a80}
       runs: state.runs + 1,
       breaker: breaker > 0 ? steelEndAfter(0, breaker) : 0,
       // it may have cost a star, so it waits for the first steel
+      rush: rushLeft(state),
       refill: Math.max(state.refill, ballCountAt(state.levels.balls))
     };
     Object.assign(state, newGame(countedTo), kept);
@@ -3117,7 +3135,8 @@ dialog button.quiet{background:none;color:#ff8a80}
           circle(ctx, x2, y2, 1.9);
           ctx.fillStyle = COIN_DARK;
           ctx.fillRect(x2 - 0.35, y2 - 1.1, 0.7, 2.2);
-        } else if (isSteel(layer)) {
+        }
+        if (isSteel(layer)) {
           ctx.fillStyle = layer < state.breaker ? COIN : "#ffffff";
           const plate = ctx.globalAlpha;
           ctx.globalAlpha = plate * (layer < state.breaker ? 0.95 : 0.55);
@@ -3191,7 +3210,7 @@ dialog button.quiet{background:none;color:#ff8a80}
           slab(inner, Math.max(inner + 1.5 * pixel, edge(milestoneRoom(zone))));
         }
         ctx.fillStyle = COIN;
-        for (let l = layer + 1; l < end; l++) if (goldenSide(state, l) === side) slab(edge(l), Math.max(edge(l) + pixel, edge(l + 1)));
+        for (let l = layer + 1; l < end; l++) if (isGolden(state, side, l)) slab(edge(l), Math.max(edge(l) + pixel, edge(l + 1)));
         return;
       }
       for (let l = layer + 1; l < end; l++) {
@@ -3272,7 +3291,19 @@ dialog button.quiet{background:none;color:#ff8a80}
       ctx.textBaseline = "middle";
       ctx.fillStyle = ROOM_NUMBER;
       ctx.fillText(text2, ROOM_W / 2, ROOM_H / 2 + 2);
+      const rush = rushLeft(state);
+      if (rush > 0) this.note(`${formatCount(rush)} golden ${rush === 1 ? "room" : "rooms"}`, COIN);
       ctx.restore();
+    }
+    /** A line under the room number, for what goes on for some rooms. */
+    note(text2, color) {
+      const { ctx } = this;
+      const pixels = this.scale / Math.min(window.devicePixelRatio || 1, 2);
+      ctx.font = `800 ${Math.max(6.4, 13 / pixels)}px ${FONT}`;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.75;
+      ctx.fillText(text2, ROOM_W / 2, ROOM_H / 2 + 30);
+      ctx.globalAlpha = 1;
     }
     drawBalls(state, balls) {
       const { ctx } = this;
@@ -3417,7 +3448,7 @@ dialog button.quiet{background:none;color:#ff8a80}
   }
 
   // src/ui/sound-picker.ts
-  var GAP = { normal: 0.1, heavy: 0.13, coin: 0.13, jackpot: 0.3, break: 0.12, room: 0.4, milestone: 1, golden: 1.5 };
+  var GAP = { normal: 0.1, heavy: 0.13, coin: 0.13, jackpot: 0.3, break: 0.12, room: 0.4, milestone: 1, golden: 5 };
   var BUSY = 6;
   var QUIETEST = 0.4;
   var SoundPicker = class {
@@ -3860,14 +3891,18 @@ dialog button.quiet{background:none;color:#ff8a80}
 
   // src/ui/stars-window.ts
   var dialog4 = $("stars");
-  var OFFERS = ["income", "breaker", "longer", "fourth"];
+  var OFFERS = ["income", "rush", "breaker", "longer", "fourth"];
   var listed = {
     income: () => true,
+    rush: (s) => furthestRoom(s) >= GOLDEN.from,
     // Nothing about steel or time away before the player has met it.
     breaker: showBreaker,
     longer: (s) => s.awayMet && (s.longAway || awayCap(s) < LONG_AWAY_SECONDS),
     fourth: (s) => !s.goals.fourth
   };
+  var PAGES = { now: ["income", "rush", "breaker"], run: ["swap", "longer", "fourth"] };
+  var page = "now";
+  var onPage = (state, id) => !listed.rush(state) || PAGES[page].includes(id);
   var starsUseful = (state) => starsEarned(state) > 0 && OFFERS.some((id) => listed[id](state) && canUseStars(state, id));
   var sure2 = null;
   var second2 = secondTap();
@@ -3876,12 +3911,14 @@ dialog button.quiet{background:none;color:#ff8a80}
   var about2 = {
     breaker: (s) => hasBreaker(s) ? "You already have one." : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`,
     income: (s) => `${format(treatIncome(s), s.unit)} tokens at once, counted with normal balls only. Upgrades raise it.`,
+    rush: (s) => rushLeft(s) > 0 ? `Your golden rush lasts ${formatCount(rushLeft(s))} more ${rushLeft(s) === 1 ? "room" : "rooms"}. Another one adds ${RUSH_ROOMS}.` : `All walls are golden for ${RUSH_ROOMS} rooms, and pay ${formatCount(goldenTimes(s))} times as much. Best when rooms are slow.`,
     longer: (s) => s.longAway ? `Ready. Used up when you are away for ${awayCap(s) > LONG_AWAY_FROM ? `more than ${awayCap(s) / HOUR} hours` : `${LONG_AWAY_FROM / HOUR} hours or more`}.` : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${awayCap(s) / HOUR}.`,
     fourth: () => "One more goal at a time, which always gives double. For good."
   };
   var thanks = {
     breaker: () => "You have a steel breaker.",
     income: (tokens) => `You got ${format(tokens, game.state.unit)} tokens.`,
+    rush: () => "",
     longer: () => "Ready for your next long time away.",
     fourth: () => "A fourth goal is open, and gives double."
   };
@@ -3897,13 +3934,15 @@ dialog button.quiet{background:none;color:#ff8a80}
     setText($("stars-next"), formatCount(steelEnd(furthestRoom(state))));
     const goal2 = nextStarGoal(state);
     setText($("stars-goal"), goal2 === null ? "" : `Goal ${goal2} gives one too.`);
+    $("stars-tabs").hidden = !listed.rush(state);
+    for (const id of ["now", "run"]) $(`stars-show-${id}`).setAttribute("aria-pressed", String(id === page));
     const swap = $("treat-swap");
-    swap.hidden = state.perks.length === 0;
+    swap.hidden = !onPage(state, "swap") || state.perks.length === 0;
     swap.classList.toggle("open", canSwapBoost(state));
     swap.setAttribute("aria-disabled", String(!canSwapBoost(state)));
     for (const id of OFFERS) {
       const button2 = $(`treat-${id}`);
-      button2.hidden = !listed[id](state);
+      button2.hidden = !onPage(state, id) || !listed[id](state);
       const can = canUseStars(state, id);
       if (sure2 === id && !can) sure2 = null;
       button2.classList.toggle("open", can);
@@ -3920,6 +3959,12 @@ dialog button.quiet{background:none;color:#ff8a80}
       if (!canSwapBoost(game.state)) return;
       dialog4.close();
       openSwap();
+    });
+    for (const id of ["now", "run"]) $(`stars-show-${id}`).addEventListener("click", () => {
+      page = id;
+      sure2 = null;
+      setText($("stars-note"), "");
+      drawHud();
     });
     const open = () => {
       game.state.starsSeen = true;
@@ -3943,8 +3988,12 @@ dialog button.quiet{background:none;color:#ff8a80}
           useStars(game.state, id);
           sure2 = null;
           setText($("stars-note"), thanks[id](tokens));
-          hearTap("buy");
+          hearTap(id === "rush" ? "milestone" : "buy");
           persist();
+          if (id === "rush") {
+            dialog4.close();
+            renderer.announce("Golden rush!");
+          }
         }
         drawHud();
       });
@@ -5262,6 +5311,7 @@ dialog button.quiet{background:none;color:#ff8a80}
     state.steelSeen = false;
     state.goldenSeen = false;
     state.breaker = 0;
+    state.rush = 0;
     state.breakerSeen = false;
     state.starsSpent = 0;
     state.starsFound = 0;

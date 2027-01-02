@@ -547,7 +547,9 @@ export const TRIPLETS = 3;
 export const EARLY_SPLIT_EVERY = 30;
 
 /** What the treats cost in stars. */
-export const STAR_COST = { breaker: 1, income: 3, longer: 1, fourth: 3, newGoals: 1 } as const;
+export const STAR_COST = { breaker: 1, income: 3, rush: 3, longer: 1, fourth: 3, newGoals: 1 } as const;
+/** In a golden rush all walls of this many rooms are golden. Around room 1,800 that is worth about as much as the income treat. */
+export const RUSH_ROOMS = 50;
 /** What it costs in stars to give up a boost of this run and choose another. */
 export const STAR_SWAP_BOOST = 2;
 /** The income treat gives the tokens of this many hours. */

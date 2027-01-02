@@ -1,6 +1,7 @@
 /** Stars, the rare tokens: the button that shows how many there are, and the window to use them. */
-import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS, STAR_SWAP_BOOST } from '../game/balance.ts';
+import { LONG_AWAY_FROM, LONG_AWAY_SECONDS, GOLDEN, RUSH_ROOMS, STAR_BREAKER_STRETCHES, STAR_COST, STAR_HOURS, STAR_SWAP_BOOST } from '../game/balance.ts';
 import { nextStarGoal } from '../game/goals.ts';
+import { goldenTimes, rushLeft } from '../game/golden.ts';
 import { format, formatCount } from '../game/numbers.ts';
 import { awayCap } from '../game/perks.ts';
 import { hasBreaker } from '../game/shop.ts';
@@ -12,21 +13,29 @@ import { showBreaker } from './breaker-window.ts';
 import { openSwap } from './perks-window.ts';
 import { $, secondTap, setText } from './dom.ts';
 import { drawHud } from './hud.ts';
-import { game, persist } from './session.ts';
+import { game, persist, renderer } from './session.ts';
 import { hearTap } from './sound.ts';
 
 const dialog = $<HTMLDialogElement>('stars');
 /** New goals are offered in the goals window. */
 type Offer = Exclude<TreatId, 'newGoals'>;
-const OFFERS: readonly Offer[] = ['income', 'breaker', 'longer', 'fourth'];
+const OFFERS: readonly Offer[] = ['income', 'rush', 'breaker', 'longer', 'fourth'];
 /** Those that do something for this player. The others are not in the list. */
 const listed: Record<Offer, (state: GameState) => boolean> = {
   income: () => true,
+  rush: (s) => furthestRoom(s) >= GOLDEN.from,
   // Nothing about steel or time away before the player has met it.
   breaker: showBreaker,
   longer: (s) => s.awayMet && (s.longAway || awayCap(s) < LONG_AWAY_SECONDS),
   fourth: (s) => !s.goals.fourth,
 };
+/** All of them do not fit on a small phone. Until golden rushes come there are fewer, and no tabs. */
+const PAGES = { now: ['income', 'rush', 'breaker'], run: ['swap', 'longer', 'fourth'] } as const;
+type PageId = keyof typeof PAGES;
+let page: PageId = 'now';
+/** Is this one on the page that is open? */
+const onPage = (state: GameState, id: (typeof PAGES)[PageId][number]): boolean => !listed.rush(state) || (PAGES[page] as readonly string[]).includes(id);
+
 /** Is there a star, and something to use it for now? */
 export const starsUseful = (state: GameState): boolean => starsEarned(state) > 0 && OFFERS.some((id) => listed[id](state) && canUseStars(state, id));
 /** The treat that was tapped once and waits for a second tap. */
@@ -40,6 +49,8 @@ const about: Record<Offer, (state: GameState) => string> = {
   breaker: (s) => (hasBreaker(s) ? 'You already have one.'
     : `All your balls hit steel fully in ${steelRoomsText(roomOf(s), STAR_BREAKER_STRETCHES)}.`),
   income: (s) => `${format(treatIncome(s), s.unit)} tokens at once, counted with normal balls only. Upgrades raise it.`,
+  rush: (s) => (rushLeft(s) > 0 ? `Your golden rush lasts ${formatCount(rushLeft(s))} more ${rushLeft(s) === 1 ? 'room' : 'rooms'}. Another one adds ${RUSH_ROOMS}.`
+    : `All walls are golden for ${RUSH_ROOMS} rooms, and pay ${formatCount(goldenTimes(s))} times as much. Best when rooms are slow.`),
   longer: (s) => (s.longAway ? `Ready. Used up when you are away for ${awayCap(s) > LONG_AWAY_FROM ? `more than ${awayCap(s) / HOUR} hours` : `${LONG_AWAY_FROM / HOUR} hours or more`}.`
     : `The next long time away counts for up to ${LONG_AWAY_SECONDS / HOUR} hours instead of ${awayCap(s) / HOUR}.`),
   fourth: () => 'One more goal at a time, which always gives double. For good.',
@@ -48,6 +59,7 @@ const about: Record<Offer, (state: GameState) => string> = {
 const thanks: Record<Offer, (tokens: number) => string> = {
   breaker: () => 'You have a steel breaker.',
   income: (tokens) => `You got ${format(tokens, game.state.unit)} tokens.`,
+  rush: () => '',
   longer: () => 'Ready for your next long time away.',
   fourth: () => 'A fourth goal is open, and gives double.',
 };
@@ -66,13 +78,15 @@ export function drawStars(): void {
   setText($('stars-next'), formatCount(steelEnd(furthestRoom(state))));
   const goal = nextStarGoal(state);
   setText($('stars-goal'), goal === null ? '' : `Goal ${goal} gives one too.`);
+  $('stars-tabs').hidden = !listed.rush(state);
+  for (const id of ['now', 'run'] as const) $(`stars-show-${id}`).setAttribute('aria-pressed', String(id === page));
   const swap = $('treat-swap');
-  swap.hidden = state.perks.length === 0;
+  swap.hidden = !onPage(state, 'swap') || state.perks.length === 0;
   swap.classList.toggle('open', canSwapBoost(state));
   swap.setAttribute('aria-disabled', String(!canSwapBoost(state)));
   for (const id of OFFERS) {
     const button = $(`treat-${id}`);
-    button.hidden = !listed[id](state);
+    button.hidden = !onPage(state, id) || !listed[id](state);
     const can = canUseStars(state, id);
     if (sure === id && !can) sure = null;
     button.classList.toggle('open', can);
@@ -90,6 +104,12 @@ export function setUpStars(): void {
     if (!canSwapBoost(game.state)) return;
     dialog.close();
     openSwap();
+  });
+  for (const id of ['now', 'run'] as const) $(`stars-show-${id}`).addEventListener('click', () => {
+    page = id;
+    sure = null;
+    setText($('stars-note'), '');
+    drawHud();
   });
   const open = () => {
     game.state.starsSeen = true;
@@ -113,8 +133,13 @@ export function setUpStars(): void {
         useStars(game.state, id);
         sure = null;
         setText($('stars-note'), thanks[id](tokens));
-        hearTap('buy');
+        hearTap(id === 'rush' ? 'milestone' : 'buy');
         persist();
+        // To be seen, not read about.
+        if (id === 'rush') {
+          dialog.close();
+          renderer.announce('Golden rush!');
+        }
       }
       drawHud();
     });
